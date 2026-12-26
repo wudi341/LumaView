@@ -1,5 +1,5 @@
 //! Axis-aligned rectangles in original pixels. Used to paint a sharp crop
-//! over a retained preview without uploading the whole photo at 1:1.
+//! instead of a retained preview without uploading the whole photo at 1:1.
 use crate::{
     geometry::{Placement, Space},
     transform::Transform,

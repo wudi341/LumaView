@@ -328,7 +328,7 @@ impl Viewer {
             edge: target,
             ..Default::default()
         };
-        let region = if display.photo.format == decode::Format::Raster(image::ImageFormat::Jpeg)
+        let region = if display.photo.regions
             && space.image[0].max(space.image[1]) > 3072
             && placement.scale >= 0.5
             && let Some(visible) = Region::visible(placement, space, 0)
@@ -505,7 +505,7 @@ pub(super) async fn thumbnail(path: PathBuf, cancel: Cancel) -> Result<Arc<Rende
     let base = if let Some(cached) = hit(&path, stamp, &request) {
         cached.base
     } else {
-        // A first-frame-only GIF must never enter the full-image cache.
+        // Never cache just the first frame as a complete animation.
         Photo::from(decode::load_for(&path, &request)?).base
     };
     let size = base.size(0);

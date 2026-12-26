@@ -62,7 +62,11 @@ fn rgb_transform(bytes: &[u8]) -> Option<Arc<Transform8BitExecutor>> {
 
 impl Conversion {
     pub fn new(bytes: Option<Vec<u8>>) -> Self {
-        let transform = bytes.as_deref().and_then(rgb_transform);
+        Self::from_slice(bytes.as_deref())
+    }
+
+    pub fn from_slice(bytes: Option<&[u8]>) -> Self {
+        let transform = bytes.and_then(rgb_transform);
         let status = if transform.is_some() {
             ColorStatus::IccToSrgb
         } else if bytes.is_some() {

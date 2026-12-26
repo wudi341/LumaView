@@ -39,5 +39,16 @@ fn main() -> Result<()> {
     let mut jpeg = JpegEncoder::new_with_quality(file, 97);
     jpeg.set_icc_profile(profile)?;
     jpeg.encode_image(&chart(4096))?;
+    // The center stays translucent. A separate stripe resolves only in
+    // the original crop, providing a reliable signal for a screen test.
+    let alpha = image::RgbaImage::from_fn(4096, 512, |x, _| {
+        if (2304..2432).contains(&x) {
+            let value = if x.is_multiple_of(2) { 25 } else { 230 };
+            image::Rgba([value, value, value, 255])
+        } else {
+            image::Rgba([240, 80, 40, 128])
+        }
+    });
+    alpha.save(dir.join("alpha.png"))?;
     Ok(())
 }

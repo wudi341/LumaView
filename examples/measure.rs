@@ -36,7 +36,17 @@ fn pattern(path: &Path, width: u32, height: u32, seed: u32) -> Result<()> {
         ])
     });
     let mut writer = BufWriter::new(fs::File::create_new(path)?);
-    JpegEncoder::new_with_quality(&mut writer, 88).encode_image(&image)?;
+    if path.extension().is_some_and(|ext| ext == "png") {
+        use image::{ImageEncoder, codecs::png::PngEncoder};
+        PngEncoder::new(&mut writer).write_image(
+            &image,
+            width,
+            height,
+            image::ExtendedColorType::Rgb8,
+        )?;
+    } else {
+        JpegEncoder::new_with_quality(&mut writer, 88).encode_image(&image)?;
+    }
     std::io::Write::flush(&mut writer)?;
     Ok(())
 }
@@ -75,7 +85,11 @@ fn main() -> Result<()> {
     let resolution = match std::env::args_os().nth(2) {
         None => (1920, 1080),
         Some(flag) if flag == "--4k" => (3840, 2160),
-        _ => anyhow::bail!("Expected measure OUTPUT_DIR [--4k]"),
+        Some(flag) if flag == "--png" => {
+            fs::create_dir(&root)?;
+            return pattern(&root.join("large.png"), 8192, 5462, 0);
+        }
+        _ => anyhow::bail!("Expected measure OUTPUT_DIR [--4k | --png]"),
     };
     fixtures(&root, resolution)?;
     let dir = root.join("scan");

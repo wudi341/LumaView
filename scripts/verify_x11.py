@@ -8,7 +8,7 @@ import tempfile
 import time
 from pathlib import Path
 from Xlib import X, error
-from bench_x11 import Screen, TARGET, opened, until
+from bench_x11 import ROOT, Screen, TARGET, opened, until
 
 
 def marker(win, column, red):
@@ -36,6 +36,56 @@ def visible_srgb_patches(win):
         if any(abs(a - b) > 2 for a, b in zip((r, g, b), expected)):
             return False
     return True
+
+
+def center_rgb(window):
+    size = window.get_geometry()
+    data = window.get_image(size.width // 2, size.height // 2, 1, 1, X.ZPixmap, 0xffffffff)
+    return data.data[:3][::-1] if data else bytes(3)
+
+
+def verify_transparency(screen, binary, env, file):
+    def painted(win):
+        r, g, b = center_rgb(win)
+        return r > g + 45 and g > b + 5
+
+    with opened(screen, binary, file, env, ready=painted) as (proc, win, _, _):
+        before = center_rgb(win)
+        screen.key(win, "1")
+        until(proc, lambda: screen.sharp(win))
+        after = center_rgb(win)
+        if any(abs(a - b) > 1 for a, b in zip(before, after)):
+            raise AssertionError(f"PNG opacity changed from {list(before)} to {list(after)}")
+        print(f"Verified 1:1 detail without a second alpha blend. Center RGB {list(after)}.")
+
+
+def animation_channel(window):
+    size = window.get_geometry()
+    data = window.get_image(size.width // 2, size.height // 2, 1, 1, X.ZPixmap, 0xffffffff)
+    if not data:
+        return None
+    rgb = data.data[:3][::-1]
+    if max(rgb) < 240 or sum(rgb) > 265:
+        return None
+    return rgb.index(max(rgb))
+
+
+def verify_animation(screen, binary, env, filename):
+    path = ROOT / "tests/fixtures/animated" / filename
+    with opened(screen, binary, path, env, ready=lambda w: animation_channel(w) is not None) as (proc, win, _, _):
+        for channel in range(3):
+            until(proc, lambda: animation_channel(win) == channel)
+        screen.key(win, "p")
+        time.sleep(.25)
+        paused = animation_channel(win)
+        time.sleep(.35)
+        if paused is None or animation_channel(win) != paused:
+            raise AssertionError(f"Playback did not pause in {filename}")
+        screen.key(win, "n")
+        until(proc, lambda: animation_channel(win) == (paused + 1) % 3)
+        screen.key(win, "b")
+        until(proc, lambda: animation_channel(win) == paused)
+        print(f"Verified playback, pause and stepping in both directions for {filename}.")
 
 
 def settings_window(screen):
@@ -136,6 +186,9 @@ def run(screen, binary, fixtures, root):
     color_env = {**env, "XDG_CONFIG_HOME": str(root / "color-config")}
     with opened(screen, binary, patches / "p3.png", color_env, ready=visible_srgb_patches):
         print("Verified all four Display P3 patches against reference sRGB pixels.")
+    verify_transparency(screen, binary, color_env, patches / "alpha.png")
+    for name in ["rgb.apng", "rgb.gif", "rgb.webp"]:
+        verify_animation(screen, binary, color_env, name)
     print("Verified directory opening, wrap, comparison pixels, live changes, rapid navigation, "
           "corrupt file recovery, keyboard menu, Tab settings, a second window and recents.")
 

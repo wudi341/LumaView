@@ -32,7 +32,7 @@
             </array>
             <key>CFBundleTypeExtensions</key>
             <array>
-                <string>jpg</string><string>jpeg</string><string>png</string><string>webp</string>
+                <string>jpg</string><string>jpeg</string><string>png</string><string>apng</string><string>webp</string>
                 <string>bmp</string><string>gif</string><string>tif</string><string>tiff</string>
                 <string>ico</string><string>heic</string><string>heif</string><string>avif</string><string>svg</string>
             </array>

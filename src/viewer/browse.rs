@@ -114,7 +114,7 @@ impl Viewer {
     pub(super) fn title(&self, window: &mut Window) {
         if let Some(path) = &self.path {
             let name = path.file_name().unwrap_or_default().to_string_lossy();
-            let count = if self.catalog.len() > 1 {
+            let count = if self.catalog.len() > 1 && !self.catalog.is_missing() {
                 format!("  ({}/{})", self.catalog.index() + 1, self.catalog.len())
             } else {
                 String::new()

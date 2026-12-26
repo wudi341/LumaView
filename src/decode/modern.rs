@@ -21,6 +21,7 @@ fn finished(
         dimensions,
         format,
         color: super::ColorStatus::Default,
+        regions: false,
         file_bytes,
     }
 }

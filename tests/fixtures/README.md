@@ -5,3 +5,12 @@ convert -size 64x48 xc:'#b03723' -fill '#126f9d' -draw 'rectangle 32,0 63,47' -d
 heif-enc -q 92 -o tiles.heic tiles.png
 heif-enc -A -q 92 -o tiles.avif tiles.png
 ```
+
+The GIF, APNG and animated WebP in the animated subdirectory are also original. All three contain red, green and blue frames at 200 ms intervals. To generate them with FFmpeg 7.1.5 and its libwebp animation encoder, run these commands in another fresh directory.
+
+```sh
+input="color=red:s=64x48:r=5:d=0.6,drawbox=color=lime:t=fill:enable='eq(n,1)',drawbox=color=blue:t=fill:enable='eq(n,2)'"
+ffmpeg -nostdin -hide_banner -loglevel error -f lavfi -i "$input" -pix_fmt rgb24 -c:v apng -plays 0 -f apng rgb.apng
+ffmpeg -nostdin -hide_banner -loglevel error -f lavfi -i "$input" -pix_fmt bgra -c:v libwebp_anim -lossless 1 -loop 0 rgb.webp
+ffmpeg -nostdin -hide_banner -loglevel error -f lavfi -i "$input" -filter_complex '[0:v]split[x][y];[x]palettegen[p];[y][p]paletteuse' -loop 0 rgb.gif
+```

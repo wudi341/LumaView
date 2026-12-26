@@ -2,7 +2,7 @@
 
 A lightweight, native cross-platform image viewer built with Rust and GPUI.
 
-本地、离线、只读的桌面图片查看器。v0.5.3 支持命令行、文件和目录选择、拖放、自然排序与循环浏览。读图在后台进行，损坏或超限文件显示错误。JPEG、PNG、WebP、BMP、动画 GIF、TIFF、ICO、AVIF、HEIC、HEIF 和 SVG 均可本地查看。
+本地、离线、只读的桌面图片查看器。v0.5.4 支持命令行、文件和目录选择、拖放、自然排序与循环浏览。读图在后台进行，损坏或超限文件显示错误。可查看 JPEG、PNG、WebP、BMP、GIF、TIFF、ICO、AVIF、HEIC、HEIF 和 SVG，支持 GIF、动画 WebP 与 8 位 APNG 的播放、暂停和逐帧查看。
 
 ![LumaView 查看照片与像素信息](docs/screenshots/viewer.png)
 
@@ -36,7 +36,7 @@ cargo run --locked --release -- "/path/to/photo.jpg"
 | 顺时针 / 逆时针 | ↑ / ↓ |
 | 水平 / 垂直翻转 | F / Ctrl+F |
 | 信息 / 重新打开 | I / F5 |
-| 暂停或继续 GIF / 前后帧 | P / B、N |
+| 暂停或继续动画 / 前后帧 | P / B、N |
 | 幻灯片 / 透明棋盘格 | S / G |
 | 缩略图条 / 对比 | T / C |
 | 复制图像 / 路径 | Ctrl+C / Ctrl+Shift+C |
@@ -53,6 +53,6 @@ cargo run --locked --release -- "/path/to/photo.jpg"
 
 ## 性能和边界
 
-按窗口预览，缩放停止后补充细节。大 JPEG 可在全图预览上叠加原始像素区域。邻图预取与后台任务按需启动，目录变更使用文件系统通知。新配置默认解码缓存 64 MiB，按所有帧的像素字节计费。缓存上限不等于进程内存上限。超出安全范围的文件会提示错误。[可复现的 Linux 数据](TESTING.md#v052)
+按窗口预览，缩放停止后补充细节。大 JPEG 和非隔行静态 PNG 可按视口读取原始像素，缩放和平移时保留低分辨率预览。邻图预取与后台任务按需启动，目录变更使用文件系统通知。新配置默认解码缓存 64 MiB，按所有帧的像素字节计费。缓存上限不等于进程内存上限。超出安全范围的文件会提示错误。[可复现的 Linux 数据](TESTING.md#v054)
 
-HEIC、HEIF 和 AVIF 当前读取静态主图。SVG 支持独立矢量内容与本机字体，禁止脚本、DTD、外部文件和内嵌栅格图像。信息面板按需读取 EXIF 中的拍摄信息和方向。带常见 RGB 矩阵型 ICC 配置的图片会转换到 sRGB。信息面板会标注已转换或未应用的 ICC。取色和复制图像使用显示缓冲。HEIC 和 AVIF 由解码器处理色彩。不同厂商的变体、打印用 CMYK、HDR 和显示器校色仍需单独验证。
+当前单文件上限 256 MiB，原图上限约 1 亿像素，动画上限 2000 帧且帧缓冲合计最多 128 MiB。16 位 APNG 读取静态默认图。HEIC、HEIF 和 AVIF 当前读取静态主图。SVG 支持独立矢量内容与本机字体，禁止脚本、DTD、外部文件和内嵌栅格图像。信息面板按需读取 EXIF 中的拍摄信息和方向。带常见 RGB 矩阵型 ICC 配置的图片会转换到 sRGB。信息面板会标注已转换或未应用的 ICC。取色和复制图像使用显示缓冲。HEIC 和 AVIF 由解码器处理色彩。不同厂商的变体、打印用 CMYK、HDR 和显示器校色仍需单独验证。

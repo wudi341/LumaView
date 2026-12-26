@@ -241,10 +241,10 @@ fn translate_error(error: &str) -> &'static str {
             "无法打开选择器，请将图片或文件夹拖到这里"
         }
         "File exceeds 256 MiB" => "文件超过 256 MiB 限制",
-        "Image dimensions exceed safe limits" | "GIF dimensions exceed safe limits" => {
+        "Image dimensions exceed safe limits" | "Animation dimensions exceed safe limits" => {
             "图片尺寸超出安全范围"
         }
-        "GIF exceeds the animation budget" => "GIF 超过帧数或内存上限",
+        "Animation exceeds the frame budget" => "动画超过帧数或内存上限",
         _ => "图片数据不完整、损坏或超出支持范围",
     }
 }
@@ -297,6 +297,27 @@ fn paint_photo(
     if checker {
         paint_grid(bounds, target, ui, window);
     }
+    // Painting transparent detail over an existing preview would apply
+    // alpha twice. Use either the complete visible crop or the preview.
+    if let Some(detail) = display.visible_detail(placement, space) {
+        let (dx, dy) = (w / space.image[0] as f32, h / space.image[1] as f32);
+        let r = detail.region;
+        let pos = point(px(left + x + r.x as f32 * dx), px(y + r.y as f32 * dy));
+        let extent = size(px(r.width as f32 * dx), px(r.height as f32 * dy));
+        if window
+            .paint_image(
+                bounds,
+                Bounds::new(pos, extent),
+                Default::default(),
+                detail.pixels.clone(),
+                0,
+                false,
+            )
+            .is_ok()
+        {
+            return true;
+        }
+    }
     if let Err(error) = window.paint_image(
         bounds,
         target,
@@ -307,20 +328,6 @@ fn paint_photo(
     ) {
         eprintln!("Image rendering failed: {error}");
         return false;
-    }
-    if let Some(detail) = &display.detail {
-        let (dx, dy) = (w / space.image[0] as f32, h / space.image[1] as f32);
-        let r = detail.region;
-        let pos = point(px(left + x + r.x as f32 * dx), px(y + r.y as f32 * dy));
-        let extent = size(px(r.width as f32 * dx), px(r.height as f32 * dy));
-        let _ = window.paint_image(
-            bounds,
-            Bounds::new(pos, extent),
-            Default::default(),
-            detail.pixels.clone(),
-            0,
-            false,
-        );
     }
     true
 }

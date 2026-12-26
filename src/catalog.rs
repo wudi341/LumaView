@@ -9,7 +9,7 @@ use std::{
 pub fn is_candidate(path: &Path) -> bool {
     image::ImageFormat::from_path(path).is_ok_and(crate::supported)
         || path.extension().is_some_and(|ext| {
-            ["heic", "heif", "avif", "svg"]
+            ["heic", "heif", "avif", "svg", "apng"]
                 .iter()
                 .any(|s| ext.eq_ignore_ascii_case(s))
         })
@@ -60,6 +60,9 @@ fn number(bytes: &[u8]) -> (&[u8], &[u8]) {
 pub struct Catalog {
     files: Vec<PathBuf>,
     index: usize,
+    // A recently opened path can disappear before the folder scan. Keep
+    // its insertion point for navigation without adding a phantom entry.
+    missing: Option<PathBuf>,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -95,10 +98,44 @@ impl Catalog {
             }
         }
         files.sort_unstable_by(|a, b| natural_cmp(a, b));
-        let index = selected
-            .and_then(|p| files.iter().position(|f| f == p))
-            .unwrap_or(0);
-        Ok(Self { files, index })
+        let mut catalog = Self {
+            files,
+            ..Default::default()
+        };
+        if let Some(path) = selected {
+            catalog.locate(path);
+            // Directory enumeration may return different case or Unicode
+            // normalization on a case-insensitive volume. Only resolve an
+            // alias that actually exists. Never select a different Linux file.
+            if catalog.missing.is_some()
+                && path.is_file()
+                && let Ok(canonical) = fs::canonicalize(path)
+                && let Ok(index) = catalog
+                    .files
+                    .binary_search_by(|p| natural_cmp(p, &canonical))
+            {
+                catalog.index = index;
+                catalog.missing = None;
+            }
+        }
+        Ok(catalog)
+    }
+
+    pub fn locate(&mut self, path: &Path) {
+        match self.files.binary_search_by(|p| natural_cmp(p, path)) {
+            Ok(index) => {
+                self.index = index;
+                self.missing = None;
+            }
+            Err(index) => {
+                self.index = index;
+                self.missing = Some(path.to_owned());
+            }
+        }
+    }
+
+    pub fn is_missing(&self) -> bool {
+        self.missing.is_some()
     }
 
     /// Keep the same selection when files move around it. If the selected
@@ -108,6 +145,7 @@ impl Catalog {
             .files
             .binary_search_by(|p| natural_cmp(p, path))
             .unwrap_or_else(|i| i);
+        self.missing = None;
         self.index = pos.min(self.len().saturating_sub(1));
     }
 
@@ -125,7 +163,9 @@ impl Catalog {
                 _ => {}
             }
         }
-        if let Some(path) = selected {
+        if let Some(missing) = self.missing.take() {
+            self.locate(&missing);
+        } else if let Some(path) = selected {
             self.nearest(&path);
         }
     }
@@ -138,6 +178,9 @@ impl Catalog {
     }
 
     pub fn current(&self) -> Option<&Path> {
+        if self.is_missing() {
+            return None;
+        }
         self.at(self.index)
     }
     pub fn at(&self, index: usize) -> Option<&Path> {
@@ -159,16 +202,18 @@ impl Catalog {
             Step::First => 0,
             Step::Last => last,
             Step::Previous if self.index > 0 => self.index - 1,
+            Step::Next if self.is_missing() && self.index <= last => self.index,
             Step::Next if self.index < last => self.index + 1,
             Step::Previous if wrap => last,
             Step::Next if wrap => 0,
             _ => return None,
         };
-        (i != self.index).then_some(i)
+        (self.is_missing() || i != self.index).then_some(i)
     }
 
     pub fn select(&mut self, index: usize) -> Option<PathBuf> {
         let path = self.files.get(index)?.clone();
+        self.missing = None;
         self.index = index;
         Some(path)
     }

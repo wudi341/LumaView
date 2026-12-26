@@ -109,7 +109,11 @@ impl Viewer {
                             }
                             Update::Replace(mut catalog) => {
                                 if let Some(path) = old {
-                                    catalog.nearest(path);
+                                    if this.catalog.is_missing() {
+                                        catalog.locate(path);
+                                    } else {
+                                        catalog.nearest(path);
+                                    }
                                 }
                                 this.catalog = catalog;
                                 true
@@ -122,6 +126,10 @@ impl Viewer {
                             Some(_) => {
                                 this.title(window);
                                 this.prefetch(window, cx);
+                                this.refresh_thumbnails(window, cx);
+                            }
+                            None if this.catalog.is_missing() => {
+                                this.title(window);
                                 this.refresh_thumbnails(window, cx);
                             }
                             None => {

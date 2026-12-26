@@ -28,6 +28,7 @@ struct Photo {
     bytes: u64,
     stamp: Option<loader::Stamp>,
     allocated: usize,
+    regions: bool,
 }
 
 impl From<Decoded> for Photo {
@@ -43,6 +44,7 @@ impl From<Decoded> for Photo {
             dimensions: decoded.dimensions,
             format: decoded.format,
             color: decoded.color,
+            regions: decoded.regions,
             bytes: decoded.file_bytes,
         }
     }
@@ -75,6 +77,16 @@ impl Displayed {
     }
     fn dimensions(&self) -> (u32, u32) {
         self.applied.dimensions(self.photo.dimensions)
+    }
+
+    fn visible_detail(
+        &self,
+        placement: lumaview::geometry::Placement,
+        space: Space,
+    ) -> Option<&Detail> {
+        let detail = self.detail.as_ref()?;
+        let visible = lumaview::region::Region::visible(placement, space, 0)?;
+        detail.region.contains(visible).then_some(detail)
     }
 }
 

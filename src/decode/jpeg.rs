@@ -1,6 +1,5 @@
 use super::*;
 use crate::{region::Region, transform::Transform};
-use std::io::{Cursor, Read};
 use zune_jpeg::{ScanlineReadStatus, ScanlineStatus};
 
 pub(super) const MEMORY_INPUT_LIMIT: u64 = 64 * MIB;
@@ -137,32 +136,12 @@ pub(super) fn read(
         dimensions: original,
         format: Format::Raster(ImageFormat::Jpeg),
         color: conversion.status,
+        regions: true,
         file_bytes,
     })
 }
 
-/// Return only the requested full-resolution JPEG pixels in display order.
-/// The scanline reader still processes earlier entropy-coded rows. Only a
-/// narrow band plus the requested crop is retained for sequential JPEGs.
-pub fn read_region(path: &Path, region: Region, op: Transform, cancel: &Cancel) -> Result<Frame> {
-    cancel.check()?;
-    ensure!(region.suitable(), "Invalid detail region");
-    let meta = fs::metadata(path)?;
-    ensure!(
-        meta.is_file() && meta.len() <= MAX_FILE_BYTES,
-        "Invalid JPEG file"
-    );
-    let mut file = File::open(path)?;
-    if meta.len() <= MEMORY_INPUT_LIMIT {
-        let mut bytes = vec![0; meta.len() as usize];
-        file.read_exact(&mut bytes)?;
-        scan(Cursor::new(bytes), region, op, cancel)
-    } else {
-        scan(BufReader::with_capacity(65536, file), region, op, cancel)
-    }
-}
-
-fn scan(
+pub(super) fn scan(
     reader: impl BufRead + Seek,
     region: Region,
     op: Transform,
@@ -178,11 +157,7 @@ fn scan(
         orientation,
         dimensions,
     } = open(reader, &request)?;
-    let auto = Transform::from(orientation);
-    let crop = region
-        .source(op, auto.dimensions(dimensions))
-        .and_then(|r| r.source(auto, dimensions))
-        .context("Region no longer matches the file")?;
+    let crop = super::source_crop(region, op, orientation, dimensions)?;
     let mut conversion = Conversion::new(decoder.icc_profile());
     let mut scan = decoder.scanline_output();
     ensure!(
@@ -246,13 +221,5 @@ fn scan(
         written += rows;
     }
     conversion.write_bgra(&mut output, Order::Bgra, cancel)?;
-    let mut image = DynamicImage::ImageRgba8(output);
-    image.apply_orientation(orientation);
-    let mut buffer = image.into_rgba8();
-    if op != Transform::default() {
-        buffer = op
-            .apply(&buffer, buffer.width(), buffer.height())
-            .context("Cannot transform crop")?;
-    }
-    Ok(Frame::new(buffer))
+    super::orient_crop(output, orientation, op)
 }

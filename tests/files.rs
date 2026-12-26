@@ -241,3 +241,29 @@ fn preload_limit_is_checked_before_decoding_without_restricting_foreground() -> 
     assert!(decode::load_for(&svg, &large_vector).is_err());
     Ok(())
 }
+
+#[test]
+fn missing_recent_file_keeps_its_position_and_recovers_on_arrival() -> anyhow::Result<()> {
+    use lumaview::catalog::Step;
+    let dir = tempfile::tempdir()?;
+    let path = |i| dir.path().join(format!("shot{i}.jpg"));
+    fs::write(path(2), b"")?;
+    let mut list = Catalog::scan(dir.path(), Some(&path(1)), |_| true)?;
+    assert!(list.is_missing());
+    assert_eq!(list.current(), None);
+    assert_eq!(list.len(), 1);
+    assert_eq!(list.target(Step::Next, false), Some(0));
+    assert_eq!(list.target(Step::Previous, false), None);
+    assert_eq!(list.target(Step::Previous, true), Some(0));
+    list.apply([(path(0), true), (path(7), true)]);
+    assert_eq!(list.target(Step::Next, false), Some(1));
+    assert_eq!(list.target(Step::Previous, false), Some(0));
+    list.apply([(path(1), true)]);
+    assert_eq!(list.current(), Some(path(1).as_path()));
+    list.locate(&path(80));
+    assert_eq!(list.target(Step::Next, false), None);
+    assert_eq!(list.target(Step::Next, true), Some(0));
+    assert_eq!(list.select(2), Some(path(2)));
+    assert!(!list.is_missing());
+    Ok(())
+}

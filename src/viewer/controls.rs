@@ -385,6 +385,14 @@ impl Viewer {
             .unwrap_or_default()
             .to_string_lossy()
             .into_owned();
+        let format = match photo.format {
+            lumaview::decode::Format::Raster(image::ImageFormat::Png)
+                if display.pixels.frame_count() > 1 =>
+            {
+                "APNG".into()
+            }
+            format => format.to_string(),
+        };
         let mut content = div()
             .id("metadata")
             .max_h(px(
@@ -393,7 +401,7 @@ impl Viewer {
             .overflow_y_scroll()
             .pb_1()
             .text_size(px(13.))
-            .child(pair(ui, ui.t("Format", "格式"), photo.format.to_string()))
+            .child(pair(ui, ui.t("Format", "格式"), format))
             .child(pair(ui, ui.t("Dimensions", "尺寸"), format!("{w} × {h}")))
             .child(pair(ui, ui.t("File size", "文件大小"), length))
             .child(pair(
@@ -421,8 +429,11 @@ impl Viewer {
         if self.reference.is_some() {
             cursor[0] -= self.pane_width(window) + 1.;
         }
+        let detail = self
+            .space(window)
+            .and_then(|space| display.visible_detail(placement, space));
         if let Some([x, y]) = placement.pixel_at(cursor, [w, h])
-            && let Some(([r, g, b, a], preview)) = display.sample(x, y)
+            && let Some(([r, g, b, a], preview)) = display.sample(x, y, detail)
         {
             content = content
                 .child(pair(ui, ui.t("Position", "坐标"), format!("{x}, {y}")))
@@ -507,9 +518,9 @@ fn pair(ui: Ui, label: &'static str, value: String) -> Div {
 }
 
 impl Displayed {
-    fn sample(&self, x: u32, y: u32) -> Option<([u8; 4], bool)> {
+    fn sample(&self, x: u32, y: u32, detail: Option<&super::Detail>) -> Option<([u8; 4], bool)> {
         let (w, h) = self.dimensions();
-        let (pixels, index, x, y, width, preview) = if let Some(detail) = &self.detail
+        let (pixels, index, x, y, width, preview) = if let Some(detail) = detail
             && detail.region.contains(lumaview::region::Region {
                 x,
                 y,

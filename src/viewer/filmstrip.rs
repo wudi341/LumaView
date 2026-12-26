@@ -129,7 +129,7 @@ impl Viewer {
             let Some(path) = self.catalog.at(index) else {
                 continue;
             };
-            let selected = index == self.catalog.index();
+            let selected = !self.catalog.is_missing() && index == self.catalog.index();
             let mut cell = div()
                 .id(("thumbnail", index))
                 .role(gpui::Role::Button)

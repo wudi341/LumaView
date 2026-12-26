@@ -2,9 +2,10 @@
 mod color;
 mod jpeg;
 mod modern;
+mod png_rows;
+use crate::{region::Region, transform::Transform};
 pub use color::ColorStatus;
 use color::{Conversion, Order};
-pub use jpeg::read_region;
 pub use modern::render_vector;
 use std::{
     fs::{self, File},
@@ -15,7 +16,8 @@ use std::{
 use anyhow::{Context, Result, ensure};
 use image::{
     AnimationDecoder, DynamicImage, Frame, ImageDecoder, ImageFormat, ImageReader, Limits,
-    codecs::gif::GifDecoder,
+    codecs::{gif::GifDecoder, png::PngDecoder, webp::WebPDecoder},
+    metadata::Orientation,
 };
 
 const MIB: u64 = 1024 * 1024;
@@ -127,6 +129,7 @@ pub struct Decoded {
     pub dimensions: (u32, u32),
     pub format: Format,
     pub color: ColorStatus,
+    pub regions: bool,
     pub file_bytes: u64,
 }
 
@@ -165,6 +168,12 @@ fn read_image(
     if head.trim_ascii_start().starts_with(b"<") {
         return modern::svg(source, file_bytes, request);
     }
+    if png_rows::candidate(head) {
+        if let Some(decoded) = png_rows::read(&mut source, file_bytes, request)? {
+            return Ok(decoded);
+        }
+        source.rewind()?;
+    }
     let mut reader = ImageReader::new(source).with_guessed_format()?;
     let format = reader
         .format()
@@ -183,13 +192,58 @@ fn read_image(
     limits.max_image_width = Some(MAX_EDGE);
     limits.max_image_height = Some(MAX_EDGE);
     limits.max_alloc = Some(MAX_BUFFER_BYTES);
-    if format == ImageFormat::Gif {
-        return gif(reader.into_inner(), limits, file_bytes, request);
+    match format {
+        ImageFormat::Gif => {
+            let mut decoder = GifDecoder::new(reader.into_inner()).context("Invalid GIF header")?;
+            decoder.set_limits(limits)?;
+            animation(decoder, format, file_bytes, request, |gif| {
+                Ok(gif.into_frames())
+            })
+        }
+        ImageFormat::WebP => {
+            let mut decoder =
+                WebPDecoder::new(reader.into_inner()).context("Invalid WebP header")?;
+            decoder.set_limits(limits)?;
+            if decoder.has_animation() {
+                animation(decoder, format, file_bytes, request, |webp| {
+                    Ok(webp.into_frames())
+                })
+            } else {
+                still(decoder, format, file_bytes, request)
+            }
+        }
+        ImageFormat::Png => {
+            let decoder = PngDecoder::with_limits(reader.into_inner(), limits)
+                .context("Invalid or oversized PNG header")?;
+            // image's APNG compositor accepts 8-bit channels only. Preserve
+            // the normal PNG fallback image for files with higher bit depth.
+            if decoder.is_apng()?
+                && decoder.color_type().bits_per_pixel()
+                    == u16::from(decoder.color_type().channel_count()) * 8
+            {
+                animation(decoder, format, file_bytes, request, |png| {
+                    Ok(png.apng()?.into_frames())
+                })
+            } else {
+                still(decoder, format, file_bytes, request)
+            }
+        }
+        _ => {
+            reader.limits(limits);
+            let decoder = reader
+                .into_decoder()
+                .context("Invalid or oversized image header")?;
+            still(decoder, format, file_bytes, request)
+        }
     }
-    reader.limits(limits);
-    let mut decoder = reader
-        .into_decoder()
-        .context("Invalid or oversized image header")?;
+}
+
+fn still(
+    mut decoder: impl ImageDecoder,
+    format: ImageFormat,
+    file_bytes: u64,
+    request: &Request,
+) -> Result<Decoded> {
     let (w, h) = decoder.dimensions();
     check_size(w, h, request)?;
     ensure!(
@@ -217,18 +271,20 @@ fn read_image(
         dimensions,
         format: Format::Raster(format),
         color: conversion.status,
+        regions: false,
         file_bytes,
     })
 }
 
-fn gif(
-    source: impl BufRead + Seek,
-    limits: Limits,
+/// Compositors return one full RGBA canvas per frame. Check the canvas
+/// before constructing the iterator, and debit its capacity for every frame.
+fn animation<'a, D: ImageDecoder>(
+    mut decoder: D,
+    format: ImageFormat,
     file_bytes: u64,
     request: &Request,
+    into_frames: impl FnOnce(D) -> image::ImageResult<image::Frames<'a>>,
 ) -> Result<Decoded> {
-    let mut decoder = GifDecoder::new(source).context("Invalid GIF header")?;
-    decoder.set_limits(limits)?;
     let (w, h) = decoder.dimensions();
     check_size(w, h, request)?;
     let frame_bytes = u64::from(w) * u64::from(h) * 4;
@@ -239,31 +295,99 @@ fn gif(
     };
     ensure!(
         w.max(h) <= TEXTURE_EDGE && frame_bytes > 0 && frame_bytes <= frame_budget,
-        "GIF dimensions exceed safe limits"
+        "Animation dimensions exceed safe limits"
     );
     let mut conversion = Conversion::new(decoder.icc_profile().ok().flatten());
+    let orientation = decoder.orientation().unwrap_or(Orientation::NoTransforms);
     let mut frames = Vec::new();
-    for frame in decoder.into_frames() {
+    let mut remaining = frame_budget;
+    for frame in into_frames(decoder)? {
         request.cancel.check()?;
         ensure!(
-            frames.len() < 2000 && (frames.len() as u64 + 1) * frame_bytes <= frame_budget,
-            "GIF exceeds the animation budget"
+            frames.len() < 2000 && frame_bytes <= remaining,
+            "Animation exceeds the frame budget"
         );
-        let mut frame = frame.context("Invalid GIF frame")?;
+        let mut frame = frame.context("Invalid animation frame")?;
+        ensure!(
+            frame.buffer().dimensions() == (w, h),
+            "Invalid frame canvas"
+        );
+        if orientation != Orientation::NoTransforms {
+            let mut raster = DynamicImage::ImageRgba8(std::mem::take(frame.buffer_mut()));
+            raster.apply_orientation(orientation);
+            *frame.buffer_mut() = raster.into_rgba8();
+        }
+        remaining = remaining
+            .checked_sub(frame.buffer().as_raw().capacity() as u64)
+            .context("Animation exceeds the frame budget")?;
         conversion.write_bgra(frame.buffer_mut(), Order::Rgba, &request.cancel)?;
         frames.push(frame);
         if request.first_frame {
             break;
         }
     }
-    ensure!(!frames.is_empty(), "GIF contains no frames");
+    ensure!(!frames.is_empty(), "Animation contains no frames");
     Ok(Decoded {
         frames,
-        dimensions: (w, h),
-        format: Format::Raster(ImageFormat::Gif),
+        dimensions: crate::transform::Transform::from(orientation).dimensions((w, h)),
+        format: Format::Raster(format),
         color: conversion.status,
+        regions: false,
         file_bytes,
     })
+}
+
+/// Decode an original-pixel rectangle, accounting for both file and display orientation.
+pub fn read_region(path: &Path, region: Region, op: Transform, cancel: &Cancel) -> Result<Frame> {
+    use std::io::{Cursor, Read};
+    cancel.check()?;
+    ensure!(region.suitable(), "Invalid detail region");
+    let meta = fs::metadata(path)?;
+    ensure!(
+        meta.is_file() && meta.len() <= MAX_FILE_BYTES,
+        "Invalid detail file"
+    );
+    let mut input = BufReader::with_capacity(65536, File::open(path)?);
+    let header = input.fill_buf()?;
+    if header.starts_with(b"\x89PNG\r\n\x1a\n") {
+        return png_rows::scan(input, region, op, cancel);
+    }
+    ensure!(
+        header.starts_with(&[0xff, 0xd8]),
+        "Image does not support region decoding"
+    );
+    if meta.len() <= jpeg::MEMORY_INPUT_LIMIT {
+        let mut bytes = vec![0; meta.len() as usize];
+        input.read_exact(&mut bytes)?;
+        jpeg::scan(Cursor::new(bytes), region, op, cancel)
+    } else {
+        jpeg::scan(input, region, op, cancel)
+    }
+}
+
+fn source_crop(
+    region: Region,
+    op: Transform,
+    orientation: Orientation,
+    dimensions: (u32, u32),
+) -> Result<Region> {
+    let auto = Transform::from(orientation);
+    region
+        .source(op, auto.dimensions(dimensions))
+        .and_then(|r| r.source(auto, dimensions))
+        .context("Region no longer matches the file")
+}
+
+fn orient_crop(pixels: image::RgbaImage, orientation: Orientation, op: Transform) -> Result<Frame> {
+    let mut image = DynamicImage::ImageRgba8(pixels);
+    image.apply_orientation(orientation);
+    let mut buffer = image.into_rgba8();
+    if op != Transform::default() {
+        buffer = op
+            .apply(&buffer, buffer.width(), buffer.height())
+            .context("Cannot transform crop")?;
+    }
+    Ok(Frame::new(buffer))
 }
 
 #[cfg(test)]
