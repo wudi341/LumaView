@@ -63,3 +63,7 @@ Linux 28 个默认、26 个无桌面测试，fmt、严格 Clippy 和 release 构
 ## v0.4.2
 
 29 个默认测试、27 个无桌面测试、fmt、严格 Clippy、Linux release 构建通过。X11 实测按 C 固定左侧，滚轮放大后两栏独立裁剪。点击缩略图使右图切到 GIF，左图保持，验证暂停与退出。再次以 release 打开 10,000 张小 JPEG 的目录，从 5000 连续发送 100 次右方向键，最终标题与选中项为 5100。该次运行进程 VmHWM 128,784 KiB。跳到末尾并点击首个可见缩略图后选中 9988，符合 13 项上限。此项检查只针对 16×16 目录测试样本。
+
+## v0.5.0
+
+云端 Linux 已通过 cargo fmt、严格 Clippy、29 个默认测试、release 程序和示例构建。已运行 desktop-file-validate，校验生成的 SHA-256，在新目录解压 tar.gz，运行内部二进制检查版本并实际打开 AVIF。检查了 PNG 图标、ICO 的 8 档尺寸和 Info.plist 结构。通过 Apple Silicon 依赖树确认 GPUI macOS 启用了 font-kit。跨平台构建记录与系统图形验收分开更新。

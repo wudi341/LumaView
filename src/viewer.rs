@@ -139,8 +139,8 @@ impl Viewer {
         let mut viewer = Self {
             focus,
             logo: Arc::new(Image::from_bytes(
-                ImageFormat::Svg,
-                include_bytes!("../assets/lumaview.svg").to_vec(),
+                ImageFormat::Png,
+                include_bytes!("../assets/lumaview-192.png").to_vec(),
             )),
             catalog: Catalog::default(),
             path: None,

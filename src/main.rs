@@ -31,6 +31,8 @@ fn open_window(path: Option<PathBuf>, cx: &mut App) {
         window_bounds: Some(bounds),
         window_min_size: Some(size(px(380.), px(320.))),
         app_id: Some(IDENTIFIER.into()),
+        #[cfg(target_os = "linux")]
+        icon: platform::icon(),
         ..Default::default()
     };
     let opened = cx.open_window(options, move |window, cx| {
@@ -53,7 +55,24 @@ fn open_window(path: Option<PathBuf>, cx: &mut App) {
 }
 
 fn main() {
-    let mut arguments = std::env::args_os().skip(1).map(PathBuf::from);
+    let mut args = std::env::args_os().skip(1).peekable();
+    if let Some(arg) = args.peek() {
+        if arg == "--version" || arg == "-V" {
+            println!("LumaView {}", env!("CARGO_PKG_VERSION"));
+            return;
+        }
+        if arg == "--help" || arg == "-h" {
+            println!(
+                "LumaView {}\nUsage: lumaview [--] [IMAGE | DIRECTORY]...\nOpen up to 16 local paths in separate windows.",
+                env!("CARGO_PKG_VERSION")
+            );
+            return;
+        }
+        if arg == "--" {
+            args.next();
+        }
+    }
+    let mut arguments = args.map(PathBuf::from);
     let application = gpui_platform::application();
     let (send, openings) = async_channel::bounded(16);
     application.on_open_urls(move |urls| {

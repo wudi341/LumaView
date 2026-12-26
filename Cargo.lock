@@ -2931,13 +2931,14 @@ dependencies = [
 
 [[package]]
 name = "lumaview"
-version = "0.4.2"
+version = "0.5.0"
 dependencies = [
  "anyhow",
  "arboard",
  "async-channel",
  "async-lock",
  "dirs",
+ "embed-resource",
  "futures-lite",
  "gpui",
  "gpui_platform",

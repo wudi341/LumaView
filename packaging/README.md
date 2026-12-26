@@ -1,0 +1,20 @@
+# 私有测试构建
+
+仓库中的打包脚本只在对应平台执行，不上传到发布服务。按照以下顺序生成本机产物。首次构建从 Cargo.lock 获取依赖。需要 Rust Stable、平台 SDK 和 Python 3.9 以上。Windows 使用 MSVC 与 Windows SDK 的 rc.exe、fxc.exe 以及 Inno Setup 6。macOS 需要 Xcode，缺少 Metal 离线编译器时各 Cargo 命令可加 `--features runtime-shaders`。
+
+```sh
+cargo build --release --locked --bins --examples
+python3 scripts/notices.py target/THIRD-PARTY-NOTICES.txt
+```
+
+| 平台 | 运行命令 | dist 内容 |
+| --- | --- | --- |
+| macOS arm64 | `bash scripts/package-macos.sh` | 应用包 ZIP、DMG、SHA-256 |
+| Windows x86_64 | `pwsh -File scripts/package-windows.ps1` | 便携 EXE、当前用户安装器、第三方声明、SHA-256 |
+| Linux x86_64 | `bash scripts/package-linux.sh` | 含 bin 与 share 的 tar.gz、SHA-256 |
+
+- macOS 使用本地 ad hoc 签名满足 Apple Silicon 加载要求。没有开发者证书、签名身份或公证。Finder 可通过“打开方式”选择应用。系统安全策略可能阻止首次运行。
+- Windows 测试可执行文件和安装器未签名。安装器只向当前用户注册“打开方式”，不覆盖默认应用，不自动启动。卸载不删除个人设置。
+- Linux 解压后运行 `bin/lumaview`。将 bin 放入 PATH，按所在桌面的 XDG 规范安装 share 可用于文件关联。必须提供兼容的系统动态库和图形驱动。
+- 图标全部从 assets/lumaview.svg 通过 `cargo run --locked --example icons -- target/icons` 生成。仓库跟踪其中的 192 像素 PNG 和 Windows 多尺寸 ICO，macOS 在构建机生成 ICNS。
+- `notices.py` 遍历本平台正常依赖，合并随包许可文本与 notices/index.json 中可核实的上游开源声明。少数较老的包只有清单作者和 SPDX 条款，脚本会列出需复核的条目。公开分发前仍需完整许可审查，包括 HEVC 专利及 Apple SDK 相关条款。没有为本项目选择公开许可。

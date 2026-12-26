@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# A local ad hoc signature satisfies the arm64 loader. No developer identity,
+# hardened runtime, notarization, account access or distribution service.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+test "$(uname -m)" = arm64
+version=$(awk -F'"' '/^version = / {print $2;exit}' Cargo.toml)
+name="LumaView-$version-macos-arm64"
+mkdir -p dist
+staging=$(mktemp -d target/macos.XXXXXX)
+bundle="$staging/disk/LumaView.app"
+icons="$staging/LumaView.iconset"
+mkdir -p "$bundle/Contents/MacOS" "$bundle/Contents/Resources" "$icons"
+install -m755 target/release/lumaview "$bundle/Contents/MacOS/LumaView"
+test "$(lipo -archs "$bundle/Contents/MacOS/LumaView")" = arm64
+sed "s/@VERSION@/$version/g" packaging/macos/Info.plist > "$bundle/Contents/Info.plist"
+plutil -lint "$bundle/Contents/Info.plist"
+target/release/examples/icons "$staging/source"
+for edge in 16 32 128 256 512; do
+    cp "$staging/source/lumaview-$edge.png" "$icons/icon_${edge}x${edge}.png"
+    cp "$staging/source/lumaview-$((edge * 2)).png" "$icons/icon_${edge}x${edge}@2x.png"
+done
+iconutil -c icns "$icons" -o "$bundle/Contents/Resources/LumaView.icns"
+cp target/THIRD-PARTY-NOTICES.txt "$bundle/Contents/Resources/"
+codesign --force --sign - --timestamp=none "$bundle"
+codesign --verify --strict "$bundle"
+"$bundle/Contents/MacOS/LumaView" --version | grep -F "LumaView $version"
+ditto -c -k --keepParent --sequesterRsrc "$bundle" "dist/$name.app.zip"
+ln -s /Applications "$staging/disk/Applications"
+hdiutil create -ov -format UDZO -volname LumaView -srcfolder "$staging/disk" "dist/$name.dmg"
+hdiutil verify "dist/$name.dmg"
+(cd dist && shasum -a 256 "$name.app.zip" "$name.dmg" > "$name.sha256")

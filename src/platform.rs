@@ -117,6 +117,20 @@ fn request_origin(window: u32, x: i32, y: i32) -> anyhow::Result<()> {
     Ok(())
 }
 
+#[cfg(target_os = "linux")]
+pub fn icon() -> Option<std::sync::Arc<image::RgbaImage>> {
+    use std::sync::{Arc, LazyLock};
+    static ICON: LazyLock<Option<Arc<image::RgbaImage>>> = LazyLock::new(|| {
+        image::load_from_memory_with_format(
+            include_bytes!("../assets/lumaview-192.png"),
+            image::ImageFormat::Png,
+        )
+        .ok()
+        .map(|image| Arc::new(image.into_rgba8()))
+    });
+    ICON.clone()
+}
+
 #[cfg(test)]
 mod tests {
     use super::local_url;
