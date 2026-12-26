@@ -42,6 +42,7 @@ impl Cancel {
 pub struct Request {
     pub edge: u32,
     pub speculative: bool,
+    pub first_frame: bool,
     pub cancel: Cancel,
 }
 
@@ -50,6 +51,7 @@ impl Default for Request {
         Self {
             edge: TEXTURE_EDGE,
             speculative: false,
+            first_frame: false,
             cancel: Cancel::default(),
         }
     }
@@ -227,6 +229,9 @@ fn gif(
             pixel.swap(0, 2);
         }
         frames.push(frame);
+        if request.first_frame {
+            break;
+        }
     }
     ensure!(!frames.is_empty(), "GIF contains no frames");
     Ok(Decoded {

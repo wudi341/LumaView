@@ -130,6 +130,13 @@ impl Catalog {
         }
     }
 
+    /// A small moving window around the selection, shifted at either end.
+    pub fn visible(&self, capacity: usize) -> std::ops::Range<usize> {
+        let count = self.len().min(capacity);
+        let start = self.index.saturating_sub(count / 2).min(self.len() - count);
+        start..start + count
+    }
+
     pub fn current(&self) -> Option<&Path> {
         self.at(self.index)
     }
@@ -197,6 +204,19 @@ mod tests {
                 "猫10.png"
             ]
         );
+    }
+
+    #[test]
+    fn visible_range_never_wraps_duplicates() {
+        let mut list = Catalog::default();
+        assert_eq!(list.visible(5), 0..0);
+        list.files = (0..10000).map(|i| PathBuf::from(format!("{i}"))).collect();
+        assert_eq!(list.visible(7), 0..7);
+        list.select(501);
+        assert_eq!(list.visible(7), 498..505);
+        list.select(9999);
+        assert_eq!(list.visible(7), 9993..10000);
+        assert_eq!(list.visible(20000), 0..10000);
     }
 
     #[test]

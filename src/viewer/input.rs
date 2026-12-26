@@ -35,8 +35,18 @@ impl Viewer {
         match cmd {
             NewWindow => crate::open_window(None, cx),
             Preferences => crate::settings::open(cx),
+            Recent if Prefs::get(cx).recent.is_empty() => {
+                let ui = Ui::get(window, cx);
+                self.message(ui.t("No recent images", "暂无最近打开的图片"), window, cx);
+            }
             Recent => self.show_menu(Page::Recent, [24., 36.], cx),
             Checker => Prefs::edit(cx, |p| p.checker = !p.checker),
+            Compare => self.toggle_compare(window, cx),
+            Strip => {
+                self.strip = !self.strip;
+                self.refresh_thumbnails(window, cx);
+                self.refine(window, cx);
+            }
             Slide => {
                 let ui = Ui::get(window, cx);
                 if self.catalog.len() > 1 {
@@ -121,6 +131,11 @@ impl Viewer {
                 self.jobs.slide = None;
             }
             Escape if self.info => self.info = false,
+            Escape if self.reference.is_some() => self.toggle_compare(window, cx),
+            Escape if self.strip => {
+                self.strip = false;
+                self.clear_thumbnails(window, cx);
+            }
             Escape if window.is_fullscreen() => window.toggle_fullscreen(),
             Escape => self.view.reset(Zoom::Auto),
         }
@@ -142,7 +157,8 @@ impl Viewer {
         let point = coords(event.position);
         if event.click_count == 2 {
             self.drag = None;
-            self.view.toggle_original(space, point);
+            self.view
+                .toggle_original(space, self.pane_point(window, point));
             self.refine(window, cx);
         } else {
             self.drag = Some(point);
@@ -194,8 +210,11 @@ impl Viewer {
                 ScrollDelta::Lines(lines) => lines.y.clamp(-1., 1.) * 0.18,
                 ScrollDelta::Pixels(delta) => f32::from(delta.y) * 0.004,
             };
-            self.view
-                .zoom_at(space, coords(event.position), exponent.clamp(-2., 2.).exp());
+            self.view.zoom_at(
+                space,
+                self.pane_point(window, coords(event.position)),
+                exponent.clamp(-2., 2.).exp(),
+            );
         }
         self.refine(window, cx);
         cx.notify();

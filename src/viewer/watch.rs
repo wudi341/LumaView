@@ -99,6 +99,7 @@ impl Viewer {
                 let Some(result) = result else { continue };
                 if view
                     .update_in(cx, |this, window, cx| {
+                        this.clear_thumbnails(window, cx);
                         let old = this.path.as_deref();
                         let reload = match result {
                             Update::Changes(changes) => {
@@ -121,6 +122,7 @@ impl Viewer {
                             Some(_) => {
                                 this.title(window);
                                 this.prefetch(window, cx);
+                                this.refresh_thumbnails(window, cx);
                             }
                             None => {
                                 this.jobs.load = None;

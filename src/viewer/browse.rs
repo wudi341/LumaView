@@ -18,6 +18,8 @@ enum Scan {
 
 impl Viewer {
     pub fn open(&mut self, path: PathBuf, window: &mut Window, cx: &mut Context<Self>) {
+        self.accepted_file();
+        self.clear_thumbnails(window, cx);
         self.slideshow = false;
         self.jobs.slide = None;
         self.popup = None;
@@ -87,6 +89,7 @@ impl Viewer {
                                         }
                                         this.title(window);
                                         this.prefetch(window, cx);
+                                        this.refresh_thumbnails(window, cx);
                                     }
                                     Err(_) if this.path.is_none() => {
                                         this.error = Some("Cannot read this folder".into())
@@ -140,6 +143,7 @@ impl Viewer {
 
     pub(super) fn load(&mut self, path: PathBuf, window: &mut Window, cx: &mut Context<Self>) {
         self.jobs.slide = None;
+        self.jobs.thumbnails = None;
         self.jobs.metadata = None;
         self.metadata = None;
         self.path = Some(path.clone());
@@ -206,8 +210,9 @@ impl Viewer {
             };
             let _ = view.update_in(cx, |viewer, window, cx| match outcome {
                 Ok(Some(file)) => viewer.open(file, window, cx),
-                Ok(None) => {}
+                Ok(None) => viewer.cancel_comparison_pick(window, cx),
                 Err(()) => {
+                    viewer.cancel_comparison_pick(window, cx);
                     viewer.error = Some("File dialog unavailable. Drop a local image here.".into());
                     cx.notify();
                 }

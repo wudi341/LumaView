@@ -2,7 +2,7 @@
 
 A lightweight, native cross-platform image viewer built with Rust and GPUI.
 
-本地、离线、只读的桌面图片查看器。v0.4.1 支持命令行、文件和目录选择、拖放、自然排序与循环浏览。读图在后台进行，损坏或超限文件显示错误。JPEG、PNG、WebP、BMP、动画 GIF、TIFF、ICO、AVIF、HEIC、HEIF 和 SVG 均可本地查看。
+本地、离线、只读的桌面图片查看器。v0.4.2 支持命令行、文件和目录选择、拖放、自然排序与循环浏览。读图在后台进行，损坏或超限文件显示错误。JPEG、PNG、WebP、BMP、动画 GIF、TIFF、ICO、AVIF、HEIC、HEIF 和 SVG 均可本地查看。
 
 ## 运行
 
@@ -28,10 +28,13 @@ cargo run --locked --release -- "/path/to/photo.jpg"
 | 信息 / 重新打开 | I / F5 |
 | 暂停或继续 GIF / 前后帧 | P / B、N |
 | 幻灯片 / 透明棋盘格 | S / G |
+| 缩略图条 / 对比 | T / C |
 | 复制图像 / 路径 | Ctrl+C / Ctrl+Shift+C |
 | 在文件管理器中显示 | Ctrl+E |
 | 新窗口 / 最近打开 | Ctrl+N / Ctrl+Shift+R |
 | 设置 | Ctrl+, |
+
+按 C 固定左侧参考帧，右侧自动显示相邻图片。也可以再打开文件作为右图。两边同步缩放和平移，再按 C 退出。按 T 可点选底部的相邻缩略图。
 
 移动指针显示工具栏，静置后自动隐藏。右键菜单提供常用操作。设置窗口可更改主题、语言、快捷键、循环浏览、窗口恢复、幻灯片间隔、预载和缓存上限。最近记录只存储在本机，最多 12 条，可一键清空或关闭。macOS 默认保存到 `~/Library/Application Support/LumaView`，Windows 为 `%APPDATA%\LumaView`，Linux 为 `$XDG_CONFIG_HOME/LumaView` 或 `~/.config/LumaView`。
 

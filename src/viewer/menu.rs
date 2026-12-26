@@ -71,6 +71,10 @@ impl Viewer {
                 if let Some(display) = &self.display {
                     entries.push(Item::Page(Page::View, Icon::Fit));
                     entries.push(Item::Page(Page::Transform, Icon::RotateR));
+                    entries.push(Run(Compare, Icon::Compare));
+                    if self.catalog.len() > 1 {
+                        entries.push(Run(Strip, Icon::Strip));
+                    }
                     if display.pixels.frame_count() > 1 {
                         entries.push(Run(
                             Play,
@@ -112,7 +116,7 @@ impl Viewer {
                     .as_ref()
                     .is_some_and(|d| d.pixels.frame_count() > 1)
                 {
-                    entries.extend([Run(PreviousFrame, Icon::Back), Run(NextFrame, Icon::Next)]);
+                    entries.extend([Run(PreviousFrame, Icon::Back), Run(NextFrame, Icon::Step)]);
                 }
             }
             Page::Transform => entries.extend([
@@ -222,6 +226,8 @@ impl Viewer {
                     let selected = match cmd {
                         Command::Info => self.info,
                         Command::Slide => self.slideshow,
+                        Command::Compare => self.reference.is_some(),
+                        Command::Strip => self.strip,
                         Command::Checker => prefs.checker,
                         Command::Fullscreen => window.is_fullscreen(),
                         _ => false,

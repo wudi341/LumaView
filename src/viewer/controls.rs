@@ -144,8 +144,9 @@ impl Viewer {
         let mut row = ui
             .surface()
             .id("toolbar")
+            .gap(px(if available >= 620. { 2. } else { 0. }))
             .absolute()
-            .bottom(px(18.))
+            .bottom(px(18. + self.strip_height()))
             .p(px(5.))
             .flex()
             .items_center()
@@ -178,7 +179,7 @@ impl Viewer {
                 cx,
             ));
             if available >= 620. {
-                row = row.child(self.button(NextFrame, Icon::Next, false, ui, cx));
+                row = row.child(self.button(NextFrame, Icon::Step, false, ui, cx));
             }
             row = row.child(rule(ui));
         }
@@ -208,6 +209,13 @@ impl Viewer {
             )
             .child(self.button(Enlarge, Icon::Plus, false, ui, cx))
             .child(self.button(Fit, Icon::Fit, false, ui, cx));
+        if available >= 620. {
+            row = row.child(rule(ui));
+            if self.catalog.len() > 1 {
+                row = row.child(self.button(Strip, Icon::Strip, self.strip, ui, cx));
+            }
+            row = row.child(self.button(Compare, Icon::Compare, self.reference.is_some(), ui, cx));
+        }
         if available >= 490. {
             row = row
                 .child(rule(ui))
@@ -297,7 +305,11 @@ impl Viewer {
                 format!("{} / {}", display.frame + 1, display.pixels.frame_count()),
             ));
         }
-        if let Some([x, y]) = placement.pixel_at(coords(window.mouse_position()), [w, h])
+        let mut cursor = coords(window.mouse_position());
+        if self.reference.is_some() {
+            cursor[0] -= self.pane_width(window) + 1.;
+        }
+        if let Some([x, y]) = placement.pixel_at(cursor, [w, h])
             && let Some(([r, g, b, a], preview)) = display.sample(x, y)
         {
             content = content

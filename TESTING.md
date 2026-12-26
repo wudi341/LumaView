@@ -59,3 +59,7 @@ python3 scripts/bench_x11.py
 ## v0.4.1
 
 Linux 28 个默认、26 个无桌面测试，fmt、严格 Clippy 和 release 构建通过。测试读取 [x265 与 AOM 独立编码样本](tests/fixtures/README.md)，核对两个预览尺寸、颜色、格式和原文件内容。X11 窗口中实际切换 HEIC 与 AVIF，另用 release 构建检查项目 SVG 图标的透明度和缩放。自动测试验证 EXIF 方向、SVG 无外部文件访问、错误 XML 与损坏 HEIF。未覆盖所有相机变体、HDR、HEIF 序列或复杂 SVG 效果。
+
+## v0.4.2
+
+29 个默认测试、27 个无桌面测试、fmt、严格 Clippy、Linux release 构建通过。X11 实测按 C 固定左侧，滚轮放大后两栏独立裁剪。点击缩略图使右图切到 GIF，左图保持，验证暂停与退出。再次以 release 打开 10,000 张小 JPEG 的目录，从 5000 连续发送 100 次右方向键，最终标题与选中项为 5100。该次运行进程 VmHWM 128,784 KiB。跳到末尾并点击首个可见缩略图后选中 9988，符合 13 项上限。此项检查只针对 16×16 目录测试样本。

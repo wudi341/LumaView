@@ -24,8 +24,8 @@ const DEFAULT_BUDGET: usize = 192 * MIB;
 const MAX_ENTRIES: usize = 96;
 
 pub(super) struct Job {
-    _completion: Task<()>,
-    cancel: Cancel,
+    pub(super) _completion: Task<()>,
+    pub(super) cancel: Cancel,
 }
 
 impl Drop for Job {
@@ -180,7 +180,9 @@ impl Viewer {
             let _ = view.update_in(cx, |this, window, cx| {
                 this.jobs.load = None;
                 this.clear_display(window, cx);
-                this.view.reset(Preferences::get(cx).start_size.into());
+                if this.reference.is_none() {
+                    this.view.reset(Preferences::get(cx).start_size.into());
+                }
                 match result {
                     Ok(photo) => {
                         this.display = Some(Displayed::new(photo));
@@ -195,6 +197,7 @@ impl Viewer {
                     Err(error) => this.error = Some(error.to_string()),
                 }
                 this.schedule_slide(window, cx);
+                this.refresh_thumbnails(window, cx);
                 cx.notify();
             });
         });
@@ -435,6 +438,39 @@ pub(super) async fn clipboard(
     }
     crate::platform::write_image(rgba)?;
     Ok(reduced)
+}
+
+pub(super) async fn thumbnail(path: PathBuf, cancel: Cancel) -> Result<Arc<RenderImage>> {
+    use image::{ImageBuffer, Rgba, imageops};
+    let request = Request {
+        edge: 160,
+        first_frame: true,
+        speculative: true,
+        cancel,
+    };
+    let stamp = Stamp::read(&path)?;
+    let _permit = WORK.lock().await;
+    request.cancel.check()?;
+    let base = if let Some(cached) = hit(&path, stamp, &request) {
+        cached.base
+    } else {
+        // A first-frame-only GIF must never enter the full-image cache.
+        Photo::from(decode::load_for(&path, &request)?).base
+    };
+    let size = base.size(0);
+    let (w, h) = (u32::from(size.width), u32::from(size.height));
+    if base.frame_count() == 1 && w.max(h) <= 160 {
+        return Ok(base);
+    }
+    let data = base.as_bytes(0).context("No image data")?;
+    let frame = ImageBuffer::<Rgba<u8>, _>::from_raw(w, h, data).context("Bad frame")?;
+    let ratio = (160.0 / w.max(h) as f32).min(1.);
+    let small = imageops::thumbnail(
+        &frame,
+        ((w as f32 * ratio).round() as u32).max(1),
+        ((h as f32 * ratio).round() as u32).max(1),
+    );
+    Ok(Arc::new(RenderImage::new(vec![Frame::new(small)])))
 }
 
 #[cfg(test)]

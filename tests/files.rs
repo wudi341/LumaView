@@ -51,6 +51,15 @@ fn animation_preserves_delays_and_distinct_frames() -> anyhow::Result<()> {
     }
     let decoded = decode::load(&path)?;
     assert_eq!(decoded.frames.len(), 3);
+    let thumb = decode::load_for(
+        &path,
+        &decode::Request {
+            first_frame: true,
+            ..Default::default()
+        },
+    )?;
+    assert_eq!(thumb.frames.len(), 1);
+    assert_eq!(thumb.frames[0].buffer(), decoded.frames[0].buffer());
     assert_eq!(decoded.frames[1].delay().numer_denom_ms(), (100, 1));
     assert_eq!(
         decoded.frames[2].buffer().get_pixel(0, 0).0,

@@ -147,6 +147,9 @@ macro_rules! icons {
 }
 
 icons! {
+    Step=>r#"<path d="m5 5 10 7-10 7zm14 0v14"/>"#;
+    Strip=>r#"<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M8 6v12M16 6v12"/>"#;
+    Compare=>r#"<path d="M12 3v18M8 5H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h4M16 5h4a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-4"/>"#;
     Image=>r#"<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9.5" r="1.6"/><path d="m4 17 4-4 3 3 5-6 5 5"/>"#;
     Folder=>r#"<path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM3 10h18"/>"#;
     Clock=>r#"<path d="M3 5v5h5M3.7 10a8.6 8.6 0 1 1 1 6.5M12 7.5V12l3.5 2"/>"#;

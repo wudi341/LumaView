@@ -35,6 +35,8 @@ commands! {
     Fullscreen,"Full screen","全屏",["f11","alt-enter","ctrl-mod-f"];
     Info,"Image information","图片信息",["i"];
     Checker,"Transparency grid","透明棋盘格",["g"];
+    Strip,"Thumbnails","缩略图",["t"];
+    Compare,"Compare images","图片对比",["c"];
     Slide,"Slideshow","幻灯片",["s"];
     Play,"Play or pause","播放或暂停",["p"];
     PreviousFrame,"Previous frame","上一帧",["b"];

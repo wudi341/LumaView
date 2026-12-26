@@ -41,8 +41,11 @@ impl Render for Viewer {
             .on_scroll(cx.listener(Self::scroll))
             .on_pinch(cx.listener(|this, event: &gpui::PinchEvent, window, cx| {
                 if let Some(space) = this.space(window) {
-                    this.view
-                        .zoom_at(space, coords(event.position), 1. + event.delta);
+                    this.view.zoom_at(
+                        space,
+                        this.pane_point(window, coords(event.position)),
+                        1. + event.delta,
+                    );
                     this.refine(window, cx);
                     cx.notify();
                 }
@@ -78,18 +81,13 @@ impl Render for Viewer {
 
         if let (Some(display), Some(space)) = (&self.display, self.space(window)) {
             let placement = self.view.place(space);
-            let [x, y] = placement.origin;
-            let [w, h] = placement.extent;
-            let frame = display.frame;
-            let pixels = display.pixels.clone();
-            let detail = display.detail.as_ref().map(|d| {
-                let dx = w / space.image[0] as f32;
-                let dy = h / space.image[1] as f32;
-                let r = d.region;
-                let pos = point(px(x + r.x as f32 * dx), px(y + r.y as f32 * dy));
-                let extent = size(px(r.width as f32 * dx), px(r.height as f32 * dy));
-                (Bounds::new(pos, extent), d.pixels.clone())
-            });
+            let main = display.clone();
+            let reference = self
+                .reference
+                .as_ref()
+                .map(|r| r.display.clone())
+                .zip(self.reference_space(space));
+            let view = self.view;
             root = root
                 .cursor(if self.drag.is_some() {
                     CursorStyle::ClosedHand
@@ -99,35 +97,23 @@ impl Render for Viewer {
                 .child(
                     canvas(
                         |_, _, _| (),
-                        move |bounds, _, window, _| {
-                            let target = Bounds::new(point(px(x), px(y)), size(px(w), px(h)));
-                            if checker {
-                                paint_grid(bounds, target, ui, window);
+                        move |_, _, window, _| {
+                            let mut left = 0.;
+                            if let Some((photo, other)) = reference {
+                                paint_photo(&photo, view, other, 0., checker, ui, window);
+                                left = space.viewport[0] + 1.;
                             }
-                            if let Err(e) = window.paint_image(
-                                bounds,
-                                target,
-                                Default::default(),
-                                pixels,
-                                frame,
-                                false,
-                            ) {
-                                eprintln!("Image rendering failed: {e}");
-                            }
-                            if let Some((region, texture)) = detail {
-                                let _ = window.paint_image(
-                                    bounds,
-                                    region,
-                                    Default::default(),
-                                    texture,
-                                    0,
-                                    false,
-                                );
-                            }
+                            paint_photo(&main, view, space, left, checker, ui, window);
                         },
                     )
                     .size_full(),
                 );
+            if self.reference.is_some() {
+                root = root.child(self.captions(ui, space));
+            }
+            if self.strip_height() > 0. {
+                root = root.child(self.thumbnails(ui, window, cx));
+            }
             if self.info && self.jobs.load.is_none() {
                 root = root.child(self.info_panel(ui, display, placement, window, cx));
             }
@@ -231,5 +217,51 @@ fn paint_grid(
             let extent = size(px((w - dx).min(step)), px((h - dy).min(step)));
             window.paint_quad(fill(Bounds::new(origin, extent), rgb(dark)));
         }
+    }
+}
+
+fn paint_photo(
+    display: &super::Displayed,
+    view: lumaview::geometry::View,
+    space: lumaview::geometry::Space,
+    left: f32,
+    checker: bool,
+    ui: Ui,
+    window: &mut Window,
+) {
+    let bounds = Bounds::new(
+        point(px(left), px(0.)),
+        size(px(space.viewport[0]), px(space.viewport[1])),
+    );
+    let placement = view.place(space);
+    let [x, y] = placement.origin;
+    let [w, h] = placement.extent;
+    let target = Bounds::new(point(px(x + left), px(y)), size(px(w), px(h)));
+    if checker {
+        paint_grid(bounds, target, ui, window);
+    }
+    if let Err(error) = window.paint_image(
+        bounds,
+        target,
+        Default::default(),
+        display.pixels.clone(),
+        display.frame,
+        false,
+    ) {
+        eprintln!("Image rendering failed: {error}");
+    }
+    if let Some(detail) = &display.detail {
+        let (dx, dy) = (w / space.image[0] as f32, h / space.image[1] as f32);
+        let r = detail.region;
+        let pos = point(px(left + x + r.x as f32 * dx), px(y + r.y as f32 * dy));
+        let extent = size(px(r.width as f32 * dx), px(r.height as f32 * dy));
+        let _ = window.paint_image(
+            bounds,
+            Bounds::new(pos, extent),
+            Default::default(),
+            detail.pixels.clone(),
+            0,
+            false,
+        );
     }
 }

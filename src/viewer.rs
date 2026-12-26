@@ -1,6 +1,8 @@
 mod actions;
 mod browse;
+mod comparison;
 mod controls;
+mod filmstrip;
 mod input;
 mod loader;
 mod menu;
@@ -36,11 +38,13 @@ impl From<Decoded> for Photo {
     }
 }
 
+#[derive(Clone)]
 struct Detail {
     region: lumaview::region::Region,
     pixels: Arc<RenderImage>,
 }
 
+#[derive(Clone)]
 struct Displayed {
     detail: Option<Detail>,
     photo: Photo,
@@ -69,6 +73,7 @@ struct Jobs {
     scan: Option<Task<()>>,
     watch: Option<Task<()>>,
     load: Option<loader::Job>,
+    thumbnails: Option<loader::Job>,
     transform: Option<loader::Job>,
     refine: Option<loader::Job>,
     warm: Option<loader::Job>,
@@ -86,6 +91,9 @@ pub struct Viewer {
     path: Option<PathBuf>,
     catalog: Catalog,
     display: Option<Displayed>,
+    reference: Option<comparison::Reference>,
+    strip: bool,
+    thumbnails: std::collections::HashMap<PathBuf, Option<Arc<RenderImage>>>,
     transform: Transform,
     view: View,
     drag: Option<[f32; 2]>,
@@ -120,6 +128,7 @@ impl Viewer {
             .detach();
         cx.observe_window_bounds(window, |this, window, cx| {
             this.refine(window, cx);
+            this.refresh_thumbnails(window, cx);
             crate::preferences::Preferences::remember_bounds(window, cx);
         })
         .detach();
@@ -136,6 +145,9 @@ impl Viewer {
             catalog: Catalog::default(),
             path: None,
             display: None,
+            reference: None,
+            strip: false,
+            thumbnails: Default::default(),
             transform: Transform::default(),
             view: View::default(),
             drag: None,
@@ -164,7 +176,10 @@ impl Viewer {
         let (w, h) = self.display.as_ref()?.dimensions();
         let area = window.viewport_size();
         Some(Space {
-            viewport: [area.width.into(), area.height.into()],
+            viewport: [
+                self.pane_width(window),
+                (f32::from(area.height) - self.strip_height()).max(1.),
+            ],
             image: [w, h],
             dpi: window.scale_factor(),
         })
