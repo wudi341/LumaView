@@ -14,7 +14,7 @@ python3 scripts/notices.py target/THIRD-PARTY-NOTICES.txt
 | Linux x86_64 | `bash scripts/package-linux.sh` | 含 bin 与 share 的 tar.gz、SHA-256 |
 
 - macOS 使用本地 ad hoc 签名满足 Apple Silicon 加载要求。没有开发者证书、签名身份或公证。Finder 可通过“打开方式”选择应用。系统安全策略可能阻止首次运行。
-- Windows 测试可执行文件和安装器未签名。安装器只向当前用户注册“打开方式”，不覆盖默认应用，不自动启动。卸载不删除个人设置。
+- Windows 测试可执行文件和安装器未签名。文件属性中的版本号来自 Cargo.toml。GPUI 窗口使用多尺寸图标组 1 和 PerMonitorV2 清单。安装器只向当前用户注册“打开方式”，不覆盖默认应用，不自动启动。卸载不删除个人设置。
 - Linux 解压后运行 `bin/lumaview`。将 bin 放入 PATH，按所在桌面的 XDG 规范安装 share 可用于文件关联。必须提供兼容的系统动态库和图形驱动。
 - 图标全部从 assets/lumaview.svg 通过 `cargo run --locked --example icons -- target/icons` 生成。仓库跟踪其中的 192 像素 PNG 和 Windows 多尺寸 ICO，macOS 在构建机生成 ICNS。
 - `notices.py` 遍历本平台正常依赖，合并随包许可文本与 notices/index.json 中可核实的上游开源声明。旧版 objc2 系列按各自 crates.io 对应提交的 LICENSE.txt 收录。pathfinder_geometry 使用随包的源文件版权行及 MIT 条款。seahash 4.1.0 只有清单作者与 SPDX MIT 条款，其上游原始声明仍需复核。脚本会列出需复核的条目。公开分发前仍需完整许可审查，包括 HEVC 专利及 Apple SDK 相关条款。没有为本项目选择公开许可。

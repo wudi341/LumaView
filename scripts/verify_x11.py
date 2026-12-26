@@ -21,6 +21,23 @@ def marker(win, column, red):
     return r > 170 and g < 100 and b < 100 if red else g > 150 and r < 90 and b > 95
 
 
+def visible_srgb_patches(win):
+    # Reference values are from Little CMS 2.16. Sample the image in the
+    # window, independently of LumaView's pixel inspector and readback code.
+    reference = [(206, 87, 13), (0, 203, 128), (53, 74, 208), (128, 128, 128)]
+    size = win.get_geometry()
+    if size.width < 640:
+        return False
+    row = win.get_image(size.width // 2 - 320, size.height // 2, 640, 1, X.ZPixmap, 0xffffffff)
+    if not row:
+        return False
+    for x, expected in zip((80, 240, 400, 560), reference):
+        b, g, r = row.data[x*4:x*4+3]
+        if any(abs(a - b) > 2 for a, b in zip((r, g, b), expected)):
+            return False
+    return True
+
+
 def settings_window(screen):
     ids = screen.root.get_full_property(screen.clients, X.AnyPropertyType)
     for wid in ids.value if ids else []:
@@ -113,6 +130,12 @@ def run(screen, binary, fixtures, root):
     saved = settings.read_text(encoding="utf-8")
     if "photo17.jpg" not in saved:
         raise AssertionError("Recent file did not persist after a clean exit")
+    patches = root / "colors"
+    subprocess.run([TARGET / "examples/profile_chart", patches], check=True, stdout=subprocess.DEVNULL)
+    # Do not restore the small geometry from the first test window.
+    color_env = {**env, "XDG_CONFIG_HOME": str(root / "color-config")}
+    with opened(screen, binary, patches / "p3.png", color_env, ready=visible_srgb_patches):
+        print("Verified all four Display P3 patches against reference sRGB pixels.")
     print("Verified directory opening, wrap, comparison pixels, live changes, rapid navigation, "
           "corrupt file recovery, keyboard menu, Tab settings, a second window and recents.")
 

@@ -134,6 +134,7 @@ jobs:
         if: runner.os == 'Windows'
         run: |
           (cd dist && sha256sum -c SHA256SUMS.txt)
+          python scripts/windows_resources.py dist/LumaView.exe
           python scripts/probe.py --binary dist/LumaView.exe
 
       - name: Store private test build

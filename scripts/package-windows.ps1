@@ -18,6 +18,11 @@ try {
 } finally {
     $Stream.Dispose()
 }
+$Info = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($Exe)
+if ($Info.ProductName -ne 'LumaView' -or $Info.ProductVersion -ne $Version -or $Info.FileVersion -ne $Version) {
+    throw "Incorrect PE version metadata in $Exe"
+}
+Write-Output "Verified $($Info.ProductName) version $($Info.ProductVersion) in the PE resources."
 $Check = Start-Process -FilePath $Exe -ArgumentList '--version' -Wait -PassThru
 if ($Check.ExitCode -ne 0) { throw 'Version smoke test failed' }
 $Compiler = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'

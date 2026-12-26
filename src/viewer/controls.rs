@@ -401,6 +401,15 @@ impl Viewer {
                 ui.t("Zoom", "缩放"),
                 format!("{:.1}%", placement.scale * 100.),
             ));
+        use lumaview::decode::ColorStatus;
+        let profile = match photo.color {
+            ColorStatus::IccToSrgb => Some("ICC → sRGB"),
+            ColorStatus::UnappliedIcc => Some(ui.t("ICC not applied", "ICC 未应用")),
+            ColorStatus::Default => None,
+        };
+        if let Some(value) = profile {
+            content = content.child(pair(ui, ui.t("Color", "色彩"), value.to_owned()));
+        }
         if display.pixels.frame_count() > 1 {
             content = content.child(pair(
                 ui,

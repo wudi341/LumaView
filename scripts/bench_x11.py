@@ -117,13 +117,13 @@ def ticks(pid):
 
 
 @contextmanager
-def opened(screen, binary, path, custom_env):
+def opened(screen, binary, path, custom_env, ready=None):
     begin = CLOCK()
     proc = subprocess.Popen([binary, path], env=custom_env)
     try:
         window = until(proc, screen.windows)[0]
         mapped = elapsed_ms(begin)
-        until(proc, lambda: screen.has_photo(window, 0))
+        until(proc, lambda: ready(window) if ready else screen.has_photo(window, 0))
         visible = elapsed_ms(begin)
         yield proc, window, mapped, visible
         screen.key(window, "w", control=True)

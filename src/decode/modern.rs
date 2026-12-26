@@ -20,6 +20,7 @@ fn finished(
         frames: vec![Frame::new(pixels)],
         dimensions,
         format,
+        color: super::ColorStatus::Default,
         file_bytes,
     }
 }

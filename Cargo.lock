@@ -2931,7 +2931,7 @@ dependencies = [
 
 [[package]]
 name = "lumaview"
-version = "0.5.2"
+version = "0.5.3"
 dependencies = [
  "anyhow",
  "arboard",
@@ -2945,6 +2945,7 @@ dependencies = [
  "heifer",
  "image",
  "kamadak-exif",
+ "moxcms",
  "notify",
  "raw-window-handle",
  "resvg",

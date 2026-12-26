@@ -1,1 +1,31 @@
-101 ICON "lumaview.ico"
+#include "lumaview-version.h"
+
+// The GPUI Windows backend loads RT_GROUP_ICON number 1.
+1 ICON "lumaview.ico"
+
+1 VERSIONINFO
+FILEVERSION LV_VERSION
+PRODUCTVERSION LV_VERSION
+FILEFLAGSMASK 0x3fL
+FILEFLAGS 0x0L
+FILEOS 0x40004L
+FILETYPE 0x1L
+FILESUBTYPE 0x0L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904b0"
+        BEGIN
+            VALUE "FileDescription", "LumaView Image Viewer"
+            VALUE "FileVersion", LV_VERSION_STRING
+            VALUE "InternalName", "lumaview"
+            VALUE "OriginalFilename", "LumaView.exe"
+            VALUE "ProductName", "LumaView"
+            VALUE "ProductVersion", LV_VERSION_STRING
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 1200
+    END
+END

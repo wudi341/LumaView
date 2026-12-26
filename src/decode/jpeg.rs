@@ -64,6 +64,7 @@ pub(super) fn read(
         orientation,
         dimensions: (w, h),
     } = open(reader, request)?;
+    let mut conversion = Conversion::new(decoder.icc_profile());
     let original = Transform::from(orientation).dimensions((w, h));
     let limit = request.output_edge(w, h);
     let scale = [
@@ -125,15 +126,17 @@ pub(super) fn read(
     }
     raster.apply_orientation(orientation);
     let mut bgra = raster.into_rgba8();
-    if layout == ColorSpace::RGB {
-        for pixel in bgra.as_chunks_mut::<4>().0 {
-            pixel.swap(0, 2);
-        }
-    }
+    let order = if layout == ColorSpace::BGRA {
+        Order::Bgra
+    } else {
+        Order::Rgba
+    };
+    conversion.write_bgra(&mut bgra, order, &request.cancel)?;
     Ok(Decoded {
         frames: vec![Frame::new(bgra)],
         dimensions: original,
         format: Format::Raster(ImageFormat::Jpeg),
+        color: conversion.status,
         file_bytes,
     })
 }
@@ -180,6 +183,7 @@ fn scan(
         .source(op, auto.dimensions(dimensions))
         .and_then(|r| r.source(auto, dimensions))
         .context("Region no longer matches the file")?;
+    let mut conversion = Conversion::new(decoder.icc_profile());
     let mut scan = decoder.scanline_output();
     ensure!(
         scan.start()? == ScanlineStatus::Ready,
@@ -241,6 +245,7 @@ fn scan(
         }
         written += rows;
     }
+    conversion.write_bgra(&mut output, Order::Bgra, cancel)?;
     let mut image = DynamicImage::ImageRgba8(output);
     image.apply_orientation(orientation);
     let mut buffer = image.into_rgba8();

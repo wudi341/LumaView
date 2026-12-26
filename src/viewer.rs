@@ -24,6 +24,7 @@ struct Photo {
     base: Arc<RenderImage>,
     dimensions: (u32, u32),
     format: lumaview::decode::Format,
+    color: lumaview::decode::ColorStatus,
     bytes: u64,
     stamp: Option<loader::Stamp>,
     allocated: usize,
@@ -41,6 +42,7 @@ impl From<Decoded> for Photo {
             base: Arc::new(RenderImage::new(decoded.frames)),
             dimensions: decoded.dimensions,
             format: decoded.format,
+            color: decoded.color,
             bytes: decoded.file_bytes,
         }
     }

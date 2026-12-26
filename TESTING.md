@@ -143,3 +143,26 @@ GPUI_X11_SCALE_FACTOR=2 python3 scripts/soak_x11.py --fixtures /tmp/lumaview-pho
 [4K / 120 次复测](docs/benchmarks/v0.5.2-64mib-4k.json)的中位为 37.9 ms，P95 为 87.9 ms，峰值为 562.69 MiB。延迟分布随运行波动。
 
 另以 libheif 的公开 [HEIC](https://github.com/strukturag/libheif/blob/master/examples/example.heic) 和 [AVIF](https://github.com/strukturag/libheif/blob/master/examples/example.avif) 文件核对首帧，分别为 1280×854 和 800×533，与 heif-info 的主图尺寸一致。文件未纳入仓库。Git 对象分别为 829384037820e545467a4af49aa6414c2b0f2885 和 c2decefeedd53b204967ec3496f109f1a2115b2c。另见[实际截图和 CC0 图片来源](docs/screenshots/README.md)。
+
+[三平台打包验收](https://github.com/wudi341/LumaView/actions/runs/51986008769) 对应 cb0f3e1。三端各 33 个默认测试通过，校验了产物 SHA-256 并实际运行包内 Release 读取 64×48 HEIC。macOS 从 ZIP 解压应用后检查 ad hoc 签名，并分别通过命令行、Launch Services 打开。后者使用带中文、空格和井号的临时文件名，诊断会话没有传入位置参数。Windows 直接运行便携 EXE，设备为 Microsoft Basic Render Driver。Linux 从 tar.gz 解压后运行窗口像素和键盘测试。系统文件事件已测，未由人在 Finder 双击。Windows 安装器尚未实际安装。
+
+## v0.5.3
+
+云端 Linux 格式、严格 Clippy、36 个默认测试、31 个无桌面测试、Release 和完整 X11 回归通过。Windows 资源脚本另用 MinGW windres 编译并反读，检查组图标编号和版本。Windows 宿主程序和真实显示器的检查需分别记录。
+
+色彩测试使用独立的 Little CMS 2.16 计算参考值。在新目录生成嵌入 Display P3 配置的位图及色卡。
+
+```sh
+cargo run --locked --no-default-features --example profile_chart -- /tmp/lumaview-p3 > /tmp/lumaview-patches.txt
+transicc -i/tmp/lumaview-p3/p3.icc '-o*sRGB' -t1 -s -q < /tmp/lumaview-patches.txt
+cargo test --locked --test color
+```
+
+| P3 输入 | Little CMS 输出 | PNG 的 X11 窗口像素与 xclip 回读 |
+| --- | --- | --- |
+| 192, 94, 40 | 206, 87, 13 | 207, 87, 13 |
+| 56, 200, 134 | 0, 203, 128 | 0, 203, 128 |
+| 57, 73, 200 | 53, 74, 208 | 53, 74, 208 |
+| 128, 128, 128 | 128, 128, 128 | 128, 128, 128 |
+
+PNG、TIFF 和 WebP 自动测试的每通道允许差值为 2，同时检查原 alpha、64 KiB 边界和原文件字节。JPEG 对比同一位置的降采样、完整和局部缓冲。损坏和超过 1 MiB 的 ICC 跳过转换。未验证印刷 CMYK 管理、显示器配置、HDR 或所有相机配置。

@@ -1,6 +1,9 @@
 //! Decode local files away from the event loop.
+mod color;
 mod jpeg;
 mod modern;
+pub use color::ColorStatus;
+use color::{Conversion, Order};
 pub use jpeg::read_region;
 pub use modern::render_vector;
 use std::{
@@ -123,6 +126,7 @@ pub struct Decoded {
     pub frames: Vec<Frame>,
     pub dimensions: (u32, u32),
     pub format: Format,
+    pub color: ColorStatus,
     pub file_bytes: u64,
 }
 
@@ -192,6 +196,7 @@ fn read_image(
         decoder.total_bytes() <= MAX_BUFFER_BYTES,
         "Image dimensions exceed safe limits"
     );
+    let mut conversion = Conversion::new(decoder.icc_profile().ok().flatten());
     let orientation = decoder
         .orientation()
         .unwrap_or(image::metadata::Orientation::NoTransforms);
@@ -206,13 +211,12 @@ fn read_image(
     }
     request.cancel.check()?;
     let mut pixels = raster.into_rgba8();
-    for pixel in pixels.as_chunks_mut::<4>().0 {
-        pixel.swap(0, 2);
-    }
+    conversion.write_bgra(&mut pixels, Order::Rgba, &request.cancel)?;
     Ok(Decoded {
         frames: vec![Frame::new(pixels)],
         dimensions,
         format: Format::Raster(format),
+        color: conversion.status,
         file_bytes,
     })
 }
@@ -237,6 +241,7 @@ fn gif(
         w.max(h) <= TEXTURE_EDGE && frame_bytes > 0 && frame_bytes <= frame_budget,
         "GIF dimensions exceed safe limits"
     );
+    let mut conversion = Conversion::new(decoder.icc_profile().ok().flatten());
     let mut frames = Vec::new();
     for frame in decoder.into_frames() {
         request.cancel.check()?;
@@ -245,9 +250,7 @@ fn gif(
             "GIF exceeds the animation budget"
         );
         let mut frame = frame.context("Invalid GIF frame")?;
-        for pixel in frame.buffer_mut().as_chunks_mut::<4>().0 {
-            pixel.swap(0, 2);
-        }
+        conversion.write_bgra(frame.buffer_mut(), Order::Rgba, &request.cancel)?;
         frames.push(frame);
         if request.first_frame {
             break;
@@ -258,6 +261,7 @@ fn gif(
         frames,
         dimensions: (w, h),
         format: Format::Raster(ImageFormat::Gif),
+        color: conversion.status,
         file_bytes,
     })
 }
