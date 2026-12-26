@@ -1,4 +1,4 @@
-use super::{Decoded, Format, MAX_BUFFER_BYTES, MIB, Request, check_size};
+use super::{Decoded, Format, MAX_BUFFER_BYTES, MIB, Request, Scaling, check_size};
 use anyhow::{Context, Result, ensure};
 use image::{Frame, RgbaImage};
 use resvg::{tiny_skia, usvg};
@@ -12,6 +12,7 @@ fn finished(
     dimensions: (u32, u32),
     format: Format,
     file_bytes: u64,
+    scaling: Scaling,
 ) -> Decoded {
     for pixel in pixels.as_chunks_mut::<4>().0 {
         pixel.swap(0, 2);
@@ -21,7 +22,7 @@ fn finished(
         dimensions,
         format,
         color: super::ColorStatus::Default,
-        regions: false,
+        scaling,
         file_bytes,
     }
 }
@@ -65,6 +66,7 @@ pub(super) fn heif(
         (info.width, info.height),
         format,
         file_bytes,
+        Scaling::Raster,
     ))
 }
 
@@ -78,24 +80,39 @@ pub(super) fn svg(input: impl Read, file_bytes: u64, request: &Request) -> Resul
         .context("Invalid UTF-8 SVG")?;
     ensure!(text.len() <= LIMIT as usize, "SVG exceeds 4 MiB");
     request.cancel.check()?;
-    let (pixels, dimensions) = render(&text, request)?;
+    let image = render(&text, request)?;
     request.cancel.check()?;
-    Ok(finished(pixels, dimensions, Format::Svg, file_bytes))
+    Ok(finished(
+        image.pixels,
+        image.dimensions,
+        Format::Svg,
+        file_bytes,
+        Scaling::Vector {
+            max_edge: image.limit,
+        },
+    ))
 }
 
 /// Render a standalone SVG without file, data or network image resolvers.
 /// The returned pixels are straight-alpha RGBA; the viewer swizzles once.
 pub fn render_vector(text: &str, max_edge: u32) -> Result<(RgbaImage, (u32, u32))> {
-    render(
+    let image = render(
         text,
         &Request {
             edge: max_edge,
             ..Default::default()
         },
-    )
+    )?;
+    Ok((image.pixels, image.dimensions))
 }
 
-fn render(text: &str, request: &Request) -> Result<(RgbaImage, (u32, u32))> {
+struct VectorImage {
+    pixels: RgbaImage,
+    dimensions: (u32, u32),
+    limit: u32,
+}
+
+fn render(text: &str, request: &Request) -> Result<VectorImage> {
     let document = usvg::roxmltree::Document::parse_with_options(
         text,
         usvg::roxmltree::ParsingOptions {
@@ -154,5 +171,9 @@ fn render(text: &str, request: &Request) -> Result<(RgbaImage, (u32, u32))> {
     );
     let rgba =
         RgbaImage::from_raw(width, height, pixmap.take_demultiplied()).context("Bad SVG pixels")?;
-    Ok((rgba, (w.round().max(1.) as u32, h.round().max(1.) as u32)))
+    Ok(VectorImage {
+        pixels: rgba,
+        dimensions: (w.round().max(1.) as u32, h.round().max(1.) as u32),
+        limit,
+    })
 }

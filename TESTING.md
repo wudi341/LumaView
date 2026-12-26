@@ -7,7 +7,7 @@ cargo test --locked
 cargo build --locked --release
 ```
 
-[最近验收](#v055) · [大 PNG 对照](#大-png-对照) · [最新完整性能样本](#三轮窗口测量) · [界面截图](docs/screenshots/README.md)
+[最近验收](#v057) · [设备验收清单](docs/ACCEPTANCE.md) · [大 PNG 对照](#大-png-对照) · [v0.5.4 三轮测量](#三轮窗口测量) · [界面截图](docs/screenshots/README.md)
 
 各阶段为当时的测量快照，按时间排序。后续验证结果见对应的较新版本。
 
@@ -107,7 +107,7 @@ python3 scripts/bench_x11.py --idle 10
 
 [三平台回归](https://github.com/wudi341/LumaView/actions/runs/51983665898) 使用提交 79bfc2f。三台运行器均通过 31 个默认测试、严格 Clippy、fmt、Release 和打包。均实际绘制了 64×48 HEIC 并收到下一帧回调。macOS 使用 Release，有 Metal 设备，GPUI 未报告具体型号。Windows 用调试版及 Microsoft Basic Render Driver，Linux 用 Release 和 llvmpipe。Linux 还验证了原生窗口的实际像素与切图操作。
 
-### 待实机验证
+### 当时尚待验证的项目
 
 - macOS 的 Finder 双击、应用菜单、Gatekeeper、触控板、Retina 多屏、系统对话框、剪贴板与真实 Metal 设备。
 - Windows 的资源管理器双击、安装与卸载、系统对话框、剪贴板、跨显示器缩放与真实显卡。
@@ -240,4 +240,41 @@ xvfb-run -a -s '-screen 0 1280x800x24 -nolisten tcp' dbus-run-session -- /usr/bi
 
 ## v0.5.6
 
-本地 Linux 通过格式、严格 Clippy、44 个默认测试、38 个无桌面测试和 Release 构建。目标专用静态链接设置只对 x86_64-pc-windows-msvc 生效。交叉读取 Cargo 的目标编译器参数已看到 `-C target-feature=+crt-static`。最终验证以 Windows 链接、打包和对成品导入表的独立检查为准。
+本地 Linux 通过格式、严格 Clippy、44 个默认测试、38 个无桌面测试和 Release 构建。目标专用静态链接设置只对 x86_64-pc-windows-msvc 生效。交叉读取 Cargo 的目标编译器参数已看到 `-C target-feature=+crt-static`。[三平台工作流](https://github.com/wudi341/LumaView/actions/runs/51991683469) 全部通过，每个平台各通过 44 项默认测试。Windows 运行器完成链接、打包及便携程序窗口检查，Microsoft Basic Render Driver 上绘制 64×48 HEIC 后收到了下一帧回调。下载归档后校验 GitHub 摘要与内部 SHA-256，并用独立的 MinGW objdump 检查 PE 导入表。便携 EXE 为 x86_64，已无 VCRUNTIME、MSVCP 或 CONCRT 动态库依赖，仍需系统 ICU 和 Direct3D。安装器已生成，安装与卸载检查在下一版加入。
+
+构建 12aa060 的 macOS 和 Linux 测试包已下载并独立核对归档哈希、内部校验文件和架构。macOS 包含最低版本为 12.0 的 arm64 程序，18 项动态库依赖均为系统路径。应用成功绘制 HEIC，Launch Services 也通过了特殊文件名测试。Linux 包需要 GLIBC_2.39。解压后在另一套 Debian 13 环境通过 X11 和 Weston 回归。使用 strace 跟踪这个程序的 socket 与 connect，打开照片、信息、缩略图、切换、对比、缩放、旋转、翻转及重新加载期间仅见本机 X11 和 D-Bus 的 Unix 域套接字。此观察范围不包含所有系统和交互。
+
+- [Linux Actions 程序](docs/benchmarks/v0.5.6-linux-action.json)沿用前述 7 次启动、24 次换图、15 秒空闲和大 JPEG 方案。空着色器缓存首图 1272.9 ms，首图中位 201.8 ms。换图中位 21.9 ms，P95 39.8 ms。空闲 RSS 203.81 MiB，CPU 占单核 0.866%。8192×5462 JPEG 进程峰值 164.39 MiB。万图枚举过滤与排序由同提交构建的 measure 示例独立执行 11 次，中位 10.718 ms。
+- [三次大 PNG](docs/benchmarks/v0.5.6-large-png.json)切换到原始尺寸后细线出现的中位时间 297.1 ms，进程峰值中位 143.56 MiB。
+- [4K 120 次换图](docs/benchmarks/v0.5.6-64mib-4k.json)中位 38.7 ms，P95 150.0 ms，峰值 550.53 MiB。单文件用 strace 跟踪 openat，3840×2160 JPEG 在 1960×1360 物理窗口的适应状态下被打开了两次。初次 2400 像素预览已足够，仍请求了覆盖全图的原始区域。
+- 后续同一程序[第二轮](docs/benchmarks/v0.5.6-64mib-4k-2.json)和[第三轮](docs/benchmarks/v0.5.6-64mib-4k-3.json)的 P95 为 73.5 ms 和 82.9 ms，内存峰值分别为 550.24 MiB 和 570.77 MiB。分组记录每轮分位数，未将三轮 P95 取平均作为总体 P95。
+
+## v0.5.7
+
+本地离线运行 fmt、严格 Clippy、默认和无桌面测试、Release 测试及构建。默认和 Release 测试各通过 47 项，无桌面 40 项。新增 2 倍缩放下的细节请求、超大图边界和带滤镜 SVG 缓存复用测试。X11 回归和 Weston 路径与图像复制均通过。X11 新增本地 AVIF 首帧测试，未观察到 IPv4 或 IPv6 套接字或连接。Linux 打包脚本为 496 个依赖收集声明，未列出缺失项。该检查不替代完整许可审查。
+
+在同一专用 3840×2160 X11 桌面上，按上文 4K 方法运行本地初版优化构建。文件打开次数在适应窗口、按 1、按 0 三个阶段累计分别为 1、2、2。原版为 2、2、2。[120 次初测](docs/benchmarks/v0.5.7-preview-4k.json)中位 38.1 ms，P95 79.9 ms，进程峰值 310.78 MiB。该二进制使用本地工具链，与上一版的 Actions 程序构建环境不同。
+
+### 启动与文件页缓存
+
+在独立 X11 测试会话中安装 python-xlib 和 vmtouch，使用本机可执行的临时目录。第二行要求目标目录尚未创建。测量下载包时在最后一行追加 `--binary` 和解压后的程序路径。
+
+```sh
+cargo build --release --locked --bins --examples
+target/release/examples/measure /tmp/lumaview-startup
+python3 scripts/bench_cold_x11.py --fixtures /tmp/lumaview-startup --runs 5
+```
+
+程序与一张 1920×1080 JPEG 先复制到专用目录。每组从新进程、新应用配置启动，按窗口映射与中央目标像素出现计时。每轮前两次对临时副本执行 POSIX_FADV_DONTNEED，通过 vmtouch 确认两文件驻留页都为 0 才开始。第一次使用新的空 Mesa 着色器目录，第二、三次复用。第三次保留文件页，同时记录实际驻留量。全程不清空系统缓存。这个方法仍可能复用共享库、字体、磁盘和宿主缓存，不能代表整机刚启动的情况。
+
+[本地 Release 原始数据](docs/benchmarks/v0.5.7-cold-local.json)包含 5 轮、15 个进程。对应三组的窗口映射时间中位为 176.8、133.6、115.9 ms。首图中位为 1157.1、207.2、182.3 ms。文件页冷启动时每次验证程序 0/13541 页、JPEG 0/196 页。
+
+### 高 DPI 图形回归
+
+使用 `examples/measure` 生成包含交替明暗细线的 8192×5462 JPEG 与 PNG。先显示适应窗口的图像，按 1 后读取原生窗口中心右侧一段 64 像素的细线，再按 0 还原。检查窗口物理尺寸、相邻像素绿通道差异与回到预览的状态。首次尝试误用了未包含细线的早期 JPEG，确认样本后重新生成。自动脚本直接调用同一版本的生成器，完整回归可在装好工作流列明的依赖后执行。
+
+```sh
+xvfb-run -a -s '-screen 0 2560x1600x24 -nolisten tcp' dbus-run-session -- bash scripts/ci-x11.sh target/release/lumaview --check-dpi
+```
+
+本地解压程序在 100%、125%、150%、175% 和 200% 五档缩放的 10 组窗口测试通过。逻辑尺寸 980×680，最大物理尺寸 1960×1360。适应状态下相邻像素平均差异不超过 0.6，原始尺寸下 JPEG 为 207，PNG 为 205。该测试每档重开进程，未涉及在两台物理显示器间实时移动窗口。

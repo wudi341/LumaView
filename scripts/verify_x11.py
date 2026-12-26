@@ -59,6 +59,29 @@ def verify_transparency(screen, binary, env, file):
         print(f"Verified 1:1 detail without a second alpha blend. Center RGB {list(after)}.")
 
 
+def verify_dpi(screen, binary, fixtures, root):
+    desktop = screen.root.get_geometry()
+    if desktop.width < 2100 or desktop.height < 1500:
+        raise RuntimeError("Use a dedicated X11 desktop of at least 2100 x 1500 for --check-dpi")
+    png = root / "png"
+    subprocess.run([TARGET / "examples/measure", png, "--png"], check=True)
+    for dpi in (1, 1.25, 1.5, 1.75, 2):
+        expected = (round(980 * dpi), round(680 * dpi))
+        for photo in (fixtures / "large/large.jpg", png / "large.png"):
+            env = {**os.environ, "GPUI_X11_SCALE_FACTOR": str(dpi),
+                   "XDG_CONFIG_HOME": str(root / f"config-{dpi}-{photo.suffix}")}
+            env.pop("WAYLAND_DISPLAY", None)
+            with opened(screen, binary, photo, env) as (proc, win, _, _):
+                size = win.get_geometry()
+                if (size.width, size.height) != expected or screen.sharp(win):
+                    raise AssertionError(f"Unexpected fit view for {photo.name} at {dpi}x")
+                screen.key(win, "1")
+                until(proc, lambda: screen.sharp(win))
+                screen.key(win, "0")
+                until(proc, lambda: not screen.sharp(win) and screen.has_photo(win, 0))
+        print(f"Verified fit, 1:1 fine lines and fit again for JPEG and PNG at {dpi}x {expected}.")
+
+
 def animation_channel(window):
     size = window.get_geometry()
     data = window.get_image(size.width // 2, size.height // 2, 1, 1, X.ZPixmap, 0xffffffff)
@@ -197,6 +220,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", type=Path, default=TARGET / "lumaview")
     parser.add_argument("--fixtures", type=Path)
+    parser.add_argument("--check-dpi", action="store_true")
     args = parser.parse_args()
     screen = Screen()
     with tempfile.TemporaryDirectory(prefix="lumaview-regression-") as tmp:
@@ -207,6 +231,8 @@ def main():
             subprocess.run([TARGET / "examples/measure", data], check=True,
                            stdout=subprocess.DEVNULL)
         run(screen, args.binary, data, root)
+        if args.check_dpi:
+            verify_dpi(screen, args.binary, data, root)
 
 
 if __name__ == "__main__":

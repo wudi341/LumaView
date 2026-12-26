@@ -28,7 +28,7 @@ struct Photo {
     bytes: u64,
     stamp: Option<loader::Stamp>,
     allocated: usize,
-    regions: bool,
+    scaling: lumaview::decode::Scaling,
 }
 
 impl From<Decoded> for Photo {
@@ -44,7 +44,7 @@ impl From<Decoded> for Photo {
             dimensions: decoded.dimensions,
             format: decoded.format,
             color: decoded.color,
-            regions: decoded.regions,
+            scaling: decoded.scaling,
             bytes: decoded.file_bytes,
         }
     }

@@ -14,6 +14,25 @@ pub struct Region {
 }
 
 impl Region {
+    /// Request source pixels only when the preview is being enlarged.
+    /// A fit view on a high-DPI display can exceed 50% while a reduced
+    /// JPEG already has more pixels than the entire physical window.
+    pub fn detail(placement: Placement, space: Space, preview_edge: u32) -> Option<(Self, Self)> {
+        let source_edge = space.image[0].max(space.image[1]);
+        if source_edge <= 3072
+            || placement.scale < 0.5
+            || preview_edge >= source_edge.min(placement.physical_edge(space.dpi))
+        {
+            return None;
+        }
+        let visible = Self::visible(placement, space, 0)?;
+        let padded = Self::visible(placement, space, 160)?;
+        // When the whole source would be needed, use the normal upgrade
+        // path. It replaces the preview and can be shared by the cache.
+        (padded.suitable() && [padded.width, padded.height] != space.image)
+            .then_some((visible, padded))
+    }
+
     pub fn visible(placement: Placement, space: Space, margin: u32) -> Option<Self> {
         let bounds = |i: usize| {
             let factor = space.image[i] as f32 / placement.extent[i];
@@ -79,7 +98,48 @@ impl Region {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::geometry::{View, Zoom};
     use image::{Rgba, RgbaImage, imageops};
+
+    #[test]
+    fn a_retina_fit_keeps_the_preview_until_zoom_requires_source_pixels() {
+        let space = Space {
+            image: [3840, 2160],
+            viewport: [980., 680.],
+            dpi: 2.,
+        };
+        let mut view = View::default();
+        let fit = view.place(space);
+        assert!(fit.scale > 0.5);
+        assert_eq!(Region::detail(fit, space, 2400), None);
+        view.reset(Zoom::Scale(1.));
+        let (shown, crop) = Region::detail(view.place(space), space, 2400).expect("1:1 crop");
+        assert_eq!([shown.width, shown.height], [1960, 1360]);
+        assert_eq!([crop.width, crop.height], [2280, 1680]);
+        assert!(crop.contains(shown));
+        assert_eq!(Region::detail(view.place(space), space, 3840), None);
+        view.reset(Zoom::Fit);
+        assert_eq!(Region::detail(view.place(space), space, 2400), None);
+    }
+
+    #[test]
+    fn full_frame_upgrades_and_capped_giant_previews_take_distinct_paths() {
+        let mut space = Space {
+            image: [4000, 3000],
+            viewport: [3840., 2880.],
+            dpi: 1.,
+        };
+        let mut view = View::default();
+        view.reset(Zoom::Scale(1.));
+        // Margins would expand this crop to the whole file.
+        assert_eq!(Region::detail(view.place(space), space, 2000), None);
+        space.image = [12000, 8000];
+        // A full-size texture would exceed the edge cap. 1:1 must still work.
+        assert!(Region::detail(view.place(space), space, 8192).is_some());
+        view.reset(Zoom::Scale(0.4));
+        assert_eq!(Region::detail(view.place(space), space, 2400), None);
+    }
+
     #[test]
     fn crops_match_full_transforms_for_all_eight_symmetries() {
         let source = RgbaImage::from_fn(12, 9, |x, y| Rgba([x as u8, y as u8, 45, 255]));

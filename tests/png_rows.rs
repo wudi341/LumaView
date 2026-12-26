@@ -1,7 +1,7 @@
 use anyhow::Result;
 use image::{ExtendedColorType, ImageEncoder, Rgba, RgbaImage, codecs::png::PngEncoder, imageops};
 use lumaview::{
-    decode::{self, Cancel, Request},
+    decode::{self, Cancel, Request, Scaling},
     region::Region,
     transform::Transform,
 };
@@ -20,7 +20,7 @@ fn row_preview_weights_coverage_and_excludes_hidden_colors() -> Result<()> {
     });
     pixels.save(&path)?;
     let full = decode::load(&path)?;
-    assert!(full.regions);
+    assert_eq!(full.scaling, Scaling::Regions);
     assert_eq!(full.frames[0].buffer().get_pixel(1, 0).0, [255, 255, 0, 0]);
     for edge in [1, 64, 1024, 2048] {
         let preview = decode::load_for(
@@ -104,7 +104,7 @@ fn indexed_png_and_odd_sizes_use_correct_color_and_alpha() -> Result<()> {
                 ..Default::default()
             },
         )?;
-        assert!(image.regions);
+        assert_eq!(image.scaling, Scaling::Regions);
         assert_eq!(image.frames[0].buffer().width(), edge.min(w));
         assert!(
             image.frames[0]
@@ -131,7 +131,7 @@ fn large_animated_png_stays_on_the_animation_path() -> Result<()> {
     writer.finish()?;
     let anim = decode::load(&path)?;
     assert_eq!(anim.frames.len(), 2);
-    assert!(!anim.regions);
+    assert_eq!(anim.scaling, Scaling::Raster);
     assert_eq!(
         anim.frames[1].buffer().get_pixel(3100, 4).0,
         [220, 220, 220, 255]
@@ -152,7 +152,7 @@ fn sixteen_bit_samples_use_both_bytes_before_rounding() -> Result<()> {
     image.save(&path)?;
     let reference = image::open(&path)?.into_rgba8();
     let decoded = decode::load(&path)?;
-    assert!(decoded.regions);
+    assert_eq!(decoded.scaling, Scaling::Regions);
     assert!(decoded.frames[0].buffer() == &reference);
     let region = Region {
         x: 2100,

@@ -123,13 +123,22 @@ impl std::fmt::Display for Format {
     }
 }
 
+/// Let the backend describe its upgrade path. In particular, the maximum
+/// SVG raster size depends on features in the specific document.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Scaling {
+    Raster,
+    Regions,
+    Vector { max_edge: u32 },
+}
+
 pub struct Decoded {
     /// BGRA (not RGBA): GPUI uploads these bytes without another conversion.
     pub frames: Vec<Frame>,
     pub dimensions: (u32, u32),
     pub format: Format,
     pub color: ColorStatus,
-    pub regions: bool,
+    pub scaling: Scaling,
     pub file_bytes: u64,
 }
 
@@ -271,7 +280,7 @@ fn still(
         dimensions,
         format: Format::Raster(format),
         color: conversion.status,
-        regions: false,
+        scaling: Scaling::Raster,
         file_bytes,
     })
 }
@@ -332,7 +341,7 @@ fn animation<'a, D: ImageDecoder>(
         dimensions: crate::transform::Transform::from(orientation).dimensions((w, h)),
         format: Format::Raster(format),
         color: conversion.status,
-        regions: false,
+        scaling: Scaling::Raster,
         file_bytes,
     })
 }

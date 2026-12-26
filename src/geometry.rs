@@ -102,6 +102,10 @@ impl View {
 }
 
 impl Placement {
+    pub fn physical_edge(self, dpi: f32) -> u32 {
+        (self.extent[0].max(self.extent[1]) * dpi).ceil() as u32
+    }
+
     pub fn pixel_at(self, point: [f32; 2], dimensions: [u32; 2]) -> Option<[u32; 2]> {
         let mut pixel = [0; 2];
         for axis in 0..2 {

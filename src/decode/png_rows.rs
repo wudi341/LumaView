@@ -222,7 +222,7 @@ pub(super) fn read(
         dimensions,
         format: Format::Raster(ImageFormat::Png),
         color: rows.conversion.status,
-        regions: true,
+        scaling: super::Scaling::Regions,
         file_bytes,
     }))
 }

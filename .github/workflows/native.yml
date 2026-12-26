@@ -55,7 +55,7 @@ jobs:
             libfontconfig1-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev \
             libxcb1-dev libx11-dev libvulkan1 mesa-vulkan-drivers desktop-file-utils \
             xvfb xauth dbus-daemon openbox x11-utils python3-xlib python3-pil fonts-dejavu-core \
-            weston wl-clipboard
+            weston wl-clipboard strace
 
       - name: Check Apple Silicon and Metal tools
         if: runner.os == 'macOS'
@@ -121,8 +121,8 @@ jobs:
           tar -xzf dist/*.tar.gz -C "$temp"
           binaries=("$temp"/LumaView-*/bin/lumaview)
           test -x "${binaries[0]}"
-          xvfb-run -a -s '-screen 0 1440x960x24 -nolisten tcp' dbus-run-session -- \
-            bash scripts/ci-x11.sh "${binaries[0]}"
+          xvfb-run -a -s '-screen 0 2560x1600x24 -nolisten tcp' dbus-run-session -- \
+            bash scripts/ci-x11.sh "${binaries[0]}" --check-dpi
           xvfb-run -a -s '-screen 0 1280x800x24 -nolisten tcp' dbus-run-session -- \
             /usr/bin/python3 scripts/verify_wayland.py --binary "${binaries[0]}"
 
@@ -134,6 +134,15 @@ jobs:
           ditto -x -k dist/*.app.zip "$temp"
           codesign --verify --strict "$temp/LumaView.app"
           python3 scripts/probe.py --binary "$temp/LumaView.app/Contents/MacOS/LumaView"
+          volume=$(mktemp -d)
+          hdiutil attach -readonly -nobrowse -noautoopen -mountpoint "$volume" dist/*.dmg
+          trap 'hdiutil detach "$volume"' EXIT
+          codesign --verify --strict "$volume/LumaView.app"
+          test "$(readlink "$volume/Applications")" = "/Applications"
+          for file in Info.plist MacOS/LumaView Resources/LumaView.icns Resources/THIRD-PARTY-NOTICES.txt; do
+            cmp "$temp/LumaView.app/Contents/$file" "$volume/LumaView.app/Contents/$file"
+          done
+          echo 'Verified the read-only DMG against the checked application ZIP.'
 
       - name: Check the Windows portable executable
         if: runner.os == 'Windows'
@@ -141,6 +150,13 @@ jobs:
           (cd dist && sha256sum -c SHA256SUMS.txt)
           python scripts/windows_resources.py dist/LumaView.exe
           python scripts/probe.py --binary dist/LumaView.exe
+
+      - name: Install, check Open With, and uninstall on the disposable Windows runner
+        if: runner.os == 'Windows' && runner.environment == 'github-hosted'
+        timeout-minutes: 5
+        env:
+          LUMAVIEW_RUNNER: ${{ runner.environment }}
+        run: python scripts/verify_windows_install.py
 
       - name: Store private test build
         if: github.event.repository.private && github.event_name != 'pull_request'

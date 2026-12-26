@@ -136,7 +136,7 @@ pub(super) fn read(
         dimensions: original,
         format: Format::Raster(ImageFormat::Jpeg),
         color: conversion.status,
-        regions: true,
+        scaling: Scaling::Regions,
         file_bytes,
     })
 }

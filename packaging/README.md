@@ -17,7 +17,7 @@ python3 scripts/notices.py target/THIRD-PARTY-NOTICES.txt
 - Windows 目标为 x86_64，需系统 ICU、Direct3D 11 与系统窗口组件。构建时使用项目内的 MSVC 静态 C 运行库设置，打包通过 vswhere 和 dumpbin 检查导入表。Windows 测试可执行文件和安装器未签名。文件属性中的版本号来自 Cargo.toml。GPUI 窗口使用多尺寸图标组 1 和 PerMonitorV2 清单。安装器只向当前用户注册“打开方式”，不覆盖默认应用，不自动启动。卸载不删除个人设置。
 - Linux 测试包在 Ubuntu 24.04 x86_64 构建，已观察到 GLIBC_2.39 符号依赖。运行时需要 libxkbcommon、libxkbcommon-x11、libxcb、图形驱动和桌面会话。较旧系统可从源码编译。解压后运行 `bin/lumaview`。将 bin 放入 PATH，按所在桌面的 XDG 规范安装 share 可用于文件关联。必须提供兼容的系统动态库和图形驱动。Linux 文件对话框后备程序 zenity、yad 及 Wayland 图片复制后备程序 wl-copy 使用用户系统已有的命令，不在压缩包内。
 - 图标全部从 assets/lumaview.svg 通过 `cargo run --locked --example icons -- target/icons` 生成。仓库跟踪其中的 192 像素 PNG 和 Windows 多尺寸 ICO，macOS 在构建机生成 ICNS。
-- `notices.py` 遍历本平台正常依赖，合并随包许可文本与 notices/index.json 中可核实的上游开源声明。旧版 objc2 系列按各自 crates.io 对应提交的 LICENSE.txt 收录。pathfinder_geometry 使用随包的源文件版权行及 MIT 条款。seahash 4.1.0 只有清单作者与 SPDX MIT 条款，其上游原始声明仍需复核。脚本会列出需复核的条目。公开分发前仍需完整许可审查，包括 HEVC 专利及 Apple SDK 相关条款。没有为本项目选择公开许可。
+- `notices.py` 遍历本平台正常依赖，合并随包许可文本与 notices/index.json 中可核实的上游开源声明。旧版 objc2 系列按各自 crates.io 对应提交的 LICENSE.txt 收录。pathfinder_geometry 使用随包的源文件版权行及 MIT 条款。seahash 4.1.0 在 crates.io 上声明 MIT，未附单独的许可证。版权和条款取自 [Debian 同版本包](https://sources.debian.org/src/rust-seahash/4.1.0-1/debian/copyright/) 中的通用文件部分。已核对 Debian 的 librust-seahash-dev 4.1.0-1+b2 amd64 与 Cargo 包的 src 目录完全一致，前者 SHA-256 为 `84d7a84a4802198d9bf7336280feb1863c78adff1d1983fa2b11d3dff52b3bcd`。脚本会列出需复核的条目。公开分发前仍需完整许可审查，包括 HEVC 专利及 Apple SDK 相关条款。没有为本项目选择公开许可。
 
 ## 校验下载文件
 
@@ -34,3 +34,9 @@ foreach ($line in Get-Content -LiteralPath .\SHA256SUMS.txt) {
 ```
 
 随包哈希可检查文件是否损坏。下载来源和 Actions 运行所用的提交也要核对。没有额外的签名服务。
+
+## 安装包自动验证
+
+Native desktop 在临时托管环境中运行。macOS 只读挂载 DMG，校验装载后的签名、Applications 链接及应用内的程序、资源和第三方声明是否与 ZIP 内容相同。Windows 安装回归脚本限制在 GitHub 托管的临时 Windows 运行器上，若有既存的 LumaView 注册信息则停止。它使用含空格的新目录安装，比较程序与声明，检查开始菜单和打开方式，在已安装的程序中绘制 HEIC，另由 Windows Shell 显式选择 LumaView.Image 打开带中文、空格与井号的路径，核对进程及窗口标题后卸载，核对注册项及原默认处理器。Linux 使用专用的 X11 和 Wayland 会话运行解压文件，并在有 strace 时观察本地 AVIF 打开过程中的网络套接字。
+
+验收结果见[版本记录](../TESTING.md)。桌面安全策略、实际显示器、输入设备和系统集成仍按[设备清单](../docs/ACCEPTANCE.md)分开记录。

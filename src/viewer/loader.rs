@@ -9,7 +9,7 @@ use lumaview::region::Region;
 use lumaview::{
     cache::Cache,
     catalog::Step,
-    decode::{self, Cancel, Request},
+    decode::{self, Cancel, Request, Scaling},
     transform::Transform,
 };
 use std::{
@@ -98,10 +98,9 @@ impl Photo {
     fn covers(&self, request: &Request) -> bool {
         let size = self.base.size(0);
         let (w, h) = self.dimensions;
-        let edge = if self.format == decode::Format::Svg {
-            request.edge.min(4096)
-        } else {
-            request.output_edge(w, h)
+        let edge = match self.scaling {
+            Scaling::Vector { max_edge } => request.edge.min(max_edge),
+            Scaling::Raster | Scaling::Regions => request.output_edge(w, h),
         };
         u32::from(size.width).max(size.height.into()) >= edge
     }
@@ -323,23 +322,20 @@ impl Viewer {
             return;
         };
         let op = display.applied;
-        let target = (placement.extent[0].max(placement.extent[1]) * space.dpi).ceil() as u32;
+        let target = placement.physical_edge(space.dpi);
         let mut request = Request {
             edge: target,
             ..Default::default()
         };
-        let region = if display.photo.regions
-            && space.image[0].max(space.image[1]) > 3072
-            && placement.scale >= 0.5
-            && let Some(visible) = Region::visible(placement, space, 0)
-            && let Some(region) = Region::visible(placement, space, 160).filter(|r| r.suitable())
+        let base = display.photo.base.size(0);
+        let decoded_edge = u32::from(base.width).max(base.height.into());
+        let region = if display.photo.scaling == Scaling::Regions
+            && let Some((visible, region)) = Region::detail(placement, space, decoded_edge)
         {
-            let base = display.photo.base.size(0);
-            if u32::from(base.width).max(base.height.into()) >= space.image[0].max(space.image[1])
-                || display
-                    .detail
-                    .as_ref()
-                    .is_some_and(|d| d.region.contains(visible))
+            if display
+                .detail
+                .as_ref()
+                .is_some_and(|d| d.region.contains(visible))
             {
                 return;
             }
@@ -551,6 +547,38 @@ mod tests {
         assert_eq!(preload_plan(64, 40, 2), None);
         assert_eq!(preload_plan(64, 12, 0), None);
         assert_eq!(preload_plan(64, 12, 1), Some((1, 32)));
+    }
+
+    #[test]
+    fn vector_cache_respects_each_documents_render_limit() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        for (name, defs, limit) in [
+            ("plain.svg", "", 4096),
+            ("effects.svg", "<defs><filter id='f'/></defs>", 2048),
+        ] {
+            let path = dir.path().join(name);
+            fs::write(
+                &path,
+                format!(
+                    "<svg xmlns='http://www.w3.org/2000/svg' width='128' height='1'>{defs}<rect width='128' height='1'/></svg>"
+                ),
+            )?;
+            futures_lite::future::block_on(async {
+                let small = Request {
+                    edge: 256,
+                    ..Default::default()
+                };
+                let preview = fetch(path.clone(), &small).await?;
+                assert!(!preview.covers(&Request::default()));
+                let full = fetch(path.clone(), &Request::default()).await?;
+                assert_eq!(u32::from(full.base.size(0).width), limit);
+                let again = fetch(path.clone(), &Request::default()).await?;
+                assert!(Arc::ptr_eq(&full.base, &again.base));
+                invalidate(&path);
+                Ok::<(), anyhow::Error>(())
+            })?;
+        }
+        Ok(())
     }
 
     #[test]

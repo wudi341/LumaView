@@ -178,5 +178,9 @@
   "pathfinder_geometry@0.5.1": {
     "file": "pathfinder-geometry.txt",
     "url": "https://docs.rs/crate/pathfinder_geometry/0.5.1/source/src/"
+  },
+  "seahash@4.1.0": {
+    "file": "seahash.txt",
+    "url": "https://sources.debian.org/src/rust-seahash/4.1.0-1/debian/copyright/"
   }
 }
