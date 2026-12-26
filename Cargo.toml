@@ -1,0 +1,30 @@
+[package]
+name = "lumaview"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "An offline, native image viewer for macOS, Windows and Linux"
+
+[features]
+default = ["desktop"]
+desktop = ["dep:gpui", "dep:gpui_platform"]
+
+[dependencies]
+anyhow = "1.0.105"
+gpui = { version = "=0.3.0", default-features = false, optional = true }
+gpui_platform = { version = "=0.3.0", default-features = false, features = ["x11", "wayland"], optional = true }
+image = { version = "=0.25.10", default-features = false, features = ["jpeg", "png", "webp", "bmp", "gif", "tiff", "ico"] }
+
+[profile.dev]
+debug = 0
+
+[profile.release]
+strip = "debuginfo"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[[bin]]
+name = "lumaview"
+path = "src/main.rs"
+required-features = ["desktop"]

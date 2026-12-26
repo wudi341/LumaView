@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="sky" x2="0.24" y2="1">
+      <stop stop-color="#524cbe"/><stop offset=".62" stop-color="#9d9afa"/><stop offset="1" stop-color="#ffccbb"/>
+    </linearGradient>
+    <linearGradient id="ridge" x1=".2" y1="0" x2=".8" y2=".7">
+      <stop stop-color="#dbffee"/><stop offset="1" stop-color="#46dac5"/>
+    </linearGradient>
+    <linearGradient id="land" x1="0" x2=".83" y2="1">
+      <stop stop-color="#4e56be"/><stop offset=".95" stop-color="#202b6d"/>
+    </linearGradient>
+    <clipPath id="frame"><rect x="6" y="6" width="116" height="116" rx="29"/></clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <path fill="url(#sky)" d="M0 0H128V128H0Z"/>
+    <circle cx="83" cy="42" r="15.5" fill="#ffefbe"/>
+    <path fill="#e1d9ff" d="M-2 85L33 47Q38 41 44 47L80 83L132 69V130H-2Z"/>
+    <path fill="url(#land)" d="M-3 105L35 64Q39 59 44 64L74 92L134 59V130H-3Z"/>
+    <path fill="url(#ridge)" d="M14 126Q39 91 64 83Q86 76 103 59Q115 48 133 45V130Z"/>
+    <path fill="#1b2960" d="M26 130Q53 101 84 93Q115 85 132 64V130Z"/>
+  </g>
+  <rect x="6.8" y="6.8" width="114.4" height="114.4" rx="28.2" fill="none" stroke="#fff" stroke-opacity=".24" stroke-width="1.6"/>
+</svg>

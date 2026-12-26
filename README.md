@@ -1,2 +1,18 @@
 # LumaView
+
 A lightweight, native cross-platform image viewer built with Rust and GPUI.
+
+本地、离线、只读的桌面图片查看器。v0.1.0 原型支持命令行、打开对话框、拖入单张图片、窗口适配和全屏。读图在后台进行，损坏或超限文件显示错误。JPEG、PNG、WebP、BMP、GIF 首帧、TIFF 与 ICO 使用 image 解码。
+
+## 运行
+
+安装 Rust Stable，使用系统原生编译工具链。macOS 需要 Xcode 与 Metal 编译支持，Windows 需要 MSVC C++ 构建工具和 Windows SDK。Linux 需要可用的 X11 或 Wayland 会话、Vulkan 驱动和系统开发库。Debian / Ubuntu 可先安装以下依赖。
+
+```sh
+sudo apt-get install build-essential pkg-config libfontconfig1-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libxcb1-dev libx11-dev libvulkan1
+cargo run --locked --release -- "/path/to/photo.jpg"
+```
+
+省略路径进入欢迎页。用 Ctrl+O 打开、F11 进入全屏、Esc 退出全屏、Ctrl+W 关闭窗口。macOS 以 ⌘ 代替 Ctrl。Linux 文件对话框使用 XDG Desktop Portal，服务异常时依次尝试已安装的 zenity 和 yad。
+
+[架构](ARCHITECTURE.md) · [路线](ROADMAP.md) · [验收](TESTING.md) · [变更](CHANGELOG.md)
