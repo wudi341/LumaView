@@ -1,0 +1,17 @@
+{
+  "initial_images": 10000,
+  "burst": 800,
+  "map_ms": 154.243,
+  "first_pixels_ms": 240.38,
+  "to_10000_ms": 26.474,
+  "to_1_ms": 14.947,
+  "to_2_ms": 8.866,
+  "insert_ms": 134.781,
+  "move_out_ms": 122.707,
+  "resident_mib": {
+    "VmHWM": 148.12,
+    "VmRSS": 148.12
+  },
+  "final_selection": "image2.jpg  (2/10000)  —  LumaView",
+  "markers_unchanged": true
+}

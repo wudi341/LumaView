@@ -6,13 +6,21 @@ A lightweight, native cross-platform image viewer built with Rust and GPUI.
 
 ![LumaView 查看照片与像素信息](docs/screenshots/viewer.png)
 
-[欢迎页、图片对比、设置及截图来源](docs/screenshots/README.md)
+[欢迎页、图片对比、右键菜单、设置及截图来源](docs/screenshots/README.md)
 
-## 测试包
+## v0.5.7 私有测试包
 
-[私有构建](https://github.com/wudi341/LumaView/actions/workflows/native.yml) · [平台要求与打包](packaging/README.md) · [验收记录](TESTING.md)
+| 系统 | 下载内容 |
+| --- | --- |
+| [macOS Apple Silicon](https://github.com/wudi341/LumaView/actions/runs/51994365114/artifacts/17930451396) | 应用 ZIP 和 DMG。挂载后可将应用拖入 Applications，目标 macOS 12.0 起 |
+| [Windows x86_64](https://github.com/wudi341/LumaView/actions/runs/51994365114/artifacts/17929288810) | 便携 EXE 与当前用户安装器，均使用静态 VC 运行库的主程序 |
+| [Linux x86_64](https://github.com/wudi341/LumaView/actions/runs/51994365114/artifacts/17929839938) | 解压 tar.gz 后运行 bin/lumaview，需要 glibc 2.39 和桌面图形库 |
 
-登录有仓库权限的 GitHub 账号，选择通过的 Native desktop 运行，在 Artifacts 区域下载相应平台测试包。保留 14 天。macOS Apple Silicon 提供应用 ZIP 和 DMG，Windows x86_64 提供便携 EXE 和当前用户安装器，Linux x86_64 提供 tar.gz。解压外层 ZIP 后核对随包 SHA-256。测试包没有开发者证书签名或公证。
+[构建 fc56557](https://github.com/wudi341/LumaView/actions/runs/51994365114) 已通过，三个平台各 47 项测试。以上链接为该次运行的私有归档，预计于 2027 年 1 月 9 日 UTC 到期。[外层 ZIP 校验值](docs/builds/v0.5.7-SHA256SUMS.txt)使用 GitHub 原始归档名。
+
+[全部构建](https://github.com/wudi341/LumaView/actions/workflows/native.yml) · [平台要求与打包](packaging/README.md) · [验收记录](TESTING.md)
+
+下载需要登录有仓库权限的 GitHub 账号。解压外层 ZIP 后核对随包 SHA-256。测试包没有开发者证书签名或公证。归档过期后可在 Native desktop 工作流中选择通过的较新构建，或使用 Run workflow 重新构建。
 
 ## 运行
 
@@ -53,6 +61,6 @@ cargo run --locked --release -- "/path/to/photo.jpg"
 
 ## 性能和边界
 
-按窗口物理像素生成预览。已有像素不足时，缩放停止后再补充细节。大 JPEG 和非隔行静态 PNG 可按视口读取原始像素，缩放和平移时保留低分辨率预览。邻图预取与后台任务按需启动，目录变更使用文件系统通知。新配置默认解码缓存 64 MiB，按所有帧的像素字节计费。缓存上限不等于进程内存上限。超出安全范围的文件会提示错误。[可复现的 Linux 数据](TESTING.md#v057) · [设备验收清单](docs/ACCEPTANCE.md)
+按窗口物理像素生成预览。已有像素不足时，缩放停止后再补充细节。大 JPEG 和非隔行静态 PNG 可按视口读取原始像素，缩放和平移时保留低分辨率预览。邻图预取与后台任务按需启动，目录变更使用文件系统通知。新配置默认解码缓存 64 MiB，按所有帧的像素字节计费。缓存上限不等于进程内存上限。超出安全范围的文件会提示错误。[可复现的 Linux 数据](TESTING.md#下载包实测) · [设备验收清单](docs/ACCEPTANCE.md)
 
 当前单文件上限 256 MiB，原图上限约 1 亿像素，动画上限 2000 帧且帧缓冲合计最多 128 MiB。16 位 APNG 读取静态默认图。HEIC、HEIF 和 AVIF 当前读取静态主图。SVG 支持独立矢量内容与本机字体，禁止脚本、DTD、外部文件和内嵌栅格图像。信息面板按需读取 EXIF 中的拍摄信息和方向。带常见 RGB 矩阵型 ICC 配置的图片会转换到 sRGB。信息面板会标注已转换或未应用的 ICC。取色和复制图像使用显示缓冲。HEIC 和 AVIF 由解码器处理色彩。不同厂商的变体、打印用 CMYK、HDR 和显示器校色仍需单独验证。

@@ -1,0 +1,44 @@
+{
+  "sharp_timeout_s": 5.0,
+  "samples": [
+    {
+      "map_ms": 113.663,
+      "first_pixels_ms": 771.693,
+      "fit_mib": {
+        "VmHWM": 128.78,
+        "VmRSS": 128.78
+      },
+      "sharp_ms": 256.206,
+      "detail_mib": {
+        "VmHWM": 143.48,
+        "VmRSS": 140.77
+      }
+    },
+    {
+      "map_ms": 121.269,
+      "first_pixels_ms": 627.427,
+      "fit_mib": {
+        "VmHWM": 128.78,
+        "VmRSS": 128.78
+      },
+      "sharp_ms": 254.055,
+      "detail_mib": {
+        "VmHWM": 143.47,
+        "VmRSS": 140.77
+      }
+    },
+    {
+      "map_ms": 151.179,
+      "first_pixels_ms": 591.922,
+      "fit_mib": {
+        "VmHWM": 128.57,
+        "VmRSS": 128.57
+      },
+      "sharp_ms": 259.213,
+      "detail_mib": {
+        "VmHWM": 143.36,
+        "VmRSS": 140.62
+      }
+    }
+  ]
+}
