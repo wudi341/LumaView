@@ -39,6 +39,10 @@
 
 `platform` 隔离 X11 的 EWMH 客户区位置恢复、系统对话框后备与剪贴板。图片复制在后台完成，使用 arboard 持有原生图片剪贴板所有权。Wayland 写入失败后可通过系统 wl-copy 的标准输入发送 PNG，不创建临时图像。剪贴板写入有独立的串行限制，等待系统时不持有解码锁。若重新读取时文件版本已经改变，则复制已显示的缓冲并在降采样时提示。路径走 GPUI 文本剪贴板。原图始终以只读方式打开。显示器变化时裁剪还原边界，Wayland 由合成器决定位置。
 
+## 构建边界
+
+`.cargo/config.toml` 只设置 x86_64-pc-windows-msvc 的 crt-static 目标特性。Windows 打包使用 Visual Studio 自带的 dumpbin 核对最终程序导入表。macOS 由 lipo、codesign 和 hdiutil 检查架构、临时签名和镜像。Linux 桌面入口由 desktop-file-validate 检查。工作流只在私有仓库的非 PR 运行中保存通过测试的构建包。
+
 ## 扩展格式
 
 HEIF 容器按 ftyp 检测，通过 heifer 1.11.0 的只解码功能读取静态主图。预览接口显式传入像素和内存上限，限制为一个工作线程。HEIF 容器自身的裁剪、旋转与反射由解码器应用。SVG 复用 GPUI 依赖的 resvg 0.49.0，按显示尺寸重绘，限制 4 MiB 和 64,000 个 XML 节点，禁用外部引用与 DTD。EXIF 面板按需读取最多 8 MiB 前缀，只提取常用拍摄字段。JPEG 的方向读取和变换独立于信息面板。

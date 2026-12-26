@@ -231,3 +231,13 @@ Linux fmt、严格 Clippy、44 个默认测试、38 个无桌面测试和 Releas
 ```sh
 xvfb-run -a -s '-screen 0 1280x800x24 -nolisten tcp' dbus-run-session -- /usr/bin/python3 scripts/verify_wayland.py
 ```
+
+[三平台验收 4d69f21](https://github.com/wudi341/LumaView/actions/runs/51990796590) 通过，每个平台各 44 个默认测试。Ubuntu 上的打包程序通过 X11 与原生 Wayland 检查。三份私有 ZIP 下载后重新核对了 GitHub 归档 SHA-256、ZIP 完整性与各自内部校验文件。macOS 应用包含 arm64 Mach-O 和最低系统版本 12.0，Linux ELF 需要 glibc 2.39。Windows 0.5.5 的 PE 导入表包含 VCRUNTIME140.dll，在没有对应运行库的机器上可能无法启动。
+
+[云端 Debian 本地解压程序](docs/benchmarks/v0.5.5-linux-x11.json)用新配置、默认 64 MiB 缓存、15 秒空闲测量，方法同 v0.5.4。空着色器缓存首图 1146.2 ms，7 次新进程启动的首图中位 192.2 ms，24 次切换中位 18.8 ms、P95 27.6 ms。空闲 RSS 203.40 MiB、单核 CPU 0.4%，大 JPEG 峰值 164.32 MiB，万图扫描中位 10.398 ms。
+
+[连续导航压力测试](docs/benchmarks/v0.5.5-64mib-soak.json)使用 240 个路径，实际显示 1200 次 1080p 切换，每张停留 55 ms。用标题和红绿标记确认。中位 31.8 ms，P95 46.3 ms，最大 240.3 ms。前后 600 次各 10 个 RSS 样本的中位数为 235.66 和 235.88 MiB，进程峰值 254.44 MiB。不能据此排除所有长期资源泄漏。
+
+## v0.5.6
+
+本地 Linux 通过格式、严格 Clippy、44 个默认测试、38 个无桌面测试和 Release 构建。目标专用静态链接设置只对 x86_64-pc-windows-msvc 生效。交叉读取 Cargo 的目标编译器参数已看到 `-C target-feature=+crt-static`。最终验证以 Windows 链接、打包和对成品导入表的独立检查为准。

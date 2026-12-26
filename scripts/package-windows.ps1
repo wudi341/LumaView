@@ -23,6 +23,18 @@ if ($Info.ProductName -ne 'LumaView' -or $Info.ProductVersion -ne $Version -or $
     throw "Incorrect PE version metadata in $Exe"
 }
 Write-Output "Verified $($Info.ProductName) version $($Info.ProductVersion) in the PE resources."
+# Check the actual executable. Environment flags can override Cargo's
+# project setting, even if the same source compiled statically elsewhere.
+$VSWhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+$Dumpbin = & $VSWhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -find 'VC\Tools\MSVC\*\bin\Hostx64\x64\dumpbin.exe' | Select-Object -First 1
+if (-not $Dumpbin) { throw 'MSVC dumpbin.exe not found' }
+$Dependencies = & $Dumpbin /nologo /dependents $Exe
+if ($LASTEXITCODE -ne 0) { throw 'Could not inspect executable dependencies' }
+$Dependencies | Write-Output
+if ($Dependencies -match '(?i)^\s*(vcruntime|msvcp|concrt)\d+[^\s]*\.dll\s*$') {
+    throw 'The portable executable depends on an external Visual C++ runtime'
+}
+Write-Output 'Verified no external Visual C++ runtime dependency.'
 $Check = Start-Process -FilePath $Exe -ArgumentList '--version' -Wait -PassThru
 if ($Check.ExitCode -ne 0) { throw 'Version smoke test failed' }
 $Compiler = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
