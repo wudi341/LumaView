@@ -22,7 +22,17 @@ impl Viewer {
     ) {
         let key = crate::keys::key(&event.keystroke);
         if self.popup.is_some() && self.menu_key(&key, window, cx) {
+            window.prevent_default();
+            cx.stop_propagation();
             return;
+        }
+        if self.display.is_none() {
+            match key.as_str() {
+                "tab" => return window.focus_next(cx),
+                "shift-tab" => return window.focus_prev(cx),
+                "space" | "enter" if !self.focus.is_focused(window) => return,
+                _ => {}
+            }
         }
         if let Some(cmd) = Command::resolve(&key, &Prefs::get(cx).shortcuts) {
             self.run(cmd, window, cx);
@@ -33,6 +43,19 @@ impl Viewer {
         use Command::*;
         self.popup = None;
         match cmd {
+            ContextMenu => {
+                self.focus.focus(window, cx);
+                let area = window.viewport_size();
+                self.show_menu(
+                    Page::Main,
+                    [
+                        (f32::from(area.width) - 282.) / 2.,
+                        (f32::from(area.height) - 450.).max(16.) / 2.,
+                    ],
+                    cx,
+                );
+                self.menu_key("down", window, cx);
+            }
             NewWindow => crate::open_window(None, cx),
             Preferences => crate::settings::open(cx),
             Recent if Prefs::get(cx).recent.is_empty() => {

@@ -120,6 +120,7 @@ pub struct Viewer {
     last_motion: std::time::Instant,
     fade: Option<std::time::Instant>,
     popup: Option<menu::Popup>,
+    menu_scroll: gpui::ScrollHandle,
     backward: bool,
 }
 
@@ -200,6 +201,7 @@ impl Viewer {
             over_controls: false,
             fade: None,
             popup: None,
+            menu_scroll: Default::default(),
             last_motion: std::time::Instant::now(),
             backward: false,
         };

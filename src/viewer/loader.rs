@@ -20,7 +20,7 @@ use std::{
 };
 
 const MIB: usize = 1024 * 1024;
-const DEFAULT_BUDGET: usize = 192 * MIB;
+const DEFAULT_BUDGET: usize = lumaview::config::DEFAULT_CACHE_MIB as usize * MIB;
 const MAX_ENTRIES: usize = 96;
 
 pub(super) struct Job {
@@ -142,7 +142,7 @@ async fn fetch(path: PathBuf, request: &Request) -> Result<Photo> {
     if let Some(photo) = hit(&path, stamp, request) {
         return Ok(photo);
     }
-    if request.speculative {
+    if request.preload_budget.is_some() {
         ensure!(stamp.size <= 32 * MIB as u64, "Large file deferred");
     }
     let _permit = WORK.lock().await;
@@ -158,11 +158,23 @@ async fn fetch(path: PathBuf, request: &Request) -> Result<Photo> {
     if Stamp::read(&path)? == stamp {
         photo.stamp = Some(stamp);
         let mut cache = cache();
-        if !request.speculative || bytes <= cache.budget() / 3 {
+        if request
+            .preload_budget
+            .is_none_or(|budget| bytes <= budget.min(cache.budget() / 2))
+        {
             cache.put(path, photo.clone(), bytes);
         }
     }
     Ok(photo)
+}
+
+/// Budget first for the active image. At larger viewports there may only
+/// be room for the neighbor in the current direction, or for neither.
+fn preload_plan(budget: usize, active: usize, neighbors: usize) -> Option<(usize, usize)> {
+    let room = budget.saturating_sub(active);
+    let count = (room / active.max(1)).min(neighbors).min(2);
+    room.checked_div(count)
+        .map(|bytes| (count, bytes.min(budget / 2)))
 }
 
 fn preview_edge(window: &Window) -> u32 {
@@ -220,11 +232,12 @@ impl Viewer {
     }
 
     pub(super) fn prefetch(&mut self, window: &Window, cx: &mut Context<Self>) {
+        self.jobs.warm = None;
+        let Some(display) = &self.display else { return };
         if !window.is_visible()
             || !Preferences::get(cx).prefetch
             || self.jobs.load.is_some()
             || self.catalog.len() < 2
-            || self.display.is_none()
         {
             return;
         }
@@ -242,9 +255,16 @@ impl Viewer {
                 paths.push(path.to_owned());
             }
         }
+        let budget = Preferences::get(cx).cache_mib as usize * MIB;
+        let Some((count, per_image)) =
+            preload_plan(budget, display.photo.decoded_bytes(), paths.len())
+        else {
+            return;
+        };
+        paths.truncate(count);
         let request = Request {
             edge: preview_edge(window),
-            speculative: true,
+            preload_budget: Some(per_image),
             ..Default::default()
         };
         let cancel = request.cancel.clone();
@@ -476,7 +496,7 @@ pub(super) async fn thumbnail(path: PathBuf, cancel: Cancel) -> Result<Arc<Rende
     let request = Request {
         edge: 160,
         first_frame: true,
-        speculative: true,
+        preload_budget: None,
         cancel,
     };
     let stamp = Stamp::read(&path)?;
@@ -509,6 +529,15 @@ mod tests {
     use super::*;
 
     #[test]
+    fn preload_reserves_current_pixels_before_adjacent_files() {
+        assert_eq!(preload_plan(64, 12, 2), Some((2, 26)));
+        assert_eq!(preload_plan(64, 26, 2), Some((1, 32)));
+        assert_eq!(preload_plan(64, 40, 2), None);
+        assert_eq!(preload_plan(64, 12, 0), None);
+        assert_eq!(preload_plan(64, 12, 1), Some((1, 32)));
+    }
+
+    #[test]
     fn cache_hit_reuses_identical_pixels_and_replacement_is_seen() -> Result<()> {
         let dir = tempfile::tempdir()?;
         let path = dir.path().join("cache.bmp");
@@ -516,7 +545,7 @@ mod tests {
         futures_lite::future::block_on(async {
             let preview = Request {
                 edge: 64,
-                speculative: true,
+                preload_budget: Some(1 << 20),
                 ..Default::default()
             };
             let first = fetch(path.clone(), &preview).await?;

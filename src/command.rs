@@ -19,6 +19,7 @@ commands! {
     Folder,"Open folder","打开文件夹",["mod-shift-o"];
     Recent,"Open recent","最近打开",["mod-shift-r"];
     NewWindow,"New window","新建窗口",["mod-n"];
+    ContextMenu,"Context menu","快捷菜单",["shift-f10","menu"];
     Preferences,"Settings","设置",["mod-,"];
     Previous,"Previous image","上一张",["left","pageup"];
     Next,"Next image","下一张",["right","space","pagedown"];

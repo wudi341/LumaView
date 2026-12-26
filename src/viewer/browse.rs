@@ -18,6 +18,7 @@ enum Scan {
 
 impl Viewer {
     pub fn open(&mut self, path: PathBuf, window: &mut Window, cx: &mut Context<Self>) {
+        self.focus.focus(window, cx);
         self.accepted_file();
         self.clear_thumbnails(window, cx);
         self.slideshow = false;
@@ -143,6 +144,7 @@ impl Viewer {
     }
 
     pub(super) fn load(&mut self, path: PathBuf, window: &mut Window, cx: &mut Context<Self>) {
+        self.focus.focus(window, cx);
         self.jobs.slide = None;
         self.jobs.thumbnails = None;
         self.jobs.metadata = None;

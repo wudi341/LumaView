@@ -59,18 +59,19 @@ class Screen:
                 continue
         return found
 
-    def key(self, window, name, control=False):
+    def key(self, window, name, control=False, shift=False):
         if self.d.get_input_focus().focus != window:
             window.set_input_focus(X.RevertToParent, X.CurrentTime)
             self.d.sync()
         code = self.d.keysym_to_keycode(XK.string_to_keysym(name))
-        ctrl = self.d.keysym_to_keycode(XK.string_to_keysym("Control_L"))
-        if control:
-            xtest.fake_input(self.d, X.KeyPress, ctrl)
+        modifiers = [self.d.keysym_to_keycode(XK.string_to_keysym(key))
+                     for key, enabled in (("Control_L", control), ("Shift_L", shift)) if enabled]
+        for modifier in modifiers:
+            xtest.fake_input(self.d, X.KeyPress, modifier)
         xtest.fake_input(self.d, X.KeyPress, code)
         xtest.fake_input(self.d, X.KeyRelease, code)
-        if control:
-            xtest.fake_input(self.d, X.KeyRelease, ctrl)
+        for modifier in reversed(modifiers):
+            xtest.fake_input(self.d, X.KeyRelease, modifier)
         self.d.flush()
 
     @staticmethod

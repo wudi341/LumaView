@@ -2,7 +2,11 @@
 
 A lightweight, native cross-platform image viewer built with Rust and GPUI.
 
-本地、离线、只读的桌面图片查看器。v0.5.1 支持命令行、文件和目录选择、拖放、自然排序与循环浏览。读图在后台进行，损坏或超限文件显示错误。JPEG、PNG、WebP、BMP、动画 GIF、TIFF、ICO、AVIF、HEIC、HEIF 和 SVG 均可本地查看。
+本地、离线、只读的桌面图片查看器。v0.5.2 支持命令行、文件和目录选择、拖放、自然排序与循环浏览。读图在后台进行，损坏或超限文件显示错误。JPEG、PNG、WebP、BMP、动画 GIF、TIFF、ICO、AVIF、HEIC、HEIF 和 SVG 均可本地查看。
+
+![LumaView 查看照片与像素信息](docs/screenshots/viewer.png)
+
+[欢迎页、图片对比、设置及截图来源](docs/screenshots/README.md)
 
 ## 测试包
 
@@ -38,16 +42,17 @@ cargo run --locked --release -- "/path/to/photo.jpg"
 | 复制图像 / 路径 | Ctrl+C / Ctrl+Shift+C |
 | 在文件管理器中显示 | Ctrl+E |
 | 新窗口 / 最近打开 | Ctrl+N / Ctrl+Shift+R |
+| 右键菜单 | Shift+F10，方向键选择，Enter 确认 |
 | 设置 | Ctrl+, |
 
 按 C 固定左侧参考帧，右侧自动显示相邻图片。也可以再打开文件作为右图。两边同步缩放和平移，再按 C 退出。按 T 可点选底部的相邻缩略图。
 
-移动指针显示工具栏，静置后自动隐藏。右键菜单提供常用操作。设置窗口可更改主题、语言、快捷键、循环浏览、窗口恢复、幻灯片间隔、预载和缓存上限。最近记录只存储在本机，最多 12 条，可一键清空或关闭。macOS 默认保存到 `~/Library/Application Support/LumaView`，Windows 为 `%APPDATA%\LumaView`，Linux 为 `$XDG_CONFIG_HOME/LumaView` 或 `~/.config/LumaView`。
+在欢迎页、错误页和设置中，可用 Tab 或 Shift+Tab 切换焦点，用 Enter 或空格确认。移动指针显示工具栏，静置后自动隐藏。右键菜单提供常用操作。设置窗口可更改主题、语言、快捷键、循环浏览、窗口恢复、幻灯片间隔、预载和缓存上限。最近记录只存储在本机，最多 12 条，可一键清空或关闭。macOS 默认保存到 `~/Library/Application Support/LumaView`，Windows 为 `%APPDATA%\LumaView`，Linux 为 `$XDG_CONFIG_HOME/LumaView` 或 `~/.config/LumaView`。
 
 [架构](ARCHITECTURE.md) · [路线](ROADMAP.md) · [验收](TESTING.md) · [变更](CHANGELOG.md)
 
 ## 性能和边界
 
-按窗口预览，缩放停止后补充细节。大 JPEG 可在全图预览上叠加原始像素区域。邻图预取与后台任务按需启动，目录变更使用文件系统通知。默认解码缓存 192 MiB，按所有帧的像素字节计费。缓存上限不等于进程内存上限。超出安全范围的文件会提示错误。[可复现的 Linux 数据](TESTING.md#v051)
+按窗口预览，缩放停止后补充细节。大 JPEG 可在全图预览上叠加原始像素区域。邻图预取与后台任务按需启动，目录变更使用文件系统通知。新配置默认解码缓存 64 MiB，按所有帧的像素字节计费。缓存上限不等于进程内存上限。超出安全范围的文件会提示错误。[可复现的 Linux 数据](TESTING.md#v052)
 
 HEIC、HEIF 和 AVIF 当前读取静态主图。SVG 支持独立矢量内容与本机字体，禁止脚本、DTD、外部文件和内嵌栅格图像。信息面板按需读取 EXIF 中的拍摄信息和方向。不同厂商的变体、HDR 与色彩管理仍需更多实拍样本验证。

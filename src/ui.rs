@@ -82,6 +82,17 @@ impl Ui {
             .text_color(rgb(self.ink))
     }
 
+    /// A shadow keeps keyboard focus visible without changing control sizes.
+    pub fn focus_ring(self) -> impl FnOnce(gpui::StyleRefinement) -> gpui::StyleRefinement {
+        move |style| {
+            style.shadow(vec![
+                gpui::BoxShadow::new(px(0.), px(0.), rgb(self.accent).into())
+                    .spread_radius(px(2.))
+                    .inset(),
+            ])
+        }
+    }
+
     pub fn tool(
         self,
         id: &'static str,
@@ -92,6 +103,9 @@ impl Ui {
         let label = label.into();
         div()
             .id(id)
+            .role(gpui::Role::Button)
+            .aria_label(label.clone())
+            .accessibility_id(id)
             .size(px(32.))
             .flex_none()
             .rounded(px(8.))

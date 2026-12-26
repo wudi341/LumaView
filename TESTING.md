@@ -101,8 +101,45 @@ python3 scripts/bench_x11.py --idle 10
 
 `lumaview --check-window IMAGE` 使用临时设置，不写历史记录，成功调用图像绘制并收到下一个系统帧回调后退出。损坏文件已实测非零退出。CI 的 `scripts/probe.py` 要求 HEIC 的实际尺寸和成功标记，macOS 在无 Metal 设备时明确警告并跳过，Windows 运行可捕获输出的调试程序。此检查不证明用户能看到正确颜色。
 
+[三平台回归](https://github.com/wudi341/LumaView/actions/runs/51983665898) 使用提交 79bfc2f。三台运行器均通过 31 个默认测试、严格 Clippy、fmt、Release 和打包。均实际绘制了 64×48 HEIC 并收到下一帧回调。macOS 使用 Release，有 Metal 设备，GPUI 未报告具体型号。Windows 用调试版及 Microsoft Basic Render Driver，Linux 用 Release 和 llvmpipe。Linux 还验证了原生窗口的实际像素与切图操作。
+
 ### 待实机验证
 
 - macOS 的 Finder 双击、应用菜单、Gatekeeper、触控板、Retina 多屏、系统对话框、剪贴板与真实 Metal 设备。
 - Windows 的资源管理器双击、安装与卸载、系统对话框、剪贴板、跨显示器缩放与真实显卡。
 - Linux 的真实 XDG Portal 选图成功路径、Wayland 剪贴板和文件定位。多厂商 HEIC、HDR、ICC 色彩与长时间实际图库使用也需要更多验证。
+
+## v0.5.2
+
+云端 Linux 通过 33 个默认测试和 28 个无桌面测试、fmt、严格 Clippy、Release 构建和 actionlint。新测试覆盖按当前图像大小限制相邻图数量、GIF 累计帧开销、六种栅格格式和 SVG 的预取分配限制。X11 回归覆盖损坏后切图、文件修复、380×320 窗口中键盘选到末项打开设置，随后 Tab 和 Enter 切换主题并核对设置落盘。
+
+### 缓存选择依据
+
+在 v0.5.1 上只改缓存设置，逐次发出方向键，直到标题与中央的红绿交替标记均符合预期。每 60 次记录一次内存。每个目录是 24 个不同的编码测试图各复制 10 份，共 240 个不同路径。1080p 组每次图像可见后停留 55 ms，4K 组为 250 ms。前者使用上文的 Xfwm4 环境，后者使用 3840×2160 Xvfb、Openbox、2 倍缩放和 1960×1360 物理窗口。两组均使用软件渲染。
+
+| 文件与切换次数 | 缓存和原始数据 | 切换中位 | P95 | 进程峰值 | 结束后静置 2 秒 RSS |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1080p，1200 次 | [192 MiB](docs/benchmarks/v0.5.1-192mib-soak.json) | 27.0 ms | 44.4 ms | 409.16 MiB | 381.57 MiB |
+| 1080p，1200 次 | [64 MiB](docs/benchmarks/v0.5.1-64mib-soak.json) | 26.1 ms | 45.3 ms | 250.60 MiB | 226.73 MiB |
+| 4K，120 次 | [192 MiB](docs/benchmarks/v0.5.1-192mib-4k.json) | 38.4 ms | 85.1 ms | 716.76 MiB | 716.76 MiB |
+| 4K，120 次 | [64 MiB](docs/benchmarks/v0.5.1-64mib-4k.json) | 38.0 ms | 64.5 ms | 575.03 MiB | 519.21 MiB |
+
+较小预算在两组都能节省常驻内存，故新设置默认 64 MiB。每种配置只跑过一轮，延迟受调度影响。反复回看多张高分辨率图时更大的缓存仍有价值。这些数字不表示应用总内存会限制在解码缓存大小内。
+
+在专用 X11 桌面上复现，输出目录必须尚不存在。最后两条命令对应 4K 组。
+
+```sh
+target/release/examples/measure /tmp/lumaview-photos
+python3 scripts/soak_x11.py --fixtures /tmp/lumaview-photos --cache-mib 192
+python3 scripts/soak_x11.py --fixtures /tmp/lumaview-photos --cache-mib 64
+target/release/examples/measure /tmp/lumaview-photos-4k --4k
+GPUI_X11_SCALE_FACTOR=2 python3 scripts/soak_x11.py --fixtures /tmp/lumaview-photos-4k --cache-mib 64 --steps 120 --dwell .25
+```
+
+### 新默认设置复测
+
+[原始测量](docs/benchmarks/v0.5.2-linux-x11.json)沿用 v0.5.1 的七次进程启动、24 次换图、10 秒空闲、一次大图与 11 次目录扫描方法。进程首次窗口可见 230.0 ms，首次目标像素 1133.7 ms。七次启动中位分别为 128.4 和 198.0 ms。换图中位 18.9 ms，P95 38.0 ms。空闲 RSS 205.07 MiB，CPU 0.5% 单核。8192×5462 JPEG 首个标记 504.3 ms，原始尺寸细节出现 275.4 ms，进程峰值 165.39 MiB。万图扫描中位 9.976 ms。未清空系统页缓存。
+
+[4K / 120 次复测](docs/benchmarks/v0.5.2-64mib-4k.json)的中位为 37.9 ms，P95 为 87.9 ms，峰值为 562.69 MiB。延迟分布随运行波动。
+
+另以 libheif 的公开 [HEIC](https://github.com/strukturag/libheif/blob/master/examples/example.heic) 和 [AVIF](https://github.com/strukturag/libheif/blob/master/examples/example.avif) 文件核对首帧，分别为 1280×854 和 800×533，与 heif-info 的主图尺寸一致。文件未纳入仓库。Git 对象分别为 829384037820e545467a4af49aa6414c2b0f2885 和 c2decefeedd53b204967ec3496f109f1a2115b2c。另见[实际截图和 CC0 图片来源](docs/screenshots/README.md)。

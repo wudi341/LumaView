@@ -26,6 +26,11 @@ impl Viewer {
             keys::display(cmd, &Prefs::get(cx).shortcuts)
         );
         ui.tool(cmd.id(), icon, label, active)
+            .aria_label(cmd.label(ui.zh))
+            .aria_keyshortcuts(keys::display(cmd, &Prefs::get(cx).shortcuts))
+            .when(self.display.is_none(), |s| {
+                s.tab_index(0).focus_visible(ui.focus_ring())
+            })
             .on_click(cx.listener(move |this, _, window, cx| this.run(cmd, window, cx)))
     }
 
@@ -62,6 +67,10 @@ impl Viewer {
             .child(
                 div()
                     .id("choose-another")
+                    .role(gpui::Role::Button)
+                    .aria_label(ui.t("Open another", "打开其他图片"))
+                    .tab_index(0)
+                    .focus_visible(ui.focus_ring())
                     .cursor_pointer()
                     .h(px(32.))
                     .px_2()
@@ -112,6 +121,11 @@ impl Viewer {
             actions = actions.child(
                 div()
                     .id(cmd.id())
+                    .role(gpui::Role::Button)
+                    .aria_label(cmd.label(ui.zh))
+                    .aria_keyshortcuts(keys::display(cmd, &Prefs::get(cx).shortcuts))
+                    .tab_index(0)
+                    .focus_visible(ui.focus_ring())
                     .flex()
                     .items_center()
                     .justify_center()
@@ -126,6 +140,14 @@ impl Viewer {
                     .border_1()
                     .when(primary, |s| {
                         s.bg(rgb(ui.accent))
+                            .focus_visible(move |style| {
+                                style.shadow(vec![
+                                    gpui::BoxShadow::new(px(0.), px(0.), rgb(ui.accent).into())
+                                        .spread_radius(px(4.)),
+                                    gpui::BoxShadow::new(px(0.), px(0.), rgb(ui.bg).into())
+                                        .spread_radius(px(2.)),
+                                ])
+                            })
                             .border_color(rgb(ui.accent))
                             .hover(move |s| s.bg(rgb(if ui.dark { 0xc6c2ff } else { 0x6556e0 })))
                     })
@@ -165,6 +187,10 @@ impl Viewer {
             body = body.child(
                 div()
                     .id("history")
+                    .role(gpui::Role::Button)
+                    .aria_label(Recent.label(ui.zh))
+                    .tab_index(0)
+                    .focus_visible(ui.focus_ring())
                     .mt(px(if compact { 8. } else { 14. }))
                     .cursor_pointer()
                     .flex()
@@ -218,6 +244,7 @@ impl Viewer {
         let mut row = ui
             .surface()
             .id("toolbar")
+            .role(gpui::Role::Toolbar)
             .gap(px(if available >= 620. { 2. } else { 0. }))
             .absolute()
             .bottom(px(18. + self.strip_height()))
@@ -267,6 +294,8 @@ impl Viewer {
             .child(
                 div()
                     .id("zoom-value")
+                    .role(gpui::Role::Button)
+                    .aria_label(format!("{} · {zoom}", Original.label(ui.zh)))
                     .cursor_pointer()
                     .rounded(px(7.))
                     .h(px(30.))

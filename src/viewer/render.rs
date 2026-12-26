@@ -41,6 +41,9 @@ impl Render for Viewer {
         }
         let mut root = div()
             .id("viewer")
+            .role(gpui::Role::Group)
+            .aria_label("LumaView")
+            .tab_group()
             .track_focus(&self.focus)
             .relative()
             .size_full()
@@ -57,7 +60,7 @@ impl Render for Viewer {
                 }),
             )
             .on_action(|_: &crate::native_menu::Minimize, window, _| window.minimize_window())
-            .on_key_down(cx.listener(Self::key))
+            .capture_key_down(cx.listener(Self::key))
             .on_mouse_down(
                 MouseButton::Right,
                 cx.listener(|this, event: &gpui::MouseDownEvent, _, cx| {

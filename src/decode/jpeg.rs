@@ -93,6 +93,9 @@ pub(super) fn read(
         bytes <= MAX_BUFFER_BYTES as usize,
         "JPEG buffer exceeds safe limits"
     );
+    // Native IDCT steps may produce more pixels than requested. Avoid
+    // allocating or decoding a speculative buffer that cannot be retained.
+    request.require_pixels(dw as u32, dh as u32)?;
     let mut buffer = vec![0; bytes / 4 * layout.num_components()];
     request.cancel.check()?;
     if let Some(scale) = scale {

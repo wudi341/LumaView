@@ -45,6 +45,7 @@ impl Viewer {
     pub(super) fn show_menu(&mut self, page: Page, origin: [f32; 2], cx: &mut Context<Self>) {
         self.drag = None;
         self.over_controls = false;
+        self.menu_scroll = Default::default();
         self.popup = Some(Popup {
             page,
             origin,
@@ -171,18 +172,22 @@ impl Viewer {
                 self.wake(window, cx);
             }
             "left" if menu.page != Page::Main => self.show_menu(Page::Main, menu.origin, cx),
-            "up" | "down" => {
+            "left" => {}
+            "home" | "end" | "up" | "down" | "tab" | "shift-tab" => {
                 let n = items.len();
-                menu.selected = Some(if key == "down" {
-                    menu.selected.map_or(0, |i| (i + 1) % n)
-                } else {
-                    menu.selected.map_or(n - 1, |i| (i + n - 1) % n)
-                });
+                let index = match key {
+                    "home" => 0,
+                    "end" => n - 1,
+                    "down" | "tab" => menu.selected.map_or(0, |i| (i + 1) % n),
+                    _ => menu.selected.map_or(n - 1, |i| (i + n - 1) % n),
+                };
+                self.menu_scroll.scroll_to_item(index);
+                menu.selected = Some(index);
                 self.popup = Some(menu);
             }
-            "enter" | "right" => {
+            "enter" | "space" | "right" => {
                 if let Some(&item) = menu.selected.and_then(|i| items.get(i))
-                    && (key == "enter" || matches!(item, Item::Page(..)))
+                    && (key != "right" || matches!(item, Item::Page(..)))
                 {
                     self.activate_item(item, window, cx);
                 }
@@ -201,24 +206,30 @@ impl Viewer {
             282.
         };
         let size = window.viewport_size();
-        let height = (entries.len() as f32 * 32. + 18.).min(f32::from(size.height) - 16.);
+        // Keep keyboard-scrolled rows fully visible, even at minimum height.
+        let rows = ((f32::from(size.height) - 30.) / 32.).floor().max(1.);
+        let height = (entries.len() as f32).min(rows) * 32. + 14.;
         let left = menu.origin[0]
             .min(f32::from(size.width) - width - 8.)
             .max(8.);
         let top = menu.origin[1]
             .min(f32::from(size.height) - height - 8.)
             .max(8.);
-        let mut panel = ui
+        let shell = ui
             .surface()
-            .id(("menu", menu.page as usize))
             .absolute()
             .left(px(left))
             .top(px(top))
             .w(px(width))
-            .max_h(px(height))
+            .h(px(height))
             .p(px(6.))
-            .overflow_y_scroll()
             .occlude();
+        let mut panel = div()
+            .id(("menu", menu.page as usize))
+            .role(gpui::Role::Menu)
+            .track_scroll(&self.menu_scroll)
+            .size_full()
+            .overflow_y_scroll();
         let prefs = Prefs::get(cx).clone();
         for (index, item) in entries.into_iter().enumerate() {
             let (label, icon, key, selected) = match item {
@@ -264,6 +275,9 @@ impl Viewer {
                 panel.child(
                     div()
                         .id(("item", index))
+                        .role(gpui::Role::MenuItem)
+                        .aria_label(label.clone())
+                        .when(!key.is_empty(), |s| s.aria_keyshortcuts(key.clone()))
                         .flex()
                         .items_center()
                         .gap(px(10.))
@@ -272,7 +286,9 @@ impl Viewer {
                         .h(px(32.))
                         .px(px(8.))
                         .text_size(px(13.))
-                        .when(menu.selected == Some(index), |s| s.bg(rgb(ui.selection)))
+                        .when(menu.selected == Some(index), |s| {
+                            s.aria_active_descendant().bg(rgb(ui.selection))
+                        })
                         .hover(move |s| s.bg(rgb(ui.hover)))
                         .child(if selected { Icon::Check } else { icon }.draw(color, 16.))
                         .child(div().flex_1().min_w_0().truncate().child(label))
@@ -309,6 +325,6 @@ impl Viewer {
                     cx.stop_propagation();
                 }),
             )
-            .child(panel)
+            .child(shell.child(panel))
     }
 }

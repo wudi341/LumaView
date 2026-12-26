@@ -132,6 +132,16 @@ impl Viewer {
             let selected = index == self.catalog.index();
             let mut cell = div()
                 .id(("thumbnail", index))
+                .role(gpui::Role::Button)
+                .aria_label(
+                    path.file_name()
+                        .unwrap_or_default()
+                        .to_string_lossy()
+                        .into_owned(),
+                )
+                .aria_selected(selected)
+                .aria_position_in_set(index + 1)
+                .aria_size_of_set(self.catalog.len())
                 .relative()
                 .cursor_pointer()
                 .flex()

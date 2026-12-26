@@ -1,0 +1,29 @@
+{
+  "n": 120,
+  "files": 240,
+  "window_pixels": [
+    1960,
+    1360
+  ],
+  "cache_mib": 192,
+  "dwell_s": 0.25,
+  "snapshots": [
+    {
+      "step": 60,
+      "VmHWM": 690.08,
+      "VmRSS": 628.68
+    },
+    {
+      "step": 120,
+      "VmHWM": 716.76,
+      "VmRSS": 716.76
+    }
+  ],
+  "post_2s_mib": {
+    "VmHWM": 716.76,
+    "VmRSS": 716.76
+  },
+  "median_ms": 38.3535,
+  "p95_ms": 85.063,
+  "max_ms": 194.32
+}

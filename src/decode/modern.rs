@@ -32,7 +32,7 @@ pub(super) fn heif(
     let info = heifer::read_info_reader(&mut input).context("Invalid HEIF header")?;
     check_size(info.width, info.height, request)?;
     let edge = request.output_edge(info.width, info.height);
-    let budget = if request.speculative {
+    let budget = if request.speculative() {
         128 * MIB
     } else {
         MAX_BUFFER_BYTES
@@ -76,7 +76,7 @@ pub(super) fn svg(input: impl Read, file_bytes: u64, request: &Request) -> Resul
         .context("Invalid UTF-8 SVG")?;
     ensure!(text.len() <= LIMIT as usize, "SVG exceeds 4 MiB");
     request.cancel.check()?;
-    let (pixels, dimensions) = render_vector(&text, request.edge)?;
+    let (pixels, dimensions) = render(&text, request)?;
     request.cancel.check()?;
     Ok(finished(pixels, dimensions, Format::Svg, file_bytes))
 }
@@ -84,6 +84,16 @@ pub(super) fn svg(input: impl Read, file_bytes: u64, request: &Request) -> Resul
 /// Render a standalone SVG without file, data or network image resolvers.
 /// The returned pixels are straight-alpha RGBA; the viewer swizzles once.
 pub fn render_vector(text: &str, max_edge: u32) -> Result<(RgbaImage, (u32, u32))> {
+    render(
+        text,
+        &Request {
+            edge: max_edge,
+            ..Default::default()
+        },
+    )
+}
+
+fn render(text: &str, request: &Request) -> Result<(RgbaImage, (u32, u32))> {
     let document = usvg::roxmltree::Document::parse_with_options(
         text,
         usvg::roxmltree::ParsingOptions {
@@ -130,9 +140,10 @@ pub fn render_vector(text: &str, max_edge: u32) -> Result<(RgbaImage, (u32, u32)
     } else {
         4096
     };
-    let scale = max_edge.clamp(1, limit) as f32 / w.max(h);
+    let scale = request.edge.clamp(1, limit) as f32 / w.max(h);
     let width = (w * scale).round().max(1.) as u32;
     let height = (h * scale).round().max(1.) as u32;
+    request.require_pixels(width, height)?;
     let mut pixmap = tiny_skia::Pixmap::new(width, height).context("Bad SVG dimensions")?;
     resvg::render(
         &tree,

@@ -51,6 +51,12 @@ fn animation_preserves_delays_and_distinct_frames() -> anyhow::Result<()> {
     }
     let decoded = decode::load(&path)?;
     assert_eq!(decoded.frames.len(), 3);
+    // Only two frames fit. A truncated animation must never reach the LRU.
+    let budget = decode::Request {
+        preload_budget: Some(8 * 4 * 4 * 2),
+        ..Default::default()
+    };
+    assert!(decode::load_for(&path, &budget).is_err());
     let thumb = decode::load_for(
         &path,
         &decode::Request {
@@ -204,5 +210,34 @@ fn jpeg_scanline_crop_matches_original_pixels() -> anyhow::Result<()> {
         );
         assert_eq!(output.buffer().dimensions(), crop.dimensions());
     }
+    Ok(())
+}
+
+#[test]
+fn preload_limit_is_checked_before_decoding_without_restricting_foreground() -> anyhow::Result<()> {
+    let dir = tempfile::tempdir()?;
+    let pixels = image::RgbImage::from_pixel(256, 128, image::Rgb([44, 160, 228]));
+    for ext in ["jpg", "png", "webp", "gif", "bmp", "tiff"] {
+        let file = dir.path().join(format!("sample.{ext}"));
+        pixels.save(&file)?;
+        let small = decode::Request {
+            edge: 128,
+            preload_budget: Some(1024),
+            ..Default::default()
+        };
+        assert!(decode::load_for(&file, &small).is_err(), "{ext}");
+        assert_eq!(decode::load(&file)?.dimensions, (256, 128));
+    }
+    let svg = dir.path().join("sample.svg");
+    fs::write(
+        &svg,
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="14" height="8"/>"#,
+    )?;
+    let large_vector = decode::Request {
+        edge: 2048,
+        preload_budget: Some(8192),
+        ..Default::default()
+    };
+    assert!(decode::load_for(&svg, &large_vector).is_err());
     Ok(())
 }

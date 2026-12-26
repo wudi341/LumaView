@@ -75,8 +75,35 @@ def run(screen, binary, fixtures, root):
         time.sleep(.32)
         if not photo(17):
             raise AssertionError("Superseded request replaced the final image")
+        damaged = album / "photo17.jpg"
+        original = damaged.read_bytes()
+        damaged.write_bytes(b"corrupt JPEG")
+        wait(lambda: "photo17.jpg" in screen.name(win) and not screen.has_photo(win, 17))
+        screen.key(win, "Right")
+        wait(lambda: photo(18))
+        screen.key(win, "Left")
+        wait(lambda: "photo17.jpg" in screen.name(win) and not screen.has_photo(win, 18))
+        damaged.write_bytes(original)
+        wait(lambda: photo(17))
         screen.key(win, "comma", control=True)
         prefs = wait(lambda: settings_window(screen))
+        screen.key(prefs, "Escape")
+        wait(lambda: settings_window(screen) is None)
+        # Reach Settings from a menu that is taller than the window.
+        win.configure(width=380, height=320)
+        screen.d.sync()
+        wait(lambda: win.get_geometry().height == 320 and photo(17))
+        screen.key(win, "F10", shift=True)
+        screen.key(win, "End")
+        screen.key(win, "Return")
+        prefs = wait(lambda: settings_window(screen))
+        # General, Shortcuts, Follow System, Light. Activating Light must
+        # persist the choice, without clicking coordinates or a mouse.
+        for _ in range(4):
+            screen.key(prefs, "Tab")
+            time.sleep(.07)
+        screen.key(prefs, "Return")
+        wait(lambda: 'theme = "light"' in settings.read_text(encoding="utf-8"))
         screen.key(prefs, "Escape")
         wait(lambda: settings_window(screen) is None)
         screen.key(win, "n", control=True)
@@ -87,7 +114,7 @@ def run(screen, binary, fixtures, root):
     if "photo17.jpg" not in saved:
         raise AssertionError("Recent file did not persist after a clean exit")
     print("Verified directory opening, wrap, comparison pixels, live changes, rapid navigation, "
-          "settings, a second window and recents.")
+          "corrupt file recovery, keyboard menu, Tab settings, a second window and recents.")
 
 
 def main():

@@ -81,7 +81,15 @@ fn main() -> std::process::ExitCode {
             );
             return ExitCode::SUCCESS;
         }
-        if arg == "--check-window" {
+        if cfg!(target_os = "macos") && arg == "--check-open-event" {
+            // No positional file is allowed. Only an OS-delivered URL can
+            // paint an image in this diagnostic session.
+            check = true;
+            args.next();
+            if args.len() != 0 {
+                return ExitCode::FAILURE;
+            }
+        } else if arg == "--check-window" {
             check = true;
             args.next();
             if args.len() != 1 {

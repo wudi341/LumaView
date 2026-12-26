@@ -92,6 +92,8 @@ pub struct Settings {
     pub shortcuts: BTreeMap<String, String>,
 }
 
+pub const DEFAULT_CACHE_MIB: u32 = 64;
+
 impl Default for Settings {
     fn default() -> Self {
         Self {
@@ -104,7 +106,7 @@ impl Default for Settings {
             restore_window: true,
             prefetch: true,
             slideshow_secs: 5,
-            cache_mib: 192,
+            cache_mib: DEFAULT_CACHE_MIB,
             window: None,
             recent: Vec::new(),
             shortcuts: BTreeMap::new(),

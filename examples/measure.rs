@@ -41,7 +41,7 @@ fn pattern(path: &Path, width: u32, height: u32, seed: u32) -> Result<()> {
     Ok(())
 }
 
-fn fixtures(root: &Path) -> Result<()> {
+fn fixtures(root: &Path, resolution: (u32, u32)) -> Result<()> {
     fs::create_dir(root).context("Supply a new directory to avoid overwriting any files")?;
     let browse = root.join("browse");
     let large = root.join("large");
@@ -50,7 +50,12 @@ fn fixtures(root: &Path) -> Result<()> {
         fs::create_dir(dir)?;
     }
     for i in 0..24 {
-        pattern(&browse.join(format!("photo{i}.jpg")), 1920, 1080, i)?;
+        pattern(
+            &browse.join(format!("photo{i}.jpg")),
+            resolution.0,
+            resolution.1,
+            i,
+        )?;
     }
     pattern(&large.join("large.jpg"), 8192, 5462, 0)?;
     let mut bytes = Vec::new();
@@ -67,7 +72,12 @@ fn main() -> Result<()> {
             .nth(1)
             .context("Pass a new output directory")?,
     );
-    fixtures(&root)?;
+    let resolution = match std::env::args_os().nth(2) {
+        None => (1920, 1080),
+        Some(flag) if flag == "--4k" => (3840, 2160),
+        _ => anyhow::bail!("Expected measure OUTPUT_DIR [--4k]"),
+    };
+    fixtures(&root, resolution)?;
     let dir = root.join("scan");
     let mut times = Vec::new();
     for _ in 0..11 {

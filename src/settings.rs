@@ -59,6 +59,7 @@ pub fn open(cx: &mut App) {
             SettingsWindow {
                 focus,
                 keyboard: false,
+                scroll: Default::default(),
                 capture: None,
                 conflict: None,
             }
@@ -70,9 +71,14 @@ pub fn open(cx: &mut App) {
 struct SettingsWindow {
     focus: FocusHandle,
     keyboard: bool,
+    scroll: gpui::ScrollHandle,
     capture: Option<Command>,
     conflict: Option<Command>,
 }
+
+// Tabs and Reset come first. Content tab indices encode the direct child
+// of the scrolling list. Choices within one row use insertion order.
+const CONTENT: isize = 2;
 
 fn section(ui: Ui, label: &'static str) -> Div {
     div()
@@ -87,12 +93,16 @@ fn section(ui: Ui, label: &'static str) -> Div {
 fn choices<T: Copy + Eq + 'static>(
     ui: Ui,
     id: &'static str,
+    row: isize,
     label: &'static str,
     value: T,
     choices: &[(T, &'static str)],
     set: fn(&mut Settings, T),
 ) -> Div {
     let mut bar = div()
+        .id(id)
+        .role(gpui::Role::RadioGroup)
+        .aria_label(label)
         .flex()
         .gap(px(2.))
         .bg(rgb(ui.bg))
@@ -102,6 +112,11 @@ fn choices<T: Copy + Eq + 'static>(
         bar = bar.child(
             div()
                 .id((id, i))
+                .role(gpui::Role::RadioButton)
+                .aria_label(format!("{label} · {name}"))
+                .aria_toggled((choice == value).into())
+                .tab_index(CONTENT + row)
+                .focus_visible(ui.focus_ring())
                 .cursor_pointer()
                 .py(px(4.))
                 .px(px(10.))
@@ -134,12 +149,21 @@ fn choices<T: Copy + Eq + 'static>(
 fn toggle(
     ui: Ui,
     id: &'static str,
+    row: isize,
     label: &'static str,
     value: bool,
     set: fn(&mut Settings, bool),
 ) -> impl IntoElement {
     div()
         .id(id)
+        .role(gpui::Role::Switch)
+        .aria_label(label)
+        .aria_toggled(value.into())
+        .tab_index(CONTENT + row)
+        .focus_visible(ui.focus_ring())
+        .rounded(px(7.))
+        .mx(px(-6.))
+        .px(px(6.))
         .cursor_pointer()
         .flex()
         .items_center()
@@ -172,6 +196,9 @@ impl SettingsWindow {
     fn key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         let key = keys::key(&event.keystroke);
         if let Some(cmd) = self.capture {
+            // An assignment of Space or Enter must not click the same row again.
+            window.prevent_default();
+            cx.stop_propagation();
             if key == "escape" {
                 self.capture = None;
                 self.conflict = None;
@@ -182,6 +209,19 @@ impl SettingsWindow {
                         self.capture = None;
                     }
                 });
+            }
+            cx.notify();
+        } else if matches!(key.as_str(), "tab" | "shift-tab") {
+            if key == "tab" {
+                window.focus_next(cx);
+            } else {
+                window.focus_prev(cx);
+            }
+            if let Some(handle) = window.focused(cx)
+                && handle.tab_index >= CONTENT
+            {
+                self.scroll
+                    .scroll_to_item((handle.tab_index - CONTENT) as usize);
             }
             cx.notify();
         } else if key == "escape" || key == "mod-w" {
@@ -198,12 +238,14 @@ impl SettingsWindow {
             .flex_1()
             .min_h_0()
             .overflow_y_scroll()
+            .track_scroll(&self.scroll)
             .px(px(24.))
             .pb(px(20.))
             .child(section(ui, ui.t("Appearance", "外观")))
             .child(choices(
                 ui,
                 "theme",
+                1,
                 ui.t("Theme", "主题"),
                 p.theme,
                 &[
@@ -216,6 +258,7 @@ impl SettingsWindow {
             .child(choices(
                 ui,
                 "language",
+                2,
                 ui.t("Language", "语言"),
                 p.language,
                 &[
@@ -228,6 +271,7 @@ impl SettingsWindow {
             .child(toggle(
                 ui,
                 "checker",
+                3,
                 ui.t("Transparency grid", "透明区域显示棋盘格"),
                 p.checker,
                 |p, v| p.checker = v,
@@ -236,6 +280,7 @@ impl SettingsWindow {
             .child(choices(
                 ui,
                 "zoom",
+                5,
                 ui.t("Opening size", "初始缩放"),
                 p.start_size,
                 &[
@@ -248,6 +293,7 @@ impl SettingsWindow {
             .child(choices(
                 ui,
                 "slide",
+                6,
                 ui.t("Slide duration", "幻灯片间隔"),
                 p.slideshow_secs,
                 &[(2, "2 s"), (3, "3 s"), (5, "5 s"), (10, "10 s")],
@@ -256,6 +302,7 @@ impl SettingsWindow {
             .child(toggle(
                 ui,
                 "wrap",
+                7,
                 ui.t("Loop at the ends of a folder", "循环浏览"),
                 p.wrap,
                 |p, v| p.wrap = v,
@@ -263,6 +310,7 @@ impl SettingsWindow {
             .child(toggle(
                 ui,
                 "restore",
+                8,
                 ui.t("Remember window position and size", "记住窗口位置和大小"),
                 p.restore_window,
                 |p, v| {
@@ -276,6 +324,7 @@ impl SettingsWindow {
             .child(choices(
                 ui,
                 "memory",
+                10,
                 ui.t("Cache (MiB)", "缓存 (MiB)"),
                 p.cache_mib,
                 &[
@@ -290,6 +339,7 @@ impl SettingsWindow {
             .child(toggle(
                 ui,
                 "prefetch",
+                11,
                 ui.t("Preload adjacent images", "预载相邻图片"),
                 p.prefetch,
                 |p, v| p.prefetch = v,
@@ -297,6 +347,7 @@ impl SettingsWindow {
             .child(toggle(
                 ui,
                 "history",
+                12,
                 ui.t("Remember recent images", "保留最近打开的图片"),
                 p.history,
                 |p, v| p.history = v,
@@ -305,6 +356,12 @@ impl SettingsWindow {
                 rows.child(
                     div()
                         .id("clear-history")
+                        .role(gpui::Role::Button)
+                        .aria_label(ui.t("Clear recent images", "清空最近记录"))
+                        .tab_index(CONTENT + 13)
+                        .focus_visible(ui.focus_ring())
+                        .rounded(px(7.))
+                        .px(px(6.))
                         .flex()
                         .items_center()
                         .h(px(30.))
@@ -312,7 +369,10 @@ impl SettingsWindow {
                         .text_color(rgb(ui.accent))
                         .hover(|s| s.underline())
                         .child(ui.t("Clear recent images", "清空最近记录"))
-                        .on_click(|_, _, cx| Preferences::edit(cx, |p| p.recent.clear())),
+                        .on_click(|_, window, cx| {
+                            window.focus_prev(cx);
+                            Preferences::edit(cx, |p| p.recent.clear());
+                        }),
                 )
             })
     }
@@ -323,12 +383,14 @@ impl SettingsWindow {
             .flex_1()
             .min_h_0()
             .overflow_y_scroll()
+            .track_scroll(&self.scroll)
             .px(px(24.))
             .pb(px(18.));
-        for &cmd in Command::ALL {
-            if cmd == Command::Escape {
-                continue;
-            }
+        for (row, &cmd) in Command::ALL
+            .iter()
+            .filter(|&&cmd| cmd != Command::Escape)
+            .enumerate()
+        {
             let active = self.capture == Some(cmd);
             let key = if active {
                 ui.t("Press keys…", "按下快捷键…").to_string()
@@ -338,6 +400,12 @@ impl SettingsWindow {
             list = list.child(
                 div()
                     .id(cmd.id())
+                    .role(gpui::Role::Button)
+                    .aria_label(format!("{} · {key}", cmd.label(ui.zh)))
+                    .tab_index(CONTENT + row as isize)
+                    .focus_visible(ui.focus_ring())
+                    .rounded(px(7.))
+                    .px(px(6.))
                     .flex()
                     .items_center()
                     .justify_between()
@@ -397,6 +465,12 @@ impl SettingsWindow {
                     .child(
                         div()
                             .id("reset-shortcuts")
+                            .role(gpui::Role::Button)
+                            .aria_label(ui.t("Reset all", "全部重置"))
+                            .tab_index(1)
+                            .focus_visible(ui.focus_ring())
+                            .rounded(px(4.))
+                            .px_2()
                             .cursor_pointer()
                             .text_color(rgb(ui.accent))
                             .hover(|s| s.underline())
@@ -440,7 +514,12 @@ impl Render for SettingsWindow {
             let color = if active { ui.accent } else { ui.muted };
             tabs = tabs.child(
                 div()
-                    .id(label)
+                    .id(("settings-tab", keyboard as usize))
+                    .role(gpui::Role::Tab)
+                    .aria_label(label)
+                    .aria_selected(active)
+                    .tab_index(0)
+                    .focus_visible(ui.focus_ring())
                     .flex()
                     .items_center()
                     .gap_2()
@@ -454,6 +533,9 @@ impl Render for SettingsWindow {
                     .child(icon.draw(color, 17.))
                     .child(label)
                     .on_click(cx.listener(move |this, _, _, cx| {
+                        if this.keyboard != keyboard {
+                            this.scroll = Default::default();
+                        }
                         this.keyboard = keyboard;
                         this.capture = None;
                         this.conflict = None;
@@ -468,6 +550,10 @@ impl Render for SettingsWindow {
             self.general(ui, &prefs).into_any_element()
         };
         div()
+            .id("settings")
+            .role(gpui::Role::Group)
+            .aria_label(Command::Preferences.label(ui.zh))
+            .tab_group()
             .track_focus(&self.focus)
             .on_action(
                 |action: &crate::native_menu::Invoke, window, cx| match action.command {
@@ -478,7 +564,7 @@ impl Render for SettingsWindow {
                 },
             )
             .on_action(|_: &crate::native_menu::Minimize, window, _| window.minimize_window())
-            .on_key_down(cx.listener(Self::key))
+            .capture_key_down(cx.listener(Self::key))
             .size_full()
             .flex()
             .flex_col()

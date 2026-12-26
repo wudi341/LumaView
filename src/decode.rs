@@ -41,7 +41,8 @@ impl Cancel {
 #[derive(Clone)]
 pub struct Request {
     pub edge: u32,
-    pub speculative: bool,
+    /// Decoded byte allowance for an adjacent image. Never applied to a user-opened file.
+    pub preload_budget: Option<usize>,
     pub first_frame: bool,
     pub cancel: Cancel,
 }
@@ -50,7 +51,7 @@ impl Default for Request {
     fn default() -> Self {
         Self {
             edge: TEXTURE_EDGE,
-            speculative: false,
+            preload_budget: None,
             first_frame: false,
             cancel: Cancel::default(),
         }
@@ -58,6 +59,20 @@ impl Default for Request {
 }
 
 impl Request {
+    fn speculative(&self) -> bool {
+        self.first_frame || self.preload_budget.is_some()
+    }
+
+    fn require_pixels(&self, w: u32, h: u32) -> Result<()> {
+        if let Some(budget) = self.preload_budget {
+            ensure!(
+                u64::from(w) * u64::from(h) <= budget as u64 / 4,
+                "Preview exceeds preload budget"
+            );
+        }
+        Ok(())
+    }
+
     pub fn output_edge(&self, w: u32, h: u32) -> u32 {
         let pixels = f64::from(w) * f64::from(h);
         let scale = (MAX_OUTPUT_BYTES as f64 / (pixels * 4.)).sqrt().min(1.);
@@ -67,7 +82,7 @@ impl Request {
 }
 
 fn check_size(w: u32, h: u32, request: &Request) -> Result<()> {
-    let max = if request.speculative {
+    let max = if request.speculative() {
         128 * MIB
     } else {
         MAX_BUFFER_BYTES
@@ -76,6 +91,11 @@ fn check_size(w: u32, h: u32, request: &Request) -> Result<()> {
         w > 0 && h > 0 && w <= MAX_EDGE && h <= MAX_EDGE && u64::from(w) * u64::from(h) * 4 <= max,
         "Image dimensions exceed safe limits"
     );
+    if request.preload_budget.is_some() {
+        let edge = u64::from(request.output_edge(w, h));
+        let projected = |value| (u64::from(value) * edge).div_ceil(u64::from(w.max(h))) as u32;
+        request.require_pixels(projected(w), projected(h))?;
+    }
     request.cancel.check()
 }
 
@@ -208,8 +228,8 @@ fn gif(
     let (w, h) = decoder.dimensions();
     check_size(w, h, request)?;
     let frame_bytes = u64::from(w) * u64::from(h) * 4;
-    let frame_budget = if request.speculative {
-        32 * MIB
+    let frame_budget = if request.speculative() {
+        (32 * MIB).min(request.preload_budget.unwrap_or(usize::MAX) as u64)
     } else {
         MAX_OUTPUT_BYTES
     };
