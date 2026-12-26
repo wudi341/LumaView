@@ -466,24 +466,40 @@ pub(super) fn set_budget(mib: u32) {
     cache().resize(mib as usize * MIB);
 }
 
+/// Re-read at a higher resolution only if the file still describes the
+/// visible frame. Never put an unobserved replacement file on the clipboard.
+async fn clipboard_source(path: PathBuf, photo: Photo) -> Photo {
+    let request = Request::default();
+    if !photo.covers(&request)
+        && photo.stamp.is_some()
+        && let Ok(candidate) = fetch(path, &request).await
+        && candidate.stamp == photo.stamp
+    {
+        return candidate;
+    }
+    photo
+}
+
 pub(super) async fn clipboard(
     path: PathBuf,
     photo: Photo,
     op: Transform,
     index: usize,
 ) -> Result<bool> {
-    let request = Request::default();
-    let original = if photo.covers(&request) {
-        photo
-    } else {
-        fetch(path, &request).await?
-    };
+    // Limit in-flight image copies without making navigation wait for an
+    // external application or a compositor to take ownership of the data.
+    static CLIPBOARD: async_lock::Mutex<()> = async_lock::Mutex::new(());
+    let _copy = CLIPBOARD.lock().await;
+    let original = clipboard_source(path, photo).await;
     let size = original.base.size(index);
     let (w, h) = (u32::from(size.width), u32::from(size.height));
-    let reduced = (w, h) != original.dimensions;
-    let _permit = WORK.lock().await;
-    let data = original.base.as_bytes(index).context("Missing frame")?;
-    let mut rgba = op.apply(data, w, h).context("Bad image buffer")?;
+    let reduced = w < original.dimensions.0 || h < original.dimensions.1;
+    let mut rgba = {
+        let _permit = WORK.lock().await;
+        let data = original.base.as_bytes(index).context("Missing frame")?;
+        op.apply(data, w, h).context("Bad image buffer")?
+    };
+    drop(original);
     for pixel in rgba.as_chunks_mut::<4>().0 {
         pixel.swap(0, 2);
     }
@@ -535,6 +551,27 @@ mod tests {
         assert_eq!(preload_plan(64, 40, 2), None);
         assert_eq!(preload_plan(64, 12, 0), None);
         assert_eq!(preload_plan(64, 12, 1), Some((1, 32)));
+    }
+
+    #[test]
+    fn replacing_a_file_cannot_swap_clipboard_pixels() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let path = dir.path().join("copy.png");
+        image::RgbImage::new(340, 240).save(&path)?;
+        futures_lite::future::block_on(async {
+            let preview = Request {
+                edge: 96,
+                ..Default::default()
+            };
+            let shown = fetch(path.clone(), &preview).await?;
+            let upgraded = clipboard_source(path.clone(), shown.clone()).await;
+            assert_eq!(u32::from(upgraded.base.size(0).width), 340);
+            image::RgbImage::new(60, 30).save(&path)?;
+            let fallback = clipboard_source(path.clone(), shown.clone()).await;
+            assert!(Arc::ptr_eq(&shown.base, &fallback.base));
+            invalidate(&path);
+            Ok(())
+        })
     }
 
     #[test]

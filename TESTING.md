@@ -7,6 +7,10 @@ cargo test --locked
 cargo build --locked --release
 ```
 
+[最近验收](#v055) · [大 PNG 对照](#大-png-对照) · [最新完整性能样本](#三轮窗口测量) · [界面截图](docs/screenshots/README.md)
+
+各阶段为当时的测量快照，按时间排序。后续验证结果见对应的较新版本。
+
 ## v0.1.0
 
 云端 Debian 13 x86_64、Rust 1.101.0，开发构建、格式、Clippy 和 2 个单元测试通过。测试覆盖 BGRA 通道顺序与透明度、损坏和未知格式。Xvfb 1440×960、Xfwm4、Mesa llvmpipe 25.0.7 上实际运行了 GPUI 窗口，检查了欢迎页、JPEG 命令行打开、F11/Esc、Ctrl+W、损坏文件错误提示。隔离环境的 XDG Portal 无法读取调用进程信息，已通过 Ctrl+O 和 GTK 后备对话框 yad 实际选择并显示 JPEG。
@@ -213,3 +217,17 @@ python3 scripts/bench_png_x11.py /tmp/lumaview-png
 | 10,000 张 JPEG 同层目录过滤与自然排序 | 33 | 10.239 ms | P95 14.649 ms |
 
 软件渲染下的切图尾延迟、首次着色器编译仍是性能改进方向。这些时间不代表 macOS、Windows 或硬件加速的体验。
+
+[三平台验收 69fa343](https://github.com/wudi341/LumaView/actions/runs/51989678108) 通过，每端 43 项默认测试。Apple Silicon 再次通过两种启动方式，Windows 完成 PE 版本、图标、DPI 及首帧检查，Linux 包内程序通过大 PNG 透明度、三种动画、色彩、键盘、目录变化和多窗口回归。随后在本地独立 Weston 中发现该版本在没有数据控制协议时只能复制文本路径，下一版已增加后备程序。
+
+## v0.5.5
+
+Linux fmt、严格 Clippy、44 个默认测试、38 个无桌面测试和 Release 构建通过。新增测试在选中预览后替换磁盘上的文件，确认复制仍使用已显示的内容。X11 通过 xclip 回读 192×192 透明 PNG，逐像素比较没有差异。
+
+在单独的 Xvfb 里启动 Weston 14 的 kiosk-shell。仅 Weston 连接 X11，查看器和 wl-paste 均取消 DISPLAY，只连接新建的 Wayland 套接字。Weston 提供 wl_data_device_manager，无数据控制协议。用 wl-clipboard 2.2.1 验证原生图片写入失败时可以通过标准输入传递 PNG，外部命令读取带中文和空格的路径，核对 192×192 所有 RGBA 字节。修正测试脚本的焦点时序后额外连续通过 3 轮。另实测 600×400 照片原图复制无像素差异，旋转后复制得到 400×600。去掉测试进程 PATH 中的 wl-copy 后，应用明确提示缺少 wl-clipboard。
+
+以下命令需要独立的空显示器、Weston、wl-clipboard、python3-pil、python3-xlib、Xvfb、xauth、D-Bus 和可用的 Vulkan 驱动。脚本会发送键盘事件，勿在日常桌面上直接运行。可以用 `--binary` 指定解压后的可执行文件。
+
+```sh
+xvfb-run -a -s '-screen 0 1280x800x24 -nolisten tcp' dbus-run-session -- /usr/bin/python3 scripts/verify_wayland.py
+```

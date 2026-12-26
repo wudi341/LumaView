@@ -41,9 +41,27 @@ pub fn local_url(value: &str) -> Option<std::path::PathBuf> {
     parsed.to_file_path().ok()
 }
 
-/// GPUI 0.3 advertises only text on Linux. Keep the native clipboard
-/// owner alive for X11 selection requests and propagate actual write errors.
+/// Prefer the native clipboard. Some Wayland compositors offer the basic
+/// data device but neither of the data-control protocols used by arboard.
 pub fn write_image(buffer: image::RgbaImage) -> anyhow::Result<()> {
+    #[cfg(target_os = "linux")]
+    if std::env::var_os("WAYLAND_DISPLAY").is_some() {
+        return native_image(arboard::ImageData {
+            width: buffer.width() as usize,
+            height: buffer.height() as usize,
+            bytes: buffer.as_raw().as_slice().into(),
+        })
+        .or_else(|_| wayland_image(&buffer));
+    }
+    native_image(arboard::ImageData {
+        width: buffer.width() as usize,
+        height: buffer.height() as usize,
+        bytes: buffer.into_raw().into(),
+    })
+}
+
+// Keep the native clipboard owner alive for X11 selection requests.
+fn native_image(data: arboard::ImageData<'_>) -> anyhow::Result<()> {
     use std::sync::Mutex;
     static CLIPBOARD: Mutex<Option<arboard::Clipboard>> = Mutex::new(None);
     let mut guard = CLIPBOARD
@@ -55,11 +73,44 @@ pub fn write_image(buffer: image::RgbaImage) -> anyhow::Result<()> {
     let clipboard = guard
         .as_mut()
         .ok_or_else(|| anyhow::anyhow!("Clipboard unavailable"))?;
-    clipboard.set_image(arboard::ImageData {
-        width: buffer.width() as usize,
-        height: buffer.height() as usize,
-        bytes: buffer.into_raw().into(),
-    })?;
+    clipboard.set_image(data)?;
+    Ok(())
+}
+
+#[cfg(target_os = "linux")]
+fn wayland_image(buffer: &image::RgbaImage) -> anyhow::Result<()> {
+    use anyhow::{Context as _, ensure};
+    use image::{
+        ImageEncoder,
+        codecs::png::{CompressionType, FilterType, PngEncoder},
+    };
+    use std::process::{Command, Stdio};
+
+    let mut child = Command::new("wl-copy")
+        .args(["--type", "image/png"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .context("No Wayland clipboard helper")?;
+    let written = (|| -> anyhow::Result<()> {
+        let pipe = child.stdin.take().context("Missing clipboard pipe")?;
+        PngEncoder::new_with_quality(pipe, CompressionType::Fast, FilterType::Sub).write_image(
+            buffer,
+            buffer.width(),
+            buffer.height(),
+            image::ExtendedColorType::Rgba8,
+        )?;
+        Ok(())
+    })();
+    // Reap the foreground helper even on a broken pipe. wl-copy owns the
+    // selection in its own process after successfully reading the image.
+    if written.is_err() {
+        let _ = child.kill();
+    }
+    let status = child.wait()?;
+    written?;
+    ensure!(status.success(), "Wayland rejected the clipboard image");
     Ok(())
 }
 

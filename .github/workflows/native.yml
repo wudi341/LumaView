@@ -54,7 +54,8 @@ jobs:
           sudo apt-get install -y --no-install-recommends build-essential pkg-config \
             libfontconfig1-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev \
             libxcb1-dev libx11-dev libvulkan1 mesa-vulkan-drivers desktop-file-utils \
-            xvfb xauth dbus-daemon openbox x11-utils python3-xlib fonts-dejavu-core
+            xvfb xauth dbus-daemon openbox x11-utils python3-xlib python3-pil fonts-dejavu-core \
+            weston wl-clipboard
 
       - name: Check Apple Silicon and Metal tools
         if: runner.os == 'macOS'
@@ -112,14 +113,18 @@ jobs:
         if: runner.os == 'Linux'
         run: bash scripts/package-linux.sh
 
-      - name: Check the packaged Linux program in X11
+      - name: Check the packaged Linux program in X11 and Wayland
         if: runner.os == 'Linux'
         run: |
           (cd dist && sha256sum -c *.sha256)
           temp=$(mktemp -d)
           tar -xzf dist/*.tar.gz -C "$temp"
+          binaries=("$temp"/LumaView-*/bin/lumaview)
+          test -x "${binaries[0]}"
           xvfb-run -a -s '-screen 0 1440x960x24 -nolisten tcp' dbus-run-session -- \
-            bash scripts/ci-x11.sh "$temp"/LumaView-*/bin/lumaview
+            bash scripts/ci-x11.sh "${binaries[0]}"
+          xvfb-run -a -s '-screen 0 1280x800x24 -nolisten tcp' dbus-run-session -- \
+            /usr/bin/python3 scripts/verify_wayland.py --binary "${binaries[0]}"
 
       - name: Check the packaged macOS application
         if: runner.os == 'macOS'

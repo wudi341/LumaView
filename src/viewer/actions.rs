@@ -151,6 +151,18 @@ impl Viewer {
                             ui.t("Image copied", "已复制图片")
                         }
                     }
+                    #[cfg(target_os = "linux")]
+                    Err(ref error)
+                        if std::env::var_os("WAYLAND_DISPLAY").is_some()
+                            && error
+                                .downcast_ref::<std::io::Error>()
+                                .is_some_and(|e| e.kind() == std::io::ErrorKind::NotFound) =>
+                    {
+                        ui.t(
+                            "Install wl-clipboard to copy images here",
+                            "当前桌面复制图片需要 wl-clipboard",
+                        )
+                    }
                     Err(_) => ui.t("Could not copy image", "未能复制图片"),
                 };
                 this.message(text, window, cx);

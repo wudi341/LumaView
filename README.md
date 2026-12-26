@@ -2,7 +2,7 @@
 
 A lightweight, native cross-platform image viewer built with Rust and GPUI.
 
-本地、离线、只读的桌面图片查看器。v0.5.4 支持命令行、文件和目录选择、拖放、自然排序与循环浏览。读图在后台进行，损坏或超限文件显示错误。可查看 JPEG、PNG、WebP、BMP、GIF、TIFF、ICO、AVIF、HEIC、HEIF 和 SVG，支持 GIF、动画 WebP 与 8 位 APNG 的播放、暂停和逐帧查看。
+本地、离线、只读的桌面图片查看器。v0.5.5 支持命令行、文件和目录选择、拖放、自然排序与循环浏览。读图在后台进行，损坏或超限文件显示错误。可查看 JPEG、PNG、WebP、BMP、GIF、TIFF、ICO、AVIF、HEIC、HEIF 和 SVG，支持 GIF、动画 WebP 与 8 位 APNG 的播放、暂停和逐帧查看。
 
 ![LumaView 查看照片与像素信息](docs/screenshots/viewer.png)
 
@@ -23,7 +23,7 @@ sudo apt-get install build-essential pkg-config libfontconfig1-dev libxkbcommon-
 cargo run --locked --release -- "/path/to/photo.jpg"
 ```
 
-省略路径进入欢迎页。可同时传入最多 16 个本地路径，分别在独立窗口中打开。关联文件的打开方式见[打包说明](packaging/README.md)。用 Ctrl+O 打开、F11 进入全屏、Esc 退出全屏、Ctrl+W 关闭窗口。macOS 以 ⌘ 代替 Ctrl。Linux 文件对话框使用 XDG Desktop Portal，服务异常时依次尝试已安装的 zenity 和 yad。
+省略路径进入欢迎页。可同时传入最多 16 个本地路径，分别在独立窗口中打开。关联文件的打开方式见[打包说明](packaging/README.md)。用 Ctrl+O 打开、F11 进入全屏、Esc 退出全屏、Ctrl+W 关闭窗口。macOS 以 ⌘ 代替 Ctrl。Linux 文件对话框使用 XDG Desktop Portal，服务异常时依次尝试已安装的 zenity 和 yad。Wayland 桌面若缺少原生剪贴板数据控制协议，复制图片需要系统提供 wl-clipboard。
 
 ## 查看操作
 
