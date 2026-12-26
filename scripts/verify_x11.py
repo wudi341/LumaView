@@ -1,0 +1,110 @@
+#!/usr/bin/env python3
+"""Behavior checks against a built native viewer, on a dedicated X11 display."""
+import argparse
+import os
+import shutil
+import subprocess
+import tempfile
+import time
+from pathlib import Path
+from Xlib import X, error
+from bench_x11 import Screen, TARGET, opened, until
+
+
+def marker(win, column, red):
+    geometry = win.get_geometry()
+    raw = win.get_image(int(column * geometry.width), geometry.height // 2, 1, 1,
+                        X.ZPixmap, 0xffffffff)
+    if not raw:
+        return False
+    b, g, r = raw.data[:3]
+    return r > 170 and g < 100 and b < 100 if red else g > 150 and r < 90 and b > 95
+
+
+def settings_window(screen):
+    ids = screen.root.get_full_property(screen.clients, X.AnyPropertyType)
+    for wid in ids.value if ids else []:
+        win = screen.d.create_resource_object("window", wid)
+        try:
+            if screen.name(win) == "Settings" and win.get_attributes().map_state == X.IsViewable:
+                return win
+        except error.BadWindow:
+            pass
+    return None
+
+
+def run(screen, binary, fixtures, root):
+    # Only modify test-owned copies. Nothing here writes to the supplied fixture tree.
+    album = root / "album"
+    album.mkdir()
+    for src in (fixtures / "browse").glob("*.jpg"):
+        shutil.copyfile(src, album / src.name)
+    config = root / "config/LumaView"
+    config.mkdir(parents=True)
+    settings = config / "settings.toml"
+    settings.write_text('language="english"\nwrap=true\n', encoding="utf-8")
+    env = {**os.environ, "XDG_CONFIG_HOME": str(config.parent)}
+    env.pop("WAYLAND_DISPLAY", None)
+    with opened(screen, binary, album, env) as (proc, win, _, _):
+        def wait(check):
+            return until(proc, check)
+
+        def photo(i):
+            return f"photo{i}.jpg" in screen.name(win) and screen.has_photo(win, i)
+
+        wait(lambda: "1/24" in screen.name(win) and photo(0))
+        screen.key(win, "End")
+        wait(lambda: photo(23))
+        screen.key(win, "Right")
+        wait(lambda: photo(0))
+        screen.key(win, "c")
+        wait(lambda: "photo1.jpg" in screen.name(win)
+             and marker(win, .25, True) and marker(win, .75, False))
+        screen.key(win, "Right")
+        wait(lambda: "photo2.jpg" in screen.name(win) and marker(win, .75, True))
+        screen.key(win, "Escape")
+        wait(lambda: photo(2))
+        # A file arriving in front of the current item should keep the selection.
+        shutil.copyfile(album / "photo1.jpg", album / "extra.jpg")
+        wait(lambda: "4/25" in screen.name(win) and photo(2))
+        (album / "extra.jpg").unlink()
+        wait(lambda: "3/24" in screen.name(win) and photo(2))
+        for _ in range(15):
+            screen.key(win, "Right")
+        wait(lambda: photo(17))
+        time.sleep(.32)
+        if not photo(17):
+            raise AssertionError("Superseded request replaced the final image")
+        screen.key(win, "comma", control=True)
+        prefs = wait(lambda: settings_window(screen))
+        screen.key(prefs, "Escape")
+        wait(lambda: settings_window(screen) is None)
+        screen.key(win, "n", control=True)
+        other = wait(lambda: next((w for w in screen.windows() if w != win), None))
+        screen.key(other, "w", control=True)
+        wait(lambda: len(screen.windows()) == 1)
+    saved = settings.read_text(encoding="utf-8")
+    if "photo17.jpg" not in saved:
+        raise AssertionError("Recent file did not persist after a clean exit")
+    print("Verified directory opening, wrap, comparison pixels, live changes, rapid navigation, "
+          "settings, a second window and recents.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--binary", type=Path, default=TARGET / "lumaview")
+    parser.add_argument("--fixtures", type=Path)
+    args = parser.parse_args()
+    screen = Screen()
+    with tempfile.TemporaryDirectory(prefix="lumaview-regression-") as tmp:
+        root = Path(tmp)
+        data = args.fixtures
+        if data is None:
+            data = root / "data"
+            subprocess.run([TARGET / "examples/measure", data], check=True,
+                           stdout=subprocess.DEVNULL)
+        run(screen, args.binary, data, root)
+
+
+if __name__ == "__main__":
+    main()

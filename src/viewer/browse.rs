@@ -31,6 +31,7 @@ impl Viewer {
         self.jobs.refine = None;
         self.jobs.transform = None;
         self.jobs.animation = None;
+        self.resume_animation = false;
         self.path = None;
         self.catalog = Catalog::default();
         self.scanning = Some(0);
@@ -152,6 +153,7 @@ impl Viewer {
         self.drag = None;
         self.jobs.transform = None;
         self.jobs.animation = None;
+        self.resume_animation = false;
         self.transform = Transform::default();
         self.start_load(path, window, cx);
         cx.notify();
@@ -160,6 +162,10 @@ impl Viewer {
     pub(super) fn play(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(display) = &self.display else { return };
         if display.pixels.frame_count() < 2 {
+            return;
+        }
+        self.resume_animation = !window.is_visible();
+        if self.resume_animation {
             return;
         }
         let mut delay = Duration::from(display.pixels.delay(display.frame));

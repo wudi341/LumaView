@@ -22,6 +22,20 @@ pub struct Preferences {
 impl Global for Preferences {}
 
 impl Preferences {
+    pub fn temporary(cx: &mut App) {
+        cx.set_global(Self {
+            settings: Settings {
+                history: false,
+                restore_window: false,
+                prefetch: false,
+                ..Default::default()
+            },
+            writer: None,
+            worker: None,
+            failed: Arc::new(AtomicBool::new(false)),
+        });
+    }
+
     pub fn install(cx: &mut App) {
         let path = Settings::file();
         let loaded = path.as_ref().and_then(|p| Settings::load(p).ok());

@@ -124,3 +124,12 @@ jobs:
           path: dist/
           retention-days: 14
           if-no-files-found: error
+
+      - name: Check native rendering on the hosted desktop
+        if: runner.os != 'Linux'
+        run: |
+          if [[ "$RUNNER_OS" = Windows ]]; then
+            python scripts/probe.py
+          else
+            python3 scripts/probe.py
+          fi

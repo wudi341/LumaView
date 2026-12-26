@@ -35,7 +35,7 @@ impl Drop for Job {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-struct Stamp {
+pub(super) struct Stamp {
     size: u64,
     modified: Option<SystemTime>,
 }
@@ -50,11 +50,32 @@ impl Stamp {
     }
 }
 
-struct Entry {
-    photo: Photo,
-    stamp: Stamp,
+#[derive(Clone, Copy)]
+enum Pane {
+    Current,
+    Reference,
 }
-type Photos = Cache<PathBuf, Entry>;
+impl Pane {
+    fn display(self, viewer: &mut Viewer) -> Option<&mut Displayed> {
+        match self {
+            Self::Current => viewer.display.as_mut(),
+            Self::Reference => viewer.reference.as_mut().map(|r| &mut r.display),
+        }
+    }
+    fn job(self, viewer: &mut Viewer) -> &mut Option<Job> {
+        match self {
+            Self::Current => &mut viewer.jobs.refine,
+            Self::Reference => &mut viewer.jobs.reference,
+        }
+    }
+}
+
+enum Upgrade {
+    Area(super::Detail),
+    Full(Photo, Arc<RenderImage>),
+}
+
+type Photos = Cache<PathBuf, Photo>;
 static CACHE: LazyLock<Mutex<Photos>> =
     LazyLock::new(|| Mutex::new(Cache::new(DEFAULT_BUDGET, MAX_ENTRIES)));
 static WORK: async_lock::Mutex<()> = async_lock::Mutex::new(());
@@ -71,10 +92,7 @@ pub(super) fn invalidate(path: &Path) {
 
 impl Photo {
     fn decoded_bytes(&self) -> usize {
-        (0..self.base.frame_count())
-            .filter_map(|index| self.base.as_bytes(index))
-            .map(<[u8]>::len)
-            .sum()
+        self.allocated
     }
 
     fn covers(&self, request: &Request) -> bool {
@@ -114,8 +132,8 @@ impl Photo {
 fn hit(path: &PathBuf, stamp: Stamp, request: &Request) -> Option<Photo> {
     cache()
         .get(path)
-        .filter(|entry| entry.stamp == stamp && entry.photo.covers(request))
-        .map(|entry| entry.photo.clone())
+        .filter(|entry| entry.stamp == Some(stamp) && entry.covers(request))
+        .cloned()
 }
 
 async fn fetch(path: PathBuf, request: &Request) -> Result<Photo> {
@@ -135,19 +153,13 @@ async fn fetch(path: PathBuf, request: &Request) -> Result<Photo> {
     }
     let decoded = decode::load_for(&path, request)?;
     request.cancel.check()?;
-    let photo = Photo::from(decoded);
+    let mut photo = Photo::from(decoded);
     let bytes = photo.decoded_bytes();
     if Stamp::read(&path)? == stamp {
+        photo.stamp = Some(stamp);
         let mut cache = cache();
         if !request.speculative || bytes <= cache.budget() / 3 {
-            cache.put(
-                path,
-                Entry {
-                    photo: photo.clone(),
-                    stamp,
-                },
-                bytes,
-            );
+            cache.put(path, photo.clone(), bytes);
         }
     }
     Ok(photo)
@@ -208,7 +220,8 @@ impl Viewer {
     }
 
     pub(super) fn prefetch(&mut self, window: &Window, cx: &mut Context<Self>) {
-        if !Preferences::get(cx).prefetch
+        if !window.is_visible()
+            || !Preferences::get(cx).prefetch
             || self.jobs.load.is_some()
             || self.catalog.len() < 2
             || self.display.is_none()
@@ -251,28 +264,51 @@ impl Viewer {
         });
     }
 
-    /// Preserve the current placement while a sharper texture is produced.
-    /// Debounce wheel bursts and never restart an animation on zoom.
+    /// Both sides keep their last texture while higher quality pixels are
+    /// being produced. Never replace a pinned reference with a newer file.
     pub(super) fn refine(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.jobs.refine = None;
-        if self.jobs.load.is_some() || self.jobs.transform.is_some() {
+        self.jobs.reference = None;
+        if !window.is_visible() || self.jobs.load.is_some() || self.jobs.transform.is_some() {
             return;
         }
-        let (Some(display), Some(space), Some(path)) =
-            (&self.display, self.space(window), self.path.clone())
-        else {
+        let Some(space) = self.space(window) else {
+            return;
+        };
+        self.refine_pane(Pane::Current, space, window, cx);
+        if let Some(other) = self.reference_space(space) {
+            self.refine_pane(Pane::Reference, other, window, cx);
+        }
+    }
+
+    fn refine_pane(
+        &mut self,
+        pane: Pane,
+        space: lumaview::geometry::Space,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let path = match pane {
+            Pane::Current => self.path.clone(),
+            Pane::Reference => self.reference.as_ref().map(|r| r.path.clone()),
+        };
+        let placement = self.view.place(space);
+        let (Some(path), Some(display)) = (path, pane.display(self)) else {
             return;
         };
         if display.pixels.frame_count() != 1 {
             return;
         }
-        let placement = self.view.place(space);
+        let Some(stamp) = display.photo.stamp else {
+            return;
+        };
+        let op = display.applied;
         let target = (placement.extent[0].max(placement.extent[1]) * space.dpi).ceil() as u32;
         let mut request = Request {
             edge: target,
             ..Default::default()
         };
-        if display.photo.format == decode::Format::Raster(image::ImageFormat::Jpeg)
+        let region = if display.photo.format == decode::Format::Raster(image::ImageFormat::Jpeg)
             && space.image[0].max(space.image[1]) > 3072
             && placement.scale >= 0.5
             && let Some(visible) = Region::visible(placement, space, 0)
@@ -287,86 +323,81 @@ impl Viewer {
             {
                 return;
             }
-            self.load_detail(path, region, display.applied, window, cx);
-            return;
-        }
-        if let Some(detail) = self.display.as_mut().and_then(|d| d.detail.take()) {
-            cx.drop_image(detail.pixels, Some(window));
-        }
-        let Some(display) = &self.display else {
-            return;
+            Some(region)
+        } else {
+            if let Some(detail) = display.detail.take() {
+                cx.drop_image(detail.pixels, Some(window));
+            }
+            if display.photo.covers(&request) {
+                return;
+            }
+            request.edge = target.saturating_mul(3) / 2;
+            None
         };
-        if display.photo.covers(&request) {
-            return;
-        }
-        request.edge = target.saturating_mul(3) / 2;
-        let op = display.applied;
+        self.jobs.warm = None;
         let cancel = request.cancel.clone();
-        self.jobs.warm = None;
-        let delay = cx.background_executor().timer(Duration::from_millis(125));
+        let delay = cx
+            .background_executor()
+            .timer(Duration::from_millis(if region.is_some() {
+                95
+            } else {
+                125
+            }));
         let work = cx.background_spawn(async move {
             delay.await;
-            let photo = fetch(path, &request).await.ok()?;
-            let pixels = photo.transformed(op, &request.cancel).await?;
-            Some((photo, pixels))
-        });
-        let task = cx.spawn_in(window, async move |view, cx| {
-            let result = work.await;
-            let _ = view.update_in(cx, |this, window, cx| {
-                this.jobs.refine = None;
-                if let (Some((photo, pixels)), Some(display)) = (result, this.display.as_mut())
-                    && photo.dimensions == display.photo.dimensions
-                    && op == display.applied
-                {
-                    let old = std::mem::replace(&mut display.pixels, pixels);
-                    display.photo = photo;
-                    cx.drop_image(old, Some(window));
-                    cx.notify();
+            if Stamp::read(&path).ok() != Some(stamp) {
+                return None;
+            }
+            if let Some(region) = region {
+                let _permit = WORK.lock().await;
+                let frame = decode::read_region(&path, region, op, &request.cancel).ok()?;
+                if Stamp::read(&path).ok() != Some(stamp) {
+                    return None;
                 }
-            });
-        });
-        self.jobs.refine = Some(Job {
-            _completion: task,
-            cancel,
-        });
-    }
-
-    fn load_detail(
-        &mut self,
-        path: PathBuf,
-        region: Region,
-        op: Transform,
-        window: &Window,
-        cx: &mut Context<Self>,
-    ) {
-        self.jobs.warm = None;
-        let cancel = Cancel::default();
-        let check = cancel.clone();
-        let delay = cx.background_executor().timer(Duration::from_millis(95));
-        let work = cx.background_spawn(async move {
-            delay.await;
-            let _permit = WORK.lock().await;
-            let frame = decode::read_region(&path, region, op, &check).ok()?;
-            Some(super::Detail {
-                region,
-                pixels: Arc::new(RenderImage::new(vec![frame])),
-            })
+                Some(Upgrade::Area(super::Detail {
+                    region,
+                    pixels: Arc::new(RenderImage::new(vec![frame])),
+                }))
+            } else {
+                let photo = fetch(path, &request).await.ok()?;
+                if photo.stamp != Some(stamp) {
+                    return None;
+                }
+                let pixels = photo.transformed(op, &request.cancel).await?;
+                Some(Upgrade::Full(photo, pixels))
+            }
         });
         let task = cx.spawn_in(window, async move |view, cx| {
             let result = work.await;
             let _ = view.update_in(cx, |this, window, cx| {
-                this.jobs.refine = None;
-                if let (Some(detail), Some(display)) = (result, this.display.as_mut())
-                    && display.applied == op
-                {
-                    if let Some(old) = display.detail.replace(detail) {
-                        cx.drop_image(old.pixels, Some(window));
+                *pane.job(this) = None;
+                let (Some(result), Some(display)) = (result, pane.display(this)) else {
+                    return;
+                };
+                if display.applied != op || display.photo.stamp != Some(stamp) {
+                    return;
+                }
+                match result {
+                    Upgrade::Area(detail) => {
+                        if let Some(old) = display.detail.replace(detail) {
+                            cx.drop_image(old.pixels, Some(window));
+                        }
                     }
-                    cx.notify();
+                    Upgrade::Full(photo, pixels)
+                        if photo.dimensions == display.photo.dimensions =>
+                    {
+                        let old = std::mem::replace(&mut display.pixels, pixels);
+                        display.photo = photo;
+                        if !Arc::ptr_eq(&display.pixels, &old) {
+                            cx.drop_image(old, Some(window));
+                        }
+                    }
+                    _ => return,
                 }
+                cx.notify();
             });
         });
-        self.jobs.refine = Some(Job {
+        *pane.job(self) = Some(Job {
             _completion: task,
             cancel,
         });

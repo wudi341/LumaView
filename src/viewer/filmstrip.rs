@@ -60,7 +60,7 @@ impl Viewer {
             .filter(|path| !self.thumbnails.contains_key(*path))
             .map(|p| p.to_owned())
             .collect();
-        if missing.is_empty() || self.jobs.load.is_some() {
+        if !window.is_visible() || missing.is_empty() || self.jobs.load.is_some() {
             return;
         }
         let cancel = Cancel::default();

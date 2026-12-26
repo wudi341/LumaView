@@ -67,3 +67,42 @@ Linux 28 个默认、26 个无桌面测试，fmt、严格 Clippy 和 release 构
 ## v0.5.0
 
 云端 Linux 已通过 cargo fmt、严格 Clippy、29 个默认测试、release 程序和示例构建。已运行 desktop-file-validate，校验生成的 SHA-256，在新目录解压 tar.gz，运行内部二进制检查版本并实际打开 AVIF。检查了 PNG 图标、ICO 的 8 档尺寸和 Info.plist 结构。通过 Apple Silicon 依赖树确认 GPUI macOS 启用了 font-kit。跨平台构建记录与系统图形验收分开更新。
+
+[首次三平台构建](https://github.com/wudi341/LumaView/actions/runs/51980560472) 使用提交 f5ccf4e。macOS 15 arm64、Windows Server 2025 x86_64 和 Ubuntu 24.04 x86_64 均通过 fmt、严格 Clippy、29 个默认测试和 Release 构建，已上传私有测试包。macOS 通过架构、plist、ad hoc 签名和磁盘映像验证。Windows 通过 PE 架构检查、版本命令退出码和安装器编译。Linux 通过 Xvfb 窗口像素检查。该轮 macOS 与 Windows 未检查图形窗口。
+
+## v0.5.1
+
+云端 Linux 已通过 fmt、严格 Clippy、31 个默认测试、27 个无桌面测试、Release 构建、actionlint 和隔离 X11 回归。历史条目描述当时的版本，后续实测补充如下。
+
+- 在 Xfwm4 下用鼠标从损坏的首张切到第二张。分别显示 CMYK JPEG、渐进式 JPEG、16 位 PNG 和 TIFF。外部替换左图后仍显示原来的对比帧。两幅 8192×5462 JPEG 原始尺寸对比时，两侧相邻细线的亮度差均约 207。
+- 2 倍 X11 缩放下，560×380 逻辑窗口对应 1120×760 物理像素。原始尺寸下 640 像素宽的图像正好覆盖 640 个物理像素。最小化 2.7 秒期间，间隔 2 秒的幻灯片未前进，恢复后继续。手动暂停的 GIF 在恢复后仍暂停。
+- 在嵌套 Weston 14 的 Wayland 会话中取消 DISPLAY 后运行，检查换图、缩略图、对比、信息、滚轮和 GIF 暂停逐帧。该环境和 X11 都是虚拟显示器。
+- 专用 X11 测试会话中运行下列脚本。检查实际标题与像素、选图稳定性、目录插入删除、连续导航、设置、新建窗口和重启前的记录保存。仅操作临时文件副本。
+
+```sh
+cargo build --release --locked --bins --examples
+xvfb-run -a -s '-screen 0 1440x960x24 -nolisten tcp' dbus-run-session -- bash scripts/ci-x11.sh
+python3 scripts/bench_x11.py --idle 10
+```
+
+最后一条需要另一个运行中的专用 X11 桌面，环境与[早期方法](#复现)相同。[本轮原始数据](docs/benchmarks/v0.5.1-linux-x11.json) 来自 Debian 13、Rust 1.101、4 核 CPU 配额、16 GiB、1440×960 Xvfb、Xfwm4、Mesa llvmpipe 25.0.7、980×680 窗口。
+
+| 操作与边界 | 本轮观察 |
+| --- | --- |
+| 启动新进程至窗口可见，7 次 | 中位 120.5 ms，首次 205.4 ms |
+| 至首张 1920×1080 JPEG 目标像素，7 次 | 中位 203.8 ms，首次 1077.3 ms |
+| 24 张 1080p JPEG 连续切换，每张可见后停留 200 ms | 中位 20.4 ms，P95 25.1 ms，最大 70.6 ms |
+| 浏览后静置 10 秒 | RSS 211.20 MiB，单核 CPU 0.3% |
+| 8192×5462 JPEG，独立新进程 | 首个目标像素 427.8 ms，适应窗口 VmHWM 163.85 MiB |
+| 同一进程切换到原始尺寸，直到细线可分辨 | 273.8 ms，VmHWM 163.85 MiB |
+| 10,000 张 16×16 JPEG 过滤与自然排序，11 次 | 中位 10.82 ms |
+
+首次使用空的 Mesa 着色器缓存，未清空主机页缓存。其余启动保留着色器缓存。未测试重启系统后的冷盘启动和物理显卡性能。数据来自实际生成的编码测试图，文件系统扫描不含解码或创建文件。
+
+`lumaview --check-window IMAGE` 使用临时设置，不写历史记录，成功调用图像绘制并收到下一个系统帧回调后退出。损坏文件已实测非零退出。CI 的 `scripts/probe.py` 要求 HEIC 的实际尺寸和成功标记，macOS 在无 Metal 设备时明确警告并跳过，Windows 运行可捕获输出的调试程序。此检查不证明用户能看到正确颜色。
+
+### 待实机验证
+
+- macOS 的 Finder 双击、应用菜单、Gatekeeper、触控板、Retina 多屏、系统对话框、剪贴板与真实 Metal 设备。
+- Windows 的资源管理器双击、安装与卸载、系统对话框、剪贴板、跨显示器缩放与真实显卡。
+- Linux 的真实 XDG Portal 选图成功路径、Wayland 剪贴板和文件定位。多厂商 HEIC、HDR、ICC 色彩与长时间实际图库使用也需要更多验证。

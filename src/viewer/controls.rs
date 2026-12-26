@@ -29,6 +29,80 @@ impl Viewer {
             .on_click(cx.listener(move |this, _, window, cx| this.run(cmd, window, cx)))
     }
 
+    pub(super) fn failed_file(
+        &self,
+        path: &std::path::Path,
+        message: &str,
+        ui: Ui,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> Div {
+        use lumaview::catalog::Step;
+        let width = (f32::from(window.viewport_size().width) - 40.).min(480.);
+        let filename = path
+            .file_name()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .into_owned();
+        let mut row = ui
+            .surface()
+            .flex()
+            .items_center()
+            .p(px(6.))
+            .mt(px(20.))
+            .gap(px(4.))
+            .occlude();
+        let wrap = Prefs::get(cx).wrap;
+        if self.catalog.target(Step::Previous, wrap).is_some() {
+            row = row.child(self.button(Command::Previous, Icon::Back, false, ui, cx));
+        }
+        row = row
+            .child(self.button(Command::Reload, Icon::Reload, false, ui, cx))
+            .child(rule(ui))
+            .child(
+                div()
+                    .id("choose-another")
+                    .cursor_pointer()
+                    .h(px(32.))
+                    .px_2()
+                    .rounded(px(7.))
+                    .flex()
+                    .items_center()
+                    .gap_2()
+                    .text_color(rgb(ui.accent))
+                    .hover(move |s| s.bg(rgb(ui.hover)))
+                    .child(Icon::Image.draw(ui.accent, 17.))
+                    .child(ui.t("Open another", "打开其他图片"))
+                    .on_click(cx.listener(|this, _, window, cx| this.pick(false, window, cx))),
+            );
+        if self.catalog.target(Step::Next, wrap).is_some() {
+            row = row.child(self.button(Command::Next, Icon::Next, false, ui, cx));
+        }
+        div()
+            .flex()
+            .flex_col()
+            .items_center()
+            .w(px(width))
+            .pb(px(self.strip_height()))
+            .child(Icon::Image.draw(ui.muted, 38.))
+            .child(
+                div()
+                    .mt_3()
+                    .max_w(px(width))
+                    .truncate()
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .child(filename),
+            )
+            .child(
+                div()
+                    .mt_2()
+                    .text_sm()
+                    .text_color(rgb(ui.muted))
+                    .child(message.to_owned()),
+            )
+            .child(row)
+    }
+
     pub(super) fn welcome(&self, ui: Ui, window: &Window, cx: &mut Context<Self>) -> Div {
         use Command::*;
         let compact = f32::from(window.viewport_size().height) < 440.;

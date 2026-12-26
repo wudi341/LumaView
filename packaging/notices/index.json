@@ -138,5 +138,45 @@
   "clipboard-win@5.5.1": {
     "file": "clipboard-win.txt",
     "url": "https://github.com/DoumanAsh/clipboard-win/blob/f5c82a7986ab40b61fc11969cdc10a243e73c175/LICENSE"
+  },
+  "objc2@0.5.3": {
+    "file": "objc2-legacy.txt",
+    "url": "https://github.com/madsmtm/objc2/blob/5237cbf081d04ef75a1f6a207b4018e7c1ae7438/LICENSE.txt"
+  },
+  "block2@0.5.1": {
+    "file": "objc2-legacy.txt",
+    "url": "https://github.com/madsmtm/objc2/blob/4fc083f1c6d6784577e38b0ee8dbd344481e2fd2/LICENSE.txt"
+  },
+  "objc-sys@0.3.5": {
+    "file": "objc2-legacy.txt",
+    "url": "https://github.com/madsmtm/objc2/blob/4fc083f1c6d6784577e38b0ee8dbd344481e2fd2/LICENSE.txt"
+  },
+  "objc2-app-kit@0.2.2": {
+    "file": "objc2-legacy.txt",
+    "url": "https://github.com/madsmtm/objc2/blob/e282618be4c3a3b9542957e0c8540e9588472ce8/LICENSE.txt"
+  },
+  "objc2-core-data@0.2.2": {
+    "file": "objc2-legacy.txt",
+    "url": "https://github.com/madsmtm/objc2/blob/e282618be4c3a3b9542957e0c8540e9588472ce8/LICENSE.txt"
+  },
+  "objc2-core-image@0.2.2": {
+    "file": "objc2-legacy.txt",
+    "url": "https://github.com/madsmtm/objc2/blob/e282618be4c3a3b9542957e0c8540e9588472ce8/LICENSE.txt"
+  },
+  "objc2-foundation@0.2.2": {
+    "file": "objc2-legacy.txt",
+    "url": "https://github.com/madsmtm/objc2/blob/e282618be4c3a3b9542957e0c8540e9588472ce8/LICENSE.txt"
+  },
+  "objc2-metal@0.2.2": {
+    "file": "objc2-legacy.txt",
+    "url": "https://github.com/madsmtm/objc2/blob/e282618be4c3a3b9542957e0c8540e9588472ce8/LICENSE.txt"
+  },
+  "objc2-quartz-core@0.2.2": {
+    "file": "objc2-legacy.txt",
+    "url": "https://github.com/madsmtm/objc2/blob/e282618be4c3a3b9542957e0c8540e9588472ce8/LICENSE.txt"
+  },
+  "pathfinder_geometry@0.5.1": {
+    "file": "pathfinder-geometry.txt",
+    "url": "https://docs.rs/crate/pathfinder_geometry/0.5.1/source/src/"
   }
 }

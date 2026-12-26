@@ -6,7 +6,8 @@ use std::time::{Duration, Instant};
 
 impl Viewer {
     pub(super) fn read_metadata(&mut self, cx: &mut Context<Self>) {
-        if !self.info
+        if self.display.is_none()
+            || !self.info
             || self.jobs.metadata.is_some()
             || self.metadata.is_some()
             || self.jobs.load.is_some()
@@ -80,7 +81,7 @@ impl Viewer {
 
     pub(super) fn schedule_slide(&mut self, window: &Window, cx: &mut Context<Self>) {
         self.jobs.slide = None;
-        if !self.slideshow {
+        if !self.slideshow || !window.is_visible() {
             return;
         }
         if self.catalog.len() < 2 {

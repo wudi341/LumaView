@@ -25,6 +25,9 @@ pub type Summary = Vec<(Field, String)>;
 pub fn read(path: &Path) -> Summary {
     // Bound the input before passing it to the parser. In particular TIFF
     // containers can make the EXIF library read through the end of the file.
+    if !path.is_file() {
+        return Vec::new();
+    }
     let Ok(file) = File::open(path) else {
         return Vec::new();
     };

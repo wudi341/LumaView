@@ -9,6 +9,36 @@ impl Render for Viewer {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let ui = Ui::get(window, cx);
         let checker = Preferences::get(cx).checker;
+        let file_error = self
+            .path
+            .as_deref()
+            .zip(self.error.as_deref())
+            .filter(|_| self.display.is_none());
+        if cfg!(target_os = "macos") {
+            use lumaview::catalog::Step;
+            let wrap = Preferences::get(cx).wrap;
+            crate::native_menu::update(
+                crate::native_menu::State {
+                    image: self.display.is_some() && self.jobs.load.is_none(),
+                    file: self.path.is_some(),
+                    previous: self.catalog.target(Step::Previous, wrap).is_some(),
+                    next: self.catalog.target(Step::Next, wrap).is_some(),
+                    animated: self
+                        .display
+                        .as_ref()
+                        .is_some_and(|display| display.pixels.frame_count() > 1),
+                    playing: self.jobs.animation.is_some(),
+                    fullscreen: window.is_fullscreen(),
+                    info: self.info,
+                    compare: self.reference.is_some(),
+                    strip: self.strip,
+                    slideshow: self.slideshow,
+                    ..Default::default()
+                },
+                window,
+                cx,
+            );
+        }
         let mut root = div()
             .id("viewer")
             .track_focus(&self.focus)
@@ -21,6 +51,12 @@ impl Render for Viewer {
             .items_center()
             .bg(rgb(ui.bg))
             .text_color(rgb(ui.ink))
+            .on_action(
+                cx.listener(|this, action: &crate::native_menu::Invoke, window, cx| {
+                    this.run(action.command, window, cx)
+                }),
+            )
+            .on_action(|_: &crate::native_menu::Minimize, window, _| window.minimize_window())
             .on_key_down(cx.listener(Self::key))
             .on_mouse_down(
                 MouseButton::Right,
@@ -97,13 +133,15 @@ impl Render for Viewer {
                 .child(
                     canvas(
                         |_, _, _| (),
-                        move |_, _, window, _| {
+                        move |_, _, window, cx| {
                             let mut left = 0.;
                             if let Some((photo, other)) = reference {
-                                paint_photo(&photo, view, other, 0., checker, ui, window);
+                                let _ = paint_photo(&photo, view, other, 0., checker, ui, window);
                                 left = space.viewport[0] + 1.;
                             }
-                            paint_photo(&main, view, space, left, checker, ui, window);
+                            if paint_photo(&main, view, space, left, checker, ui, window) {
+                                crate::diagnostics::Check::submitted(main.dimensions(), window, cx);
+                            }
                         },
                     )
                     .size_full(),
@@ -141,12 +179,28 @@ impl Render for Viewer {
                 _ => ui.t("Opening…", "正在打开…").into(),
             };
             root = root.child(div().text_sm().text_color(rgb(ui.muted)).child(label));
+        } else if let Some((path, error)) = file_error {
+            let message = if ui.zh { translate_error(error) } else { error };
+            root = root
+                .child(self.failed_file(path, message, ui, window, cx))
+                .child(self.preferences_button(ui, cx));
+            if self.strip_height() > 0. {
+                root = root.child(self.thumbnails(ui, window, cx));
+            }
         } else {
             root = root
                 .child(self.welcome(ui, window, cx))
                 .child(self.preferences_button(ui, cx));
         }
-        if let Some(message) = self.error.as_deref().or(self.notice.as_deref()) {
+        if let Some(error) = &self.error
+            && cx.has_global::<crate::diagnostics::Check>()
+        {
+            eprintln!("Image failed to load: {error}");
+            cx.quit();
+        }
+        if file_error.is_none()
+            && let Some(message) = self.error.as_deref().or(self.notice.as_deref())
+        {
             let is_error = self.error.is_some();
             let message = if is_error && ui.zh {
                 translate_error(message)
@@ -228,7 +282,7 @@ fn paint_photo(
     checker: bool,
     ui: Ui,
     window: &mut Window,
-) {
+) -> bool {
     let bounds = Bounds::new(
         point(px(left), px(0.)),
         size(px(space.viewport[0]), px(space.viewport[1])),
@@ -249,6 +303,7 @@ fn paint_photo(
         false,
     ) {
         eprintln!("Image rendering failed: {error}");
+        return false;
     }
     if let Some(detail) = &display.detail {
         let (dx, dy) = (w / space.image[0] as f32, h / space.image[1] as f32);
@@ -264,4 +319,5 @@ fn paint_photo(
             false,
         );
     }
+    true
 }

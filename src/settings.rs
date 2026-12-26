@@ -52,6 +52,8 @@ pub fn open(cx: &mut App) {
                 cx.notify();
             })
             .detach();
+            cx.observe_window_activation(window, |_, _, cx| cx.notify())
+                .detach();
             cx.observe_window_appearance(window, |_, _, cx| cx.notify())
                 .detach();
             SettingsWindow {
@@ -414,6 +416,15 @@ impl SettingsWindow {
 impl Render for SettingsWindow {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let ui = Ui::get(window, cx);
+        crate::native_menu::update(
+            crate::native_menu::State {
+                settings: true,
+                capture: self.capture.is_some(),
+                ..Default::default()
+            },
+            window,
+            cx,
+        );
         let mut tabs = div()
             .flex()
             .gap_2()
@@ -458,6 +469,15 @@ impl Render for SettingsWindow {
         };
         div()
             .track_focus(&self.focus)
+            .on_action(
+                |action: &crate::native_menu::Invoke, window, cx| match action.command {
+                    Command::Close => window.remove_window(),
+                    Command::Quit => cx.quit(),
+                    Command::NewWindow => crate::open_window(None, cx),
+                    _ => {}
+                },
+            )
+            .on_action(|_: &crate::native_menu::Minimize, window, _| window.minimize_window())
             .on_key_down(cx.listener(Self::key))
             .size_full()
             .flex()

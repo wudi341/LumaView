@@ -25,11 +25,19 @@ struct Photo {
     dimensions: (u32, u32),
     format: lumaview::decode::Format,
     bytes: u64,
+    stamp: Option<loader::Stamp>,
+    allocated: usize,
 }
 
 impl From<Decoded> for Photo {
     fn from(decoded: Decoded) -> Self {
         Self {
+            allocated: decoded
+                .frames
+                .iter()
+                .map(|frame| frame.buffer().as_raw().capacity())
+                .sum(),
+            stamp: None,
             base: Arc::new(RenderImage::new(decoded.frames)),
             dimensions: decoded.dimensions,
             format: decoded.format,
@@ -76,6 +84,7 @@ struct Jobs {
     thumbnails: Option<loader::Job>,
     transform: Option<loader::Job>,
     refine: Option<loader::Job>,
+    reference: Option<loader::Job>,
     warm: Option<loader::Job>,
     animation: Option<Task<()>>,
     notice: Option<Task<()>>,
@@ -104,6 +113,7 @@ pub struct Viewer {
     info: bool,
     metadata: Option<lumaview::metadata::Summary>,
     slideshow: bool,
+    resume_animation: bool,
     notice: Option<String>,
     controls: bool,
     over_controls: bool,
@@ -124,6 +134,32 @@ impl Viewer {
             cx.notify();
         })
         .detach();
+        cx.observe_window_visibility(window, |this, visibility, window, cx| {
+            if visibility.is_visible() {
+                if this.resume_animation && this.jobs.load.is_none() {
+                    this.play(window, cx);
+                }
+                this.schedule_slide(window, cx);
+                this.refine(window, cx);
+                this.prefetch(window, cx);
+                this.refresh_thumbnails(window, cx);
+                cx.notify();
+            } else {
+                this.resume_animation |= this.jobs.animation.take().is_some();
+                this.jobs.slide = None;
+                this.jobs.warm = None;
+                this.jobs.thumbnails = None;
+                this.jobs.refine = None;
+                this.jobs.reference = None;
+                this.jobs.hide = None;
+                this.controls = false;
+                this.fade = None;
+                this.over_controls = false;
+            }
+        })
+        .detach();
+        cx.observe_window_activation(window, |_, _, cx| cx.notify())
+            .detach();
         cx.observe_window_appearance(window, |_, _, cx| cx.notify())
             .detach();
         cx.observe_window_bounds(window, |this, window, cx| {
@@ -158,6 +194,7 @@ impl Viewer {
             info: false,
             metadata: None,
             slideshow: false,
+            resume_animation: false,
             notice: None,
             controls: false,
             over_controls: false,

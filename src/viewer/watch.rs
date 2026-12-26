@@ -130,6 +130,11 @@ impl Viewer {
                                 this.jobs.animation = None;
                                 this.jobs.refine = None;
                                 this.jobs.transform = None;
+                                this.jobs.slide = None;
+                                this.jobs.metadata = None;
+                                this.metadata = None;
+                                this.slideshow = false;
+                                this.resume_animation = false;
                                 this.path = None;
                                 this.clear_display(window, cx);
                                 window.set_window_title("LumaView");

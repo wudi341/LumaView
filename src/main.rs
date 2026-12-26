@@ -1,6 +1,8 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+mod diagnostics;
 mod keys;
+mod native_menu;
 mod platform;
 mod preferences;
 mod settings;
@@ -54,21 +56,39 @@ fn open_window(path: Option<PathBuf>, cx: &mut App) {
     .detach();
 }
 
-fn main() {
+fn main() -> std::process::ExitCode {
+    use std::{
+        process::ExitCode,
+        sync::{
+            Arc,
+            atomic::{AtomicBool, Ordering},
+        },
+    };
+    let started = std::time::Instant::now();
+    let mut check = false;
+    let ready = Arc::new(AtomicBool::new(false));
+    let success = ready.clone();
     let mut args = std::env::args_os().skip(1).peekable();
     if let Some(arg) = args.peek() {
         if arg == "--version" || arg == "-V" {
             println!("LumaView {}", env!("CARGO_PKG_VERSION"));
-            return;
+            return ExitCode::SUCCESS;
         }
         if arg == "--help" || arg == "-h" {
             println!(
-                "LumaView {}\nUsage: lumaview [--] [IMAGE | DIRECTORY]...\nOpen up to 16 local paths in separate windows.",
+                "LumaView {}\nUsage: lumaview [--] [IMAGE | DIRECTORY]...\nOpen up to 16 local paths in separate windows.\nUse --check-window IMAGE to verify a native render and exit.",
                 env!("CARGO_PKG_VERSION")
             );
-            return;
+            return ExitCode::SUCCESS;
         }
-        if arg == "--" {
+        if arg == "--check-window" {
+            check = true;
+            args.next();
+            if args.len() != 1 {
+                eprintln!("Expected a single local image path");
+                return ExitCode::FAILURE;
+            }
+        } else if arg == "--" {
             args.next();
         }
     }
@@ -82,7 +102,13 @@ fn main() {
     });
     application.run(move |cx: &mut App| {
         cx.set_app_identity(IDENTIFIER, "LumaView");
-        Preferences::install(cx);
+        if check {
+            diagnostics::Check::install(started, success, cx);
+            Preferences::temporary(cx);
+        } else {
+            Preferences::install(cx);
+        }
+        native_menu::install(cx);
         cx.on_window_closed(|cx, _| {
             if !cx
                 .windows()
@@ -123,4 +149,9 @@ fn main() {
         })
         .detach();
     });
+    if check && !ready.load(Ordering::Acquire) {
+        ExitCode::FAILURE
+    } else {
+        ExitCode::SUCCESS
+    }
 }

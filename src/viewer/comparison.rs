@@ -11,7 +11,7 @@ use std::path::PathBuf;
 
 pub(super) struct Reference {
     pub display: Displayed,
-    path: PathBuf,
+    pub path: PathBuf,
     pending_picker: bool,
 }
 
@@ -34,6 +34,7 @@ impl Viewer {
     }
 
     pub(super) fn toggle_compare(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.jobs.reference = None;
         if let Some(reference) = self.reference.take() {
             let old = reference.display;
             cx.drop_image(old.pixels, Some(window));

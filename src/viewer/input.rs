@@ -110,12 +110,15 @@ impl Viewer {
             }
             Fullscreen => window.toggle_fullscreen(),
             Play => {
-                if self.jobs.animation.take().is_none() {
+                if self.jobs.animation.take().is_none()
+                    && !std::mem::take(&mut self.resume_animation)
+                {
                     self.play(window, cx);
                 }
             }
             NextFrame | PreviousFrame => {
                 self.jobs.animation = None;
+                self.resume_animation = false;
                 self.advance_frame(cmd == NextFrame, cx);
             }
             Close => {

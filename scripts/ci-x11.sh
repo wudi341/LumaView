@@ -18,4 +18,8 @@ for _ in {1..60}; do
     sleep 0.1
 done
 kill -0 "$wm"
-/usr/bin/python3 scripts/bench_x11.py --runs 1 --idle 1 --dwell 0.08
+/usr/bin/python3 scripts/probe.py
+fixtures="$XDG_RUNTIME_DIR/fixtures"
+target/release/examples/measure "$fixtures"
+/usr/bin/python3 scripts/bench_x11.py --fixtures "$fixtures" --runs 1 --idle 1 --dwell 0.08
+/usr/bin/python3 scripts/verify_x11.py --fixtures "$fixtures"

@@ -2,11 +2,13 @@
 
 A lightweight, native cross-platform image viewer built with Rust and GPUI.
 
-本地、离线、只读的桌面图片查看器。v0.5.0 支持命令行、文件和目录选择、拖放、自然排序与循环浏览。读图在后台进行，损坏或超限文件显示错误。JPEG、PNG、WebP、BMP、动画 GIF、TIFF、ICO、AVIF、HEIC、HEIF 和 SVG 均可本地查看。
+本地、离线、只读的桌面图片查看器。v0.5.1 支持命令行、文件和目录选择、拖放、自然排序与循环浏览。读图在后台进行，损坏或超限文件显示错误。JPEG、PNG、WebP、BMP、动画 GIF、TIFF、ICO、AVIF、HEIC、HEIF 和 SVG 均可本地查看。
 
 ## 测试包
 
-[打包和平台要求](packaging/README.md) · [私有 Actions](https://github.com/wudi341/LumaView/actions)。测试包没有开发者签名或公证。请先核实对应运行状态和校验和。
+[私有构建](https://github.com/wudi341/LumaView/actions/workflows/native.yml) · [平台要求与打包](packaging/README.md) · [验收记录](TESTING.md)
+
+登录有仓库权限的 GitHub 账号，选择通过的 Native desktop 运行，在 Artifacts 区域下载相应平台测试包。保留 14 天。macOS Apple Silicon 提供应用 ZIP 和 DMG，Windows x86_64 提供便携 EXE 和当前用户安装器，Linux x86_64 提供 tar.gz。解压外层 ZIP 后核对随包 SHA-256。测试包没有开发者证书签名或公证。
 
 ## 运行
 
@@ -17,7 +19,7 @@ sudo apt-get install build-essential pkg-config libfontconfig1-dev libxkbcommon-
 cargo run --locked --release -- "/path/to/photo.jpg"
 ```
 
-省略路径进入欢迎页。用 Ctrl+O 打开、F11 进入全屏、Esc 退出全屏、Ctrl+W 关闭窗口。macOS 以 ⌘ 代替 Ctrl。Linux 文件对话框使用 XDG Desktop Portal，服务异常时依次尝试已安装的 zenity 和 yad。
+省略路径进入欢迎页。可同时传入最多 16 个本地路径，分别在独立窗口中打开。关联文件的打开方式见[打包说明](packaging/README.md)。用 Ctrl+O 打开、F11 进入全屏、Esc 退出全屏、Ctrl+W 关闭窗口。macOS 以 ⌘ 代替 Ctrl。Linux 文件对话框使用 XDG Desktop Portal，服务异常时依次尝试已安装的 zenity 和 yad。
 
 ## 查看操作
 
@@ -46,6 +48,6 @@ cargo run --locked --release -- "/path/to/photo.jpg"
 
 ## 性能和边界
 
-按窗口预览，缩放停止后补充细节。大 JPEG 可在全图预览上叠加原始像素区域。邻图预取与后台任务按需启动，目录变更使用文件系统通知。默认解码缓存 192 MiB，按所有帧的像素字节计费。缓存上限不等于进程内存上限。超出安全范围的文件会提示错误。[可复现的 Linux 数据](TESTING.md#v030)
+按窗口预览，缩放停止后补充细节。大 JPEG 可在全图预览上叠加原始像素区域。邻图预取与后台任务按需启动，目录变更使用文件系统通知。默认解码缓存 192 MiB，按所有帧的像素字节计费。缓存上限不等于进程内存上限。超出安全范围的文件会提示错误。[可复现的 Linux 数据](TESTING.md#v051)
 
 HEIC、HEIF 和 AVIF 当前读取静态主图。SVG 支持独立矢量内容与本机字体，禁止脚本、DTD、外部文件和内嵌栅格图像。信息面板按需读取 EXIF 中的拍摄信息和方向。不同厂商的变体、HDR 与色彩管理仍需更多实拍样本验证。
