@@ -96,6 +96,35 @@ impl Catalog {
         Ok(Self { files, index })
     }
 
+    /// Keep the same selection when files move around it. If the selected
+    /// file disappeared, fall forward to its natural successor or the last item.
+    pub fn nearest(&mut self, path: &Path) {
+        let pos = self
+            .files
+            .binary_search_by(|p| natural_cmp(p, path))
+            .unwrap_or_else(|i| i);
+        self.index = pos.min(self.len().saturating_sub(1));
+    }
+
+    pub fn apply(&mut self, changes: impl IntoIterator<Item = (PathBuf, bool)>) {
+        let selected = self.current().map(Path::to_owned);
+        for (path, present) in changes {
+            match (
+                self.files.binary_search_by(|p| natural_cmp(p, &path)),
+                present,
+            ) {
+                (Ok(i), false) => {
+                    self.files.remove(i);
+                }
+                (Err(i), true) => self.files.insert(i, path),
+                _ => {}
+            }
+        }
+        if let Some(path) = selected {
+            self.nearest(&path);
+        }
+    }
+
     pub fn current(&self) -> Option<&Path> {
         self.at(self.index)
     }

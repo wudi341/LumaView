@@ -1,6 +1,8 @@
 mod browse;
 mod input;
+mod loader;
 mod render;
+mod watch;
 
 use gpui::{Context, FocusHandle, Image, ImageFormat, RenderImage, Task, Window};
 use lumaview::{
@@ -31,7 +33,13 @@ impl From<Decoded> for Photo {
     }
 }
 
+struct Detail {
+    region: lumaview::region::Region,
+    pixels: Arc<RenderImage>,
+}
+
 struct Displayed {
+    detail: Option<Detail>,
     photo: Photo,
     pixels: Arc<RenderImage>,
     applied: Transform,
@@ -41,6 +49,7 @@ struct Displayed {
 impl Displayed {
     fn new(photo: Photo) -> Self {
         Self {
+            detail: None,
             pixels: photo.base.clone(),
             photo,
             applied: Transform::default(),
@@ -55,8 +64,11 @@ impl Displayed {
 #[derive(Default)]
 struct Jobs {
     scan: Option<Task<()>>,
-    load: Option<Task<()>>,
-    transform: Option<Task<()>>,
+    watch: Option<Task<()>>,
+    load: Option<loader::Job>,
+    transform: Option<loader::Job>,
+    refine: Option<loader::Job>,
+    warm: Option<loader::Job>,
     animation: Option<Task<()>>,
 }
 
@@ -74,12 +86,15 @@ pub struct Viewer {
     scanning: Option<usize>,
     error: Option<String>,
     info: bool,
+    backward: bool,
 }
 
 impl Viewer {
     pub fn new(path: Option<PathBuf>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let focus = cx.focus_handle();
         focus.focus(window, cx);
+        cx.observe_window_bounds(window, |this, window, cx| this.refine(window, cx))
+            .detach();
         let mut viewer = Self {
             focus,
             logo: Arc::new(Image::from_bytes(
@@ -97,6 +112,7 @@ impl Viewer {
             scanning: None,
             error: None,
             info: false,
+            backward: false,
         };
         if let Some(path) = path {
             viewer.open(path, window, cx);

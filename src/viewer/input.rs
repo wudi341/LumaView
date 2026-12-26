@@ -91,6 +91,7 @@ impl Viewer {
             Last => self.step(Step::Last, window, cx),
             Reload => {
                 if let Some(path) = &self.path {
+                    super::loader::invalidate(path);
                     self.open(path.clone(), window, cx);
                 }
             }
@@ -125,6 +126,9 @@ impl Viewer {
             Escape if window.is_fullscreen() => window.toggle_fullscreen(),
             Escape => self.view.reset(Zoom::Auto),
         }
+        if matches!(cmd, Original | Fit | Enlarge | Reduce | Escape) {
+            self.refine(window, cx);
+        }
         cx.notify();
     }
 
@@ -141,6 +145,7 @@ impl Viewer {
         if event.click_count == 2 {
             self.drag = None;
             self.view.toggle_original(space, point);
+            self.refine(window, cx);
         } else {
             self.drag = Some(point);
         }
@@ -164,6 +169,7 @@ impl Viewer {
             self.drag = Some(point);
             self.view
                 .pan(space, [point[0] - prev[0], point[1] - prev[1]]);
+            self.refine(window, cx);
             cx.notify();
         }
     }
@@ -187,6 +193,7 @@ impl Viewer {
             self.view
                 .zoom_at(space, coords(event.position), exponent.clamp(-2., 2.).exp());
         }
+        self.refine(window, cx);
         cx.notify();
     }
 }

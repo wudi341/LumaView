@@ -34,6 +34,7 @@ impl Render for Viewer {
                 if let Some(space) = this.space(window) {
                     this.view
                         .zoom_at(space, coords(event.position), 1. + event.delta);
+                    this.refine(window, cx);
                     cx.notify();
                 }
             }))
@@ -72,6 +73,14 @@ impl Render for Viewer {
             let [w, h] = placement.extent;
             let frame = display.frame;
             let pixels = display.pixels.clone();
+            let detail = display.detail.as_ref().map(|d| {
+                let dx = w / space.image[0] as f32;
+                let dy = h / space.image[1] as f32;
+                let r = d.region;
+                let pos = point(px(x + r.x as f32 * dx), px(y + r.y as f32 * dy));
+                let extent = size(px(r.width as f32 * dx), px(r.height as f32 * dy));
+                (Bounds::new(pos, extent), d.pixels.clone())
+            });
             root = root
                 .cursor(if self.drag.is_some() {
                     CursorStyle::ClosedHand
@@ -92,6 +101,16 @@ impl Render for Viewer {
                                 false,
                             ) {
                                 eprintln!("Image rendering failed: {e}");
+                            }
+                            if let Some((region, texture)) = detail {
+                                let _ = window.paint_image(
+                                    bounds,
+                                    region,
+                                    Default::default(),
+                                    texture,
+                                    0,
+                                    false,
+                                );
                             }
                         },
                     )

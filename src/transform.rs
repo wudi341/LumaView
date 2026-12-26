@@ -4,8 +4,25 @@ use image::{ImageBuffer, Rgba, RgbaImage, imageops};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub struct Transform {
-    quarter_turns: u8,
-    mirror: bool,
+    pub(crate) quarter_turns: u8,
+    pub(crate) mirror: bool,
+}
+
+impl From<image::metadata::Orientation> for Transform {
+    fn from(orientation: image::metadata::Orientation) -> Self {
+        use image::metadata::Orientation::*;
+        let id = Self::default();
+        match orientation {
+            NoTransforms => id,
+            Rotate90 => id.turn(true),
+            Rotate180 => id.turn(true).turn(true),
+            Rotate270 => id.turn(false),
+            FlipHorizontal => id.horizontal(),
+            FlipVertical => id.vertical(),
+            Rotate90FlipH => id.turn(true).horizontal(),
+            Rotate270FlipH => id.turn(false).horizontal(),
+        }
+    }
 }
 
 impl Transform {

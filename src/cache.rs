@@ -1,0 +1,121 @@
+//! Weighted LRU for a small working set. Cap the number of tiny entries as
+//! well as their combined decoded byte count. Front is most recently used.
+use std::collections::VecDeque;
+
+#[derive(Debug)]
+pub struct Cache<K, V> {
+    entries: VecDeque<(K, V, usize)>,
+    bytes: usize,
+    budget: usize,
+    max_entries: usize,
+}
+
+impl<K: Eq, V> Cache<K, V> {
+    pub fn new(budget: usize, max_entries: usize) -> Self {
+        Self {
+            entries: VecDeque::new(),
+            bytes: 0,
+            budget,
+            max_entries,
+        }
+    }
+
+    pub fn used(&self) -> usize {
+        self.bytes
+    }
+    pub fn budget(&self) -> usize {
+        self.budget
+    }
+
+    pub fn resize(&mut self, budget: usize) {
+        self.budget = budget;
+        self.trim();
+    }
+
+    pub fn get(&mut self, key: &K) -> Option<&V> {
+        let index = self.entries.iter().position(|(k, _, _)| k == key)?;
+        if index != 0 {
+            let entry = self.entries.remove(index)?;
+            self.entries.push_front(entry);
+        }
+        self.entries.front().map(|(_, v, _)| v)
+    }
+
+    pub fn remove(&mut self, key: &K) {
+        if let Some(index) = self.entries.iter().position(|(k, _, _)| k == key)
+            && let Some((_, _, bytes)) = self.entries.remove(index)
+        {
+            self.bytes -= bytes;
+        }
+    }
+
+    pub fn put(&mut self, key: K, value: V, bytes: usize) {
+        self.remove(&key);
+        if bytes > self.budget || self.max_entries == 0 || bytes == 0 {
+            return;
+        }
+        // Make room before adding, even when budget is usize::MAX.
+        while self.bytes > self.budget - bytes {
+            let Some((_, _, cost)) = self.entries.pop_back() else {
+                break;
+            };
+            self.bytes -= cost;
+        }
+        self.entries.push_front((key, value, bytes));
+        self.bytes += bytes;
+        self.trim();
+    }
+
+    fn trim(&mut self) {
+        while self.bytes > self.budget || self.entries.len() > self.max_entries {
+            let Some((_, _, bytes)) = self.entries.pop_back() else {
+                break;
+            };
+            self.bytes -= bytes;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn hits_promote_and_replacement_reweights() {
+        let mut cache = Cache::new(10, 3);
+        cache.put(1, "one", 3);
+        cache.put(2, "two", 6);
+        assert_eq!(cache.get(&1), Some(&"one"));
+        cache.put(3, "three", 4);
+        assert!(cache.get(&2).is_none());
+        assert_eq!(cache.used(), 7);
+        cache.put(1, "new", 7);
+        assert!(cache.get(&3).is_none());
+        assert_eq!(cache.used(), 7);
+        cache.put(2, "oversized", 11);
+        assert_eq!(cache.used(), 7);
+        cache.resize(4);
+        assert_eq!(cache.used(), 0);
+    }
+
+    #[test]
+    fn avoids_counter_overflow() {
+        let mut cache = Cache::new(usize::MAX, 5);
+        cache.put(1, "full", usize::MAX);
+        cache.put(2, "next", 2);
+        assert_eq!(cache.used(), 2);
+        assert!(cache.get(&1).is_none());
+    }
+
+    #[test]
+    fn many_tiny_entries_are_bounded() {
+        let mut cache = Cache::new(100, 3);
+        for i in 0..1000 {
+            cache.put(i, i, 1);
+        }
+        assert_eq!(cache.used(), 3);
+        assert_eq!(cache.get(&996), None);
+        assert_eq!(cache.get(&997), Some(&997));
+        cache.resize(0);
+        assert_eq!(cache.used(), 0);
+    }
+}

@@ -90,3 +90,106 @@ fn rejects_oversized_sparse_file_and_huge_gif_header() -> anyhow::Result<()> {
     assert!(decode::load(&path).is_err());
     Ok(())
 }
+
+#[test]
+fn scaled_jpeg_is_bgra_oriented_and_cancellable() -> anyhow::Result<()> {
+    use image::{ImageEncoder, Rgb, RgbImage, codecs::jpeg::JpegEncoder};
+    let temp = tempfile::tempdir()?;
+    let path = temp.path().join("portrait.jpg");
+    {
+        let mut encoder = JpegEncoder::new_with_quality(fs::File::create(&path)?, 94);
+        // A minimal little-endian TIFF directory with orientation 6.
+        encoder.set_exif_metadata(vec![
+            73, 73, 42, 0, 8, 0, 0, 0, 1, 0, 18, 1, 3, 0, 1, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0,
+        ])?;
+        encoder.encode_image(&RgbImage::from_pixel(640, 320, Rgb([204, 114, 56])))?;
+    }
+    let request = decode::Request {
+        edge: 160,
+        ..Default::default()
+    };
+    let decoded = decode::load_for(&path, &request)?;
+    assert_eq!(decoded.dimensions, (320, 640));
+    let frame = decoded.frames[0].buffer();
+    assert_eq!(frame.dimensions(), (80, 160));
+    let [b, g, r, a] = frame.get_pixel(40, 80).0;
+    assert!(r.abs_diff(204) < 4 && g.abs_diff(114) < 4 && b.abs_diff(56) < 4 && a == 255);
+    request.cancel.cancel();
+    assert!(decode::load_for(&path, &request).is_err());
+    Ok(())
+}
+
+#[test]
+fn grayscale_jpeg_stays_opaque_and_neutral() -> anyhow::Result<()> {
+    let temp = tempfile::tempdir()?;
+    let path = temp.path().join("mono.jpg");
+    image::GrayImage::from_pixel(160, 80, image::Luma([172])).save(&path)?;
+    for edge in [40, 1024] {
+        let decoded = decode::load_for(
+            &path,
+            &decode::Request {
+                edge,
+                ..Default::default()
+            },
+        )?;
+        let [b, g, r, a] = decoded.frames[0].buffer().get_pixel(1, 1).0;
+        assert_eq!([r, g, b, a], [172, 172, 172, 255]);
+    }
+    Ok(())
+}
+
+#[test]
+fn incremental_changes_preserve_selection_and_choose_a_successor() {
+    let mut catalog = Catalog::default();
+    catalog.apply([
+        ("9.png".into(), true),
+        ("2.png".into(), true),
+        ("10.png".into(), true),
+    ]);
+    catalog.select(1);
+    catalog.apply([("3.png".into(), true), ("2.png".into(), false)]);
+    assert_eq!(catalog.current(), Some(Path::new("9.png")));
+    catalog.apply([("9.png".into(), false)]);
+    assert_eq!(catalog.current(), Some(Path::new("10.png")));
+    catalog.apply([("10.png".into(), false)]);
+    assert_eq!(catalog.current(), Some(Path::new("3.png")));
+    catalog.apply([("3.png".into(), false)]);
+    assert_eq!(catalog.current(), None);
+}
+
+#[test]
+fn jpeg_scanline_crop_matches_original_pixels() -> anyhow::Result<()> {
+    use lumaview::{region::Region, transform::Transform};
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("crop.jpg");
+    image::RgbImage::from_fn(501, 303, |x, y| {
+        image::Rgb([x as u8, y as u8, (x ^ y) as u8])
+    })
+    .save(&path)?;
+    let decoded = decode::load(&path)?;
+    let area = Region {
+        x: 117,
+        y: 99,
+        width: 131,
+        height: 65,
+    };
+    for op in [
+        Transform::default(),
+        Transform::default().turn(true),
+        Transform::default().vertical(),
+    ] {
+        let output = decode::read_region(&path, area, op, &decode::Cancel::default())?;
+        let reference = op
+            .apply(decoded.frames[0].buffer(), 501, 303)
+            .expect("fixture");
+        let crop = image::imageops::crop_imm(&reference, area.x, area.y, area.width, area.height)
+            .to_image();
+        assert!(
+            crop.iter()
+                .zip(output.buffer().iter())
+                .all(|(a, b)| a.abs_diff(*b) < 2)
+        );
+        assert_eq!(output.buffer().dimensions(), crop.dimensions());
+    }
+    Ok(())
+}

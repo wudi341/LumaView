@@ -1,27 +1,27 @@
-use super::{Displayed, Photo, Viewer};
-use gpui::{Context, PathPromptOptions, RenderImage, Window, prelude::*};
-use image::Frame;
+use super::{Viewer, watch::Watch};
+use gpui::{Context, PathPromptOptions, Window, prelude::*};
+
 use lumaview::{
     catalog::{Catalog, Step},
-    decode,
-    geometry::View,
     transform::Transform,
 };
 use std::{
     path::{Path, PathBuf},
-    sync::Arc,
     time::Duration,
 };
 
 enum Scan {
     File(PathBuf),
     Progress(usize),
-    Complete(std::io::Result<Catalog>),
+    Complete(std::io::Result<Catalog>, Option<Box<Watch>>),
 }
 
 impl Viewer {
     pub fn open(&mut self, path: PathBuf, window: &mut Window, cx: &mut Context<Self>) {
+        self.jobs.watch = None;
         self.jobs.load = None;
+        self.jobs.warm = None;
+        self.jobs.refine = None;
         self.jobs.transform = None;
         self.jobs.animation = None;
         self.path = None;
@@ -43,13 +43,14 @@ impl Viewer {
             } else {
                 path.parent().unwrap_or(Path::new("."))
             };
+            let watch = Watch::new(dir).ok();
             let catalog = Catalog::scan(dir, (!folder).then_some(path.as_path()), |count| {
                 if folder {
                     let _ = send.try_send(Scan::Progress(count));
                 }
                 !send.is_closed()
             });
-            let _ = send.send(Scan::Complete(catalog)).await;
+            let _ = send.send(Scan::Complete(catalog, watch)).await;
         })
         .detach();
 
@@ -62,7 +63,10 @@ impl Viewer {
                         match event {
                             Scan::File(path) => this.load(path, window, cx),
                             Scan::Progress(count) => this.scanning = Some(count),
-                            Scan::Complete(result) => {
+                            Scan::Complete(result, watch) => {
+                                if let Some(watch) = watch {
+                                    this.watch(watch, window, cx);
+                                }
                                 this.scanning = None;
                                 match result {
                                     Ok(catalog) => {
@@ -77,6 +81,7 @@ impl Viewer {
                                             }
                                         }
                                         this.title(window);
+                                        this.prefetch(window, cx);
                                     }
                                     Err(_) if this.path.is_none() => {
                                         this.error = Some("Cannot read this folder".into())
@@ -96,7 +101,7 @@ impl Viewer {
         cx.notify();
     }
 
-    fn title(&self, window: &mut Window) {
+    pub(super) fn title(&self, window: &mut Window) {
         if let Some(path) = &self.path {
             let name = path.file_name().unwrap_or_default().to_string_lossy();
             let count = if self.catalog.len() > 1 {
@@ -108,13 +113,17 @@ impl Viewer {
         }
     }
 
-    fn clear_display(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn clear_display(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(display) = self.display.take() {
+            if let Some(detail) = display.detail {
+                cx.drop_image(detail.pixels, Some(window));
+            }
             cx.drop_image(display.pixels, Some(window));
         }
     }
 
     pub(super) fn step(&mut self, step: Step, window: &mut Window, cx: &mut Context<Self>) {
+        self.backward = matches!(step, Step::Previous);
         if let Some(index) = self.catalog.target(step, true)
             && let Some(path) = self.catalog.select(index)
         {
@@ -122,7 +131,7 @@ impl Viewer {
         }
     }
 
-    fn load(&mut self, path: PathBuf, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn load(&mut self, path: PathBuf, window: &mut Window, cx: &mut Context<Self>) {
         self.path = Some(path.clone());
         self.title(window);
         self.error = None;
@@ -130,61 +139,8 @@ impl Viewer {
         self.jobs.transform = None;
         self.jobs.animation = None;
         self.transform = Transform::default();
-        let work = cx.background_spawn(async move { decode::load(&path).map(Photo::from) });
-        self.jobs.load = Some(cx.spawn_in(window, async move |view, cx| {
-            let result = work.await;
-            let _ = view.update_in(cx, |this, window, cx| {
-                this.jobs.load = None;
-                this.clear_display(window, cx);
-                this.view = View::default();
-                match result {
-                    Ok(photo) => {
-                        this.display = Some(Displayed::new(photo));
-                        this.play(window, cx);
-                    }
-                    Err(error) => this.error = Some(error.to_string()),
-                }
-                cx.notify();
-            });
-        }));
+        self.start_load(path, window, cx);
         cx.notify();
-    }
-
-    pub(super) fn transform(&mut self, op: Transform, window: &mut Window, cx: &mut Context<Self>) {
-        if self.jobs.load.is_some() {
-            return;
-        }
-        let Some(display) = &self.display else { return };
-        self.transform = op;
-        let base = display.photo.base.clone();
-        let job = cx.background_spawn(async move {
-            if op == Transform::default() {
-                return Some(base);
-            }
-            let mut frames = Vec::with_capacity(base.frame_count());
-            for index in 0..base.frame_count() {
-                let size = base.size(index);
-                let changed =
-                    op.apply(base.as_bytes(index)?, size.width.into(), size.height.into())?;
-                frames.push(Frame::from_parts(changed, 0, 0, base.delay(index)));
-            }
-            Some(Arc::new(RenderImage::new(frames)))
-        });
-        self.jobs.transform = Some(cx.spawn_in(window, async move |view, cx| {
-            let pixels = job.await;
-            let _ = view.update_in(cx, |this, window, cx| {
-                this.jobs.transform = None;
-                if let (Some(pixels), Some(display)) = (pixels, this.display.as_mut()) {
-                    let old = std::mem::replace(&mut display.pixels, pixels);
-                    if !Arc::ptr_eq(&display.pixels, &old) {
-                        cx.drop_image(old, Some(window));
-                    }
-                    display.applied = op;
-                    this.view = View::default();
-                    cx.notify();
-                }
-            });
-        }));
     }
 
     pub(super) fn play(&mut self, window: &mut Window, cx: &mut Context<Self>) {

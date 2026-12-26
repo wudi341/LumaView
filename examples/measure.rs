@@ -1,0 +1,87 @@
+//! Build a repeatable, private test set and time only directory enumeration
+//! and natural sorting. The harness owns the fresh output directory.
+use anyhow::{Context, Result, ensure};
+use image::{Rgb, RgbImage, codecs::jpeg::JpegEncoder};
+use lumaview::catalog::Catalog;
+use std::{
+    fs,
+    io::BufWriter,
+    path::{Path, PathBuf},
+    time::Instant,
+};
+
+fn pattern(path: &Path, width: u32, height: u32, seed: u32) -> Result<()> {
+    let image = RgbImage::from_fn(width, height, |x, y| {
+        // At 1:1 this detail resolves into distinct lines. At preview
+        // resolution it averages to gray even when the preview is enlarged.
+        if width > 3000
+            && (width / 2 + 256..width / 2 + 384).contains(&x)
+            && y.abs_diff(height / 2) < 96
+        {
+            return Rgb([if x.is_multiple_of(2) { 25 } else { 230 }; 3]);
+        }
+        if x.abs_diff(width / 2) < width / 8 && y.abs_diff(height / 2) < height / 8 {
+            return if seed.is_multiple_of(2) {
+                Rgb([220, 56, 62])
+            } else {
+                Rgb([32, 190, 138])
+            };
+        }
+        let wave = (x / 7 + y / 9 + seed * 27) as u8;
+        let noise = (x.wrapping_mul(73939) ^ y.wrapping_mul(1933) ^ seed) as u8;
+        Rgb([
+            wave.wrapping_add(noise / 8),
+            (y * 255 / height) as u8,
+            ((x * 255 / width) as u8).wrapping_add(noise / 16),
+        ])
+    });
+    let mut writer = BufWriter::new(fs::File::create_new(path)?);
+    JpegEncoder::new_with_quality(&mut writer, 88).encode_image(&image)?;
+    std::io::Write::flush(&mut writer)?;
+    Ok(())
+}
+
+fn fixtures(root: &Path) -> Result<()> {
+    fs::create_dir(root).context("Supply a new directory to avoid overwriting any files")?;
+    let browse = root.join("browse");
+    let large = root.join("large");
+    let library = root.join("scan");
+    for dir in [&browse, &large, &library] {
+        fs::create_dir(dir)?;
+    }
+    for i in 0..24 {
+        pattern(&browse.join(format!("photo{i}.jpg")), 1920, 1080, i)?;
+    }
+    pattern(&large.join("large.jpg"), 8192, 5462, 0)?;
+    let mut bytes = Vec::new();
+    JpegEncoder::new(&mut bytes).encode_image(&RgbImage::from_pixel(16, 16, Rgb([21, 34, 55])))?;
+    for i in (1..=10000).rev() {
+        fs::write(library.join(format!("image{i}.jpg")), &bytes)?;
+    }
+    Ok(())
+}
+
+fn main() -> Result<()> {
+    let root = PathBuf::from(
+        std::env::args_os()
+            .nth(1)
+            .context("Pass a new output directory")?,
+    );
+    fixtures(&root)?;
+    let dir = root.join("scan");
+    let mut times = Vec::new();
+    for _ in 0..11 {
+        let begin = Instant::now();
+        let list = Catalog::scan(&dir, None, |_| true)?;
+        times.push(begin.elapsed().as_micros());
+        ensure!(
+            list.len() == 10000
+                && list.at(1) == Some(dir.join("image2.jpg").as_path())
+                && list.at(9999) == Some(dir.join("image10000.jpg").as_path()),
+            "Unexpected natural order"
+        );
+        std::hint::black_box(list);
+    }
+    println!("{{\"scan_us\": {times:?}}}");
+    Ok(())
+}
