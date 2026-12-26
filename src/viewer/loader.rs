@@ -80,7 +80,12 @@ impl Photo {
     fn covers(&self, request: &Request) -> bool {
         let size = self.base.size(0);
         let (w, h) = self.dimensions;
-        u32::from(size.width).max(size.height.into()) >= request.output_edge(w, h)
+        let edge = if self.format == decode::Format::Svg {
+            request.edge.min(4096)
+        } else {
+            request.output_edge(w, h)
+        };
+        u32::from(size.width).max(size.height.into()) >= edge
     }
 
     pub(super) async fn transformed(
@@ -183,6 +188,7 @@ impl Viewer {
                             Preferences::edit(cx, |settings| settings.remember(path));
                         }
                         this.play(window, cx);
+                        this.read_metadata(cx);
                         this.refine(window, cx);
                         this.prefetch(window, cx);
                     }
@@ -263,7 +269,7 @@ impl Viewer {
             edge: target,
             ..Default::default()
         };
-        if display.photo.format == image::ImageFormat::Jpeg
+        if display.photo.format == decode::Format::Raster(image::ImageFormat::Jpeg)
             && space.image[0].max(space.image[1]) > 3072
             && placement.scale >= 0.5
             && let Some(visible) = Region::visible(placement, space, 0)

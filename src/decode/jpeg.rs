@@ -130,7 +130,7 @@ pub(super) fn read(
     Ok(Decoded {
         frames: vec![Frame::new(bgra)],
         dimensions: original,
-        format: ImageFormat::Jpeg,
+        format: Format::Raster(ImageFormat::Jpeg),
         file_bytes,
     })
 }

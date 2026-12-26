@@ -1,14 +1,12 @@
 //! Decode local files away from the event loop.
 mod jpeg;
+mod modern;
 pub use jpeg::read_region;
+pub use modern::render_vector;
 use std::{
     fs::{self, File},
     io::{BufRead, BufReader, Seek},
     path::Path,
-    sync::{
-        Arc,
-        atomic::{AtomicBool, Ordering},
-    },
 };
 
 use anyhow::{Context, Result, ensure};
@@ -25,14 +23,14 @@ pub const TEXTURE_EDGE: u32 = 8192;
 const MAX_OUTPUT_BYTES: u64 = 128 * MIB;
 
 #[derive(Default, Clone)]
-pub struct Cancel(Arc<AtomicBool>);
+pub struct Cancel(heifer::DecodeControl);
 
 impl Cancel {
     pub fn cancel(&self) {
-        self.0.store(true, Ordering::Relaxed);
+        self.0.cancel();
     }
     pub fn is_cancelled(&self) -> bool {
-        self.0.load(Ordering::Relaxed)
+        self.0.is_cancelled()
     }
     pub fn check(&self) -> Result<()> {
         ensure!(!self.is_cancelled(), "Request superseded");
@@ -79,11 +77,30 @@ fn check_size(w: u32, h: u32, request: &Request) -> Result<()> {
     request.cancel.check()
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Format {
+    Raster(ImageFormat),
+    Heic,
+    Heif,
+    Avif,
+    Svg,
+}
+
+impl std::fmt::Display for Format {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let name = match *self {
+            Self::Raster(format) => format!("{format:?}"),
+            other => format!("{other:?}"),
+        };
+        f.write_str(&name.to_ascii_uppercase())
+    }
+}
+
 pub struct Decoded {
     /// BGRA (not RGBA): GPUI uploads these bytes without another conversion.
     pub frames: Vec<Frame>,
     pub dimensions: (u32, u32),
-    pub format: ImageFormat,
+    pub format: Format,
     pub file_bytes: u64,
 }
 
@@ -109,7 +126,19 @@ fn decode(source: impl BufRead + Seek, file_bytes: u64) -> Result<Decoded> {
     read_image(source, file_bytes, &Request::default())
 }
 
-fn read_image(source: impl BufRead + Seek, file_bytes: u64, request: &Request) -> Result<Decoded> {
+fn read_image(
+    mut source: impl BufRead + Seek,
+    file_bytes: u64,
+    request: &Request,
+) -> Result<Decoded> {
+    let head = source.fill_buf()?;
+    if head.get(4..8) == Some(b"ftyp") {
+        return modern::heif(source, file_bytes, request);
+    }
+    let head = head.strip_prefix(b"\xef\xbb\xbf").unwrap_or(head);
+    if head.trim_ascii_start().starts_with(b"<") {
+        return modern::svg(source, file_bytes, request);
+    }
     let mut reader = ImageReader::new(source).with_guessed_format()?;
     let format = reader
         .format()
@@ -161,7 +190,7 @@ fn read_image(source: impl BufRead + Seek, file_bytes: u64, request: &Request) -
     Ok(Decoded {
         frames: vec![Frame::new(pixels)],
         dimensions,
-        format,
+        format: Format::Raster(format),
         file_bytes,
     })
 }
@@ -203,7 +232,7 @@ fn gif(
     Ok(Decoded {
         frames,
         dimensions: (w, h),
-        format: ImageFormat::Gif,
+        format: Format::Raster(ImageFormat::Gif),
         file_bytes,
     })
 }

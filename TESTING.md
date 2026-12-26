@@ -55,3 +55,7 @@ python3 scripts/bench_x11.py
 - 文件夹选择器选中万图目录，验证 1/10000、10000/10000、循环返回。检查 380×320 小窗口、悬浮工具栏、右键菜单、最近记录重开、GIF、幻灯片与信息面板。
 - X11 外部程序 xclip 回读中文路径和旋转后的 PNG，核对尺寸 360×640 与两个角的颜色。Ctrl+E 打开 Thunar 所在目录。窗口重开后 xwininfo 返回与 TOML 相同的客户区坐标和尺寸。
 - XDG Portal 成功路径、Wayland 剪贴板与定位、其他平台的剪贴板和窗口管理仍需单独验证。
+
+## v0.4.1
+
+Linux 28 个默认、26 个无桌面测试，fmt、严格 Clippy 和 release 构建通过。测试读取 [x265 与 AOM 独立编码样本](tests/fixtures/README.md)，核对两个预览尺寸、颜色、格式和原文件内容。X11 窗口中实际切换 HEIC 与 AVIF，另用 release 构建检查项目 SVG 图标的透明度和缩放。自动测试验证 EXIF 方向、SVG 无外部文件访问、错误 XML 与损坏 HEIF。未覆盖所有相机变体、HDR、HEIF 序列或复杂 SVG 效果。

@@ -8,6 +8,11 @@ use std::{
 
 pub fn is_candidate(path: &Path) -> bool {
     image::ImageFormat::from_path(path).is_ok_and(crate::supported)
+        || path.extension().is_some_and(|ext| {
+            ["heic", "heif", "avif", "svg"]
+                .iter()
+                .any(|s| ext.eq_ignore_ascii_case(s))
+        })
 }
 
 /// Compare arbitrarily long decimal runs without parsing or allocating.

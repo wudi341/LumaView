@@ -21,7 +21,7 @@ use std::{path::PathBuf, sync::Arc};
 struct Photo {
     base: Arc<RenderImage>,
     dimensions: (u32, u32),
-    format: image::ImageFormat,
+    format: lumaview::decode::Format,
     bytes: u64,
 }
 
@@ -77,6 +77,7 @@ struct Jobs {
     hide: Option<Task<()>>,
     slide: Option<Task<()>>,
     copy: Option<Task<()>>,
+    metadata: Option<Task<()>>,
 }
 
 pub struct Viewer {
@@ -93,6 +94,7 @@ pub struct Viewer {
     scanning: Option<usize>,
     error: Option<String>,
     info: bool,
+    metadata: Option<lumaview::metadata::Summary>,
     slideshow: bool,
     notice: Option<String>,
     controls: bool,
@@ -142,6 +144,7 @@ impl Viewer {
             scanning: None,
             error: None,
             info: false,
+            metadata: None,
             slideshow: false,
             notice: None,
             controls: false,

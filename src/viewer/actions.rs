@@ -5,6 +5,30 @@ use lumaview::catalog::Step;
 use std::time::{Duration, Instant};
 
 impl Viewer {
+    pub(super) fn read_metadata(&mut self, cx: &mut Context<Self>) {
+        if !self.info
+            || self.jobs.metadata.is_some()
+            || self.metadata.is_some()
+            || self.jobs.load.is_some()
+        {
+            return;
+        }
+        let Some(path) = self.path.clone() else {
+            return;
+        };
+        let task = cx.background_spawn(async move { lumaview::metadata::read(&path) });
+        self.jobs.metadata = Some(cx.spawn(async move |view, cx| {
+            let result = task.await;
+            let _ = view.update(cx, |this, cx| {
+                this.metadata = Some(result);
+                this.jobs.metadata = None;
+                if this.info {
+                    cx.notify();
+                }
+            });
+        }));
+    }
+
     pub(super) fn message(&mut self, text: &str, window: &Window, cx: &mut Context<Self>) {
         self.notice = Some(text.to_owned());
         let timer = cx.background_executor().timer(Duration::from_secs(2));

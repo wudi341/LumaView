@@ -24,7 +24,7 @@ fn reads_all_core_codecs_without_writing_to_sources() -> anyhow::Result<()> {
         }
         let original = fs::read(&path)?;
         let decoded = decode::load(&path)?;
-        assert_eq!(decoded.format, format);
+        assert_eq!(decoded.format, decode::Format::Raster(format));
         assert_eq!(decoded.dimensions, (32, 16));
         assert_eq!(decoded.frames.len(), 1);
         assert_eq!(fs::read(&path)?, original);
@@ -110,6 +110,10 @@ fn scaled_jpeg_is_bgra_oriented_and_cancellable() -> anyhow::Result<()> {
     };
     let decoded = decode::load_for(&path, &request)?;
     assert_eq!(decoded.dimensions, (320, 640));
+    assert!(
+        lumaview::metadata::read(&path)
+            .contains(&(lumaview::metadata::Field::Orientation, "6".into()))
+    );
     let frame = decoded.frames[0].buffer();
     assert_eq!(frame.dimensions(), (80, 160));
     let [b, g, r, a] = frame.get_pixel(40, 80).0;

@@ -21,6 +21,8 @@ impl Viewer {
         self.slideshow = false;
         self.jobs.slide = None;
         self.popup = None;
+        self.jobs.metadata = None;
+        self.metadata = None;
         self.jobs.watch = None;
         self.jobs.load = None;
         self.jobs.warm = None;
@@ -138,6 +140,8 @@ impl Viewer {
 
     pub(super) fn load(&mut self, path: PathBuf, window: &mut Window, cx: &mut Context<Self>) {
         self.jobs.slide = None;
+        self.jobs.metadata = None;
+        self.metadata = None;
         self.path = Some(path.clone());
         self.title(window);
         self.error = None;

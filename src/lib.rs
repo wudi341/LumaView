@@ -22,5 +22,6 @@ pub mod command;
 pub mod config;
 pub mod decode;
 pub mod geometry;
+pub mod metadata;
 pub mod region;
 pub mod transform;

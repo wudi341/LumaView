@@ -94,7 +94,10 @@ impl Viewer {
                     );
                 }
             }
-            Info => self.info = !self.info,
+            Info => {
+                self.info = !self.info;
+                self.read_metadata(cx);
+            }
             Fullscreen => window.toggle_fullscreen(),
             Play => {
                 if self.jobs.animation.take().is_none() {

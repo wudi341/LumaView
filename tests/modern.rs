@@ -1,0 +1,97 @@
+use lumaview::{
+    catalog::Catalog,
+    decode::{self, Format, Request},
+};
+use std::{fs, path::Path};
+
+#[test]
+fn reads_independently_encoded_avif_and_heic() -> anyhow::Result<()> {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
+    let files = Catalog::scan(&root, None, |_| true)?;
+    assert_eq!(files.len(), 2);
+    for (name, format) in [("tiles.avif", Format::Avif), ("tiles.heic", Format::Heic)] {
+        let path = root.join(name);
+        let raw = fs::read(&path)?;
+        for edge in [32, 100] {
+            let decoded = decode::load_for(
+                &path,
+                &Request {
+                    edge,
+                    ..Default::default()
+                },
+            )?;
+            assert_eq!(decoded.dimensions, (64, 48));
+            assert_eq!(decoded.format, format);
+            let pixels = decoded.frames[0].buffer();
+            assert_eq!(pixels.width(), edge.min(64));
+            let [b, g, r, a] = pixels.get_pixel(2, 2).0;
+            assert!(
+                r > 140 && g < 90 && b < 90 && a == 255,
+                "{name}: {r},{g},{b},{a}"
+            );
+            let [b, g, r, a] = pixels.get_pixel(pixels.width() - 3, 2).0;
+            assert!(
+                r < 55 && g > 75 && b > 120 && a == 255,
+                "{name}: {r},{g},{b},{a}"
+            );
+        }
+        assert_eq!(raw, fs::read(path)?);
+    }
+    Ok(())
+}
+
+#[test]
+fn svg_scales_cleanly_and_never_reads_external_images() -> anyhow::Result<()> {
+    let root = tempfile::tempdir()?;
+    let local = root.path().join("private.png");
+    image::RgbaImage::from_pixel(8, 8, image::Rgba([255, 255, 0, 255])).save(&local)?;
+    let path = root.path().join("illustration.SVG");
+    let file_url = format!(
+        "file:///{}",
+        local
+            .to_string_lossy()
+            .replace('\\', "/")
+            .trim_start_matches('/')
+    );
+    fs::write(
+        &path,
+        format!(
+            r##"<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40">
+        <image href="{file_url}" width="80" height="40"/>
+        <rect fill="#ff0000" fill-opacity="0.5" width="40" height="40"/>
+    </svg>"##
+        ),
+    )?;
+    let result = decode::load_for(
+        &path,
+        &Request {
+            edge: 320,
+            ..Default::default()
+        },
+    )?;
+    assert_eq!(result.format, Format::Svg);
+    assert_eq!(result.dimensions, (80, 40));
+    let pixels = result.frames[0].buffer();
+    assert_eq!(pixels.dimensions(), (320, 160));
+    let [b, g, r, a] = pixels.get_pixel(20, 20).0;
+    assert_eq!([r, g, b], [255, 0, 0]);
+    assert!(a.abs_diff(128) <= 1);
+    assert_eq!(pixels.get_pixel(210, 30).0, [0, 0, 0, 0]);
+    Ok(())
+}
+
+#[test]
+fn rejects_invalid_containers_and_xml_without_panicking() -> anyhow::Result<()> {
+    let root = tempfile::tempdir()?;
+    for content in [
+        "<not-svg/>",
+        "<!DOCTYPE svg><svg width='4' height='4'/>",
+        "<svg",
+        "0000ftypheic",
+    ] {
+        let path = root.path().join("input.svg");
+        fs::write(&path, content)?;
+        assert!(decode::load(&path).is_err());
+    }
+    Ok(())
+}

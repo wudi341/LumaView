@@ -282,11 +282,7 @@ impl Viewer {
             .overflow_y_scroll()
             .pb_1()
             .text_size(px(13.))
-            .child(pair(
-                ui,
-                ui.t("Format", "格式"),
-                format!("{:?}", photo.format).to_uppercase(),
-            ))
+            .child(pair(ui, ui.t("Format", "格式"), photo.format.to_string()))
             .child(pair(ui, ui.t("Dimensions", "尺寸"), format!("{w} × {h}")))
             .child(pair(ui, ui.t("File size", "文件大小"), length))
             .child(pair(
@@ -315,6 +311,26 @@ impl Viewer {
                     },
                     format!("#{r:02X}{g:02X}{b:02X}{a:02X}"),
                 ));
+        }
+        if let Some(entries) = &self.metadata
+            && !entries.is_empty()
+        {
+            use lumaview::metadata::Field;
+            content = content.child(div().mt_2().mb_2().h(px(1.)).bg(rgb(ui.edge)));
+            for (field, value) in entries {
+                let label = match field {
+                    Field::Make => ui.t("Make", "厂商"),
+                    Field::Camera => ui.t("Camera", "相机"),
+                    Field::Lens => ui.t("Lens", "镜头"),
+                    Field::Taken => ui.t("Captured", "拍摄时间"),
+                    Field::Exposure => ui.t("Exposure", "曝光时间"),
+                    Field::Aperture => ui.t("Aperture", "光圈"),
+                    Field::Iso => "ISO",
+                    Field::FocalLength => ui.t("Focal length", "焦距"),
+                    Field::Orientation => ui.t("EXIF orientation", "EXIF 方向"),
+                };
+                content = content.child(pair(ui, label, value.clone()));
+            }
         }
         ui.surface()
             .absolute()

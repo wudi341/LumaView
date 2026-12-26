@@ -2,7 +2,7 @@
 
 A lightweight, native cross-platform image viewer built with Rust and GPUI.
 
-本地、离线、只读的桌面图片查看器。v0.4.0 支持命令行、文件和目录选择、拖放、自然排序与循环浏览。读图在后台进行，损坏或超限文件显示错误。JPEG、PNG、WebP、BMP、动画 GIF、TIFF 与 ICO 使用 image 解码。
+本地、离线、只读的桌面图片查看器。v0.4.1 支持命令行、文件和目录选择、拖放、自然排序与循环浏览。读图在后台进行，损坏或超限文件显示错误。JPEG、PNG、WebP、BMP、动画 GIF、TIFF、ICO、AVIF、HEIC、HEIF 和 SVG 均可本地查看。
 
 ## 运行
 
@@ -40,3 +40,5 @@ cargo run --locked --release -- "/path/to/photo.jpg"
 ## 性能和边界
 
 按窗口预览，缩放停止后补充细节。大 JPEG 可在全图预览上叠加原始像素区域。邻图预取与后台任务按需启动，目录变更使用文件系统通知。默认解码缓存 192 MiB，按所有帧的像素字节计费。缓存上限不等于进程内存上限。超出安全范围的文件会提示错误。[可复现的 Linux 数据](TESTING.md#v030)
+
+HEIC、HEIF 和 AVIF 当前读取静态主图。SVG 支持独立矢量内容与本机字体，禁止脚本、DTD、外部文件和内嵌栅格图像。信息面板按需读取 EXIF 中的拍摄信息和方向。不同厂商的变体、HDR 与色彩管理仍需更多实拍样本验证。
