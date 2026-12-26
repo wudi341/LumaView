@@ -1,0 +1,161 @@
+//! View geometry in logical window units. A zoom of 1 maps each original
+//! image pixel to exactly one physical display pixel, including Retina.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub enum Zoom {
+    #[default]
+    Auto,
+    Fit,
+    Scale(f32),
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+pub struct View {
+    pub zoom: Zoom,
+    offset: [f32; 2],
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct Space {
+    pub viewport: [f32; 2],
+    pub image: [u32; 2],
+    pub dpi: f32,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct Placement {
+    pub origin: [f32; 2],
+    pub extent: [f32; 2],
+    pub scale: f32,
+}
+
+impl Space {
+    pub fn center(self) -> [f32; 2] {
+        self.viewport.map(|v| v / 2.)
+    }
+
+    pub fn fit(self) -> f32 {
+        let [width, height] = self.image.map(|v| v.max(1) as f32);
+        (self.viewport[0].max(1.) / width).min(self.viewport[1].max(1.) / height) * self.dpi
+    }
+}
+
+impl View {
+    pub fn reset(&mut self, zoom: Zoom) {
+        *self = Self {
+            zoom,
+            offset: [0.; 2],
+        };
+    }
+
+    pub fn place(self, space: Space) -> Placement {
+        let scale = match self.zoom {
+            Zoom::Auto => space.fit().min(1.),
+            Zoom::Fit => space.fit(),
+            Zoom::Scale(value) => value,
+        };
+        let extent = space.image.map(|v| v as f32 * scale / space.dpi);
+        let origin = std::array::from_fn(|i| {
+            let half = (space.viewport[i] + extent[i]) / 2.;
+            // Preserve the pointer anchor near an edge while keeping enough
+            // of each axis reachable by a subsequent drag.
+            let limit = (half - 32f32.min(extent[i] / 2.)).max(0.);
+            (space.viewport[i] - extent[i]) / 2. + self.offset[i].clamp(-limit, limit)
+        });
+        Placement {
+            origin,
+            extent,
+            scale,
+        }
+    }
+
+    pub fn pan(&mut self, space: Space, delta: [f32; 2]) {
+        let placement = self.place(space);
+        self.offset = std::array::from_fn(|i| {
+            placement.origin[i] + placement.extent[i] / 2. - space.center()[i] + delta[i]
+        });
+    }
+
+    pub fn zoom_at(&mut self, space: Space, point: [f32; 2], factor: f32) {
+        if !factor.is_finite() || factor <= 0. {
+            return;
+        }
+        let old = self.place(space);
+        let next = (old.scale * factor).clamp(space.fit().min(0.01), space.fit().max(64.));
+        let ratio = next / old.scale;
+        self.zoom = Zoom::Scale(next);
+        self.offset = std::array::from_fn(|i| {
+            let old_center = old.origin[i] + old.extent[i] / 2.;
+            point[i] - space.center()[i] + (old_center - point[i]) * ratio
+        });
+    }
+
+    pub fn toggle_original(&mut self, space: Space, point: [f32; 2]) {
+        let scale = self.place(space).scale;
+        if (scale - 1.).abs() < 1e-4 {
+            self.reset(Zoom::Fit);
+        } else if space.fit() >= 1. {
+            self.reset(Zoom::Scale(1.));
+        } else {
+            self.zoom_at(space, point, scale.recip());
+        }
+    }
+}
+
+impl Placement {
+    pub fn pixel_at(self, point: [f32; 2], dimensions: [u32; 2]) -> Option<[u32; 2]> {
+        let mut pixel = [0; 2];
+        for axis in 0..2 {
+            let relative = (point[axis] - self.origin[axis]) / self.extent[axis];
+            if !(0.0..1.).contains(&relative) {
+                return None;
+            }
+            pixel[axis] = ((relative * dimensions[axis] as f32) as u32)
+                .min(dimensions[axis].saturating_sub(1));
+        }
+        Some(pixel)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    const SPACE: Space = Space {
+        viewport: [800., 600.],
+        image: [3200, 1600],
+        dpi: 2.,
+    };
+
+    #[test]
+    fn fit_and_one_to_one_honor_device_pixels() {
+        let mut view = View::default();
+        assert_eq!(view.place(SPACE).origin, [0., 100.]);
+        view.reset(Zoom::Scale(1.));
+        assert_eq!(view.place(SPACE).extent, [1600., 800.]);
+    }
+
+    #[test]
+    fn cursor_is_anchored_through_pan_and_zoom() {
+        let mut view = View::default();
+        let p = [234., 356.];
+        view.pan(SPACE, [32., -16.]);
+        let before = view.place(SPACE).pixel_at(p, SPACE.image);
+        assert!(before.is_some());
+        view.zoom_at(SPACE, p, 2.);
+        assert_eq!(view.place(SPACE).pixel_at(p, SPACE.image), before);
+        view.zoom_at(SPACE, p, 0.5);
+        assert_eq!(view.place(SPACE).origin, [32., 84.]);
+    }
+
+    #[test]
+    fn double_click_and_extreme_interaction_remain_reachable() {
+        let mut view = View::default();
+        view.toggle_original(SPACE, [100., 200.]);
+        assert_eq!(view.place(SPACE).scale, 1.);
+        view.toggle_original(SPACE, [100., 200.]);
+        assert_eq!(view.zoom, Zoom::Fit);
+        view.pan(SPACE, [-1e10, 1e10]);
+        let p = view.place(SPACE);
+        assert!(p.origin[0] + p.extent[0] >= 32. && p.origin[1] <= 568.);
+        assert_eq!(p.pixel_at([810., 0.], SPACE.image), None);
+    }
+}

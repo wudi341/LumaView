@@ -16,4 +16,7 @@ pub fn supported(format: ImageFormat) -> bool {
     )
 }
 
+pub mod catalog;
 pub mod decode;
+pub mod geometry;
+pub mod transform;

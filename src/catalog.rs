@@ -1,0 +1,183 @@
+//! Flat, deterministic directory navigation. No image decoding or metadata
+//! probes are needed for ordinary directory entries.
+use std::{
+    cmp::Ordering,
+    fs, io,
+    path::{Path, PathBuf},
+};
+
+pub fn is_candidate(path: &Path) -> bool {
+    image::ImageFormat::from_path(path).is_ok_and(crate::supported)
+}
+
+/// Compare arbitrarily long decimal runs without parsing or allocating.
+/// The byte-wise tie break makes case-insensitive comparisons deterministic
+/// on case-sensitive volumes and keeps non-UTF-8 names distinct.
+pub fn natural_cmp(a: &Path, b: &Path) -> Ordering {
+    fn bytes(p: &Path) -> &[u8] {
+        p.file_name().unwrap_or_default().as_encoded_bytes()
+    }
+    let (left, right) = (bytes(a), bytes(b));
+    let (mut x, mut y) = (left, right);
+    let mut padding = Ordering::Equal;
+    while let (Some(&i), Some(&j)) = (x.first(), y.first()) {
+        if i.is_ascii_digit() && j.is_ascii_digit() {
+            let (nx, rest_x) = number(x);
+            let (ny, rest_y) = number(y);
+            let order = nx.len().cmp(&ny.len()).then_with(|| nx.cmp(ny));
+            if order != Ordering::Equal {
+                return order;
+            }
+            padding = padding.then_with(|| (x.len() - rest_x.len()).cmp(&(y.len() - rest_y.len())));
+            (x, y) = (rest_x, rest_y);
+        } else {
+            let order = i.to_ascii_lowercase().cmp(&j.to_ascii_lowercase());
+            if order != Ordering::Equal {
+                return order;
+            }
+            (x, y) = (&x[1..], &y[1..]);
+        }
+    }
+    x.len()
+        .cmp(&y.len())
+        .then(padding)
+        .then_with(|| left.cmp(right))
+}
+
+fn number(bytes: &[u8]) -> (&[u8], &[u8]) {
+    let len = bytes.iter().take_while(|b| b.is_ascii_digit()).count();
+    let digits = &bytes[..len];
+    let zeros = digits.iter().take_while(|&&b| b == b'0').count();
+    (&digits[zeros..], &bytes[len..])
+}
+
+#[derive(Default, Debug)]
+pub struct Catalog {
+    files: Vec<PathBuf>,
+    index: usize,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub enum Step {
+    First,
+    Previous,
+    Next,
+    Last,
+}
+
+impl Catalog {
+    /// Called on a worker. Returning false from progress stops an obsolete scan.
+    pub fn scan(
+        dir: &Path,
+        selected: Option<&Path>,
+        mut progress: impl FnMut(usize) -> bool,
+    ) -> io::Result<Self> {
+        let mut files = Vec::new();
+        for (i, entry) in fs::read_dir(dir)?.enumerate() {
+            if i % 512 == 0 && !progress(files.len()) {
+                return Err(io::ErrorKind::Interrupted.into());
+            }
+            let Ok(entry) = entry else { continue };
+            let path = entry.path();
+            if !is_candidate(&path) && Some(path.as_path()) != selected {
+                continue;
+            }
+            if entry
+                .file_type()
+                .is_ok_and(|ty| ty.is_file() || (ty.is_symlink() && path.is_file()))
+            {
+                files.push(path);
+            }
+        }
+        files.sort_unstable_by(|a, b| natural_cmp(a, b));
+        let index = selected
+            .and_then(|p| files.iter().position(|f| f == p))
+            .unwrap_or(0);
+        Ok(Self { files, index })
+    }
+
+    pub fn current(&self) -> Option<&Path> {
+        self.at(self.index)
+    }
+    pub fn at(&self, index: usize) -> Option<&Path> {
+        self.files.get(index).map(PathBuf::as_path)
+    }
+    pub fn index(&self) -> usize {
+        self.index
+    }
+    pub fn len(&self) -> usize {
+        self.files.len()
+    }
+    pub fn is_empty(&self) -> bool {
+        self.files.is_empty()
+    }
+
+    pub fn target(&self, step: Step, wrap: bool) -> Option<usize> {
+        let last = self.len().checked_sub(1)?;
+        let i = match step {
+            Step::First => 0,
+            Step::Last => last,
+            Step::Previous if self.index > 0 => self.index - 1,
+            Step::Next if self.index < last => self.index + 1,
+            Step::Previous if wrap => last,
+            Step::Next if wrap => 0,
+            _ => return None,
+        };
+        (i != self.index).then_some(i)
+    }
+
+    pub fn select(&mut self, index: usize) -> Option<PathBuf> {
+        let path = self.files.get(index)?.clone();
+        self.index = index;
+        Some(path)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn multiple_numeric_runs_case_unicode_and_unbounded_numbers() {
+        let mut names = [
+            "猫10.png",
+            "猫2.png",
+            "X02_3.jpg",
+            "x2_3.jpg",
+            "x2_10.jpg",
+            "x2_000.jpg",
+            "x111111111111111111111111.jpg",
+            "x99999999999999999999999.jpg",
+        ];
+        names.sort_by(|a, b| natural_cmp(Path::new(a), Path::new(b)));
+        assert_eq!(
+            names,
+            [
+                "x2_000.jpg",
+                "x2_3.jpg",
+                "X02_3.jpg",
+                "x2_10.jpg",
+                "x99999999999999999999999.jpg",
+                "x111111111111111111111111.jpg",
+                "猫2.png",
+                "猫10.png"
+            ]
+        );
+    }
+
+    #[test]
+    fn wrapping_and_edges() {
+        let mut c = Catalog::default();
+        assert_eq!(c.target(Step::First, true), None);
+        c.files.push("1".into());
+        assert_eq!(c.target(Step::Next, true), None);
+        c.files.push("2".into());
+        assert_eq!(c.target(Step::Previous, false), None);
+        assert_eq!(c.target(Step::Previous, true), Some(1));
+        c.select(1);
+        assert_eq!(c.target(Step::Next, true), Some(0));
+        assert_eq!(c.target(Step::Next, false), None);
+        assert_eq!(c.select(99), None);
+        assert_eq!(c.index(), 1);
+    }
+}

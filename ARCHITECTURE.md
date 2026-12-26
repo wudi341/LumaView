@@ -14,3 +14,11 @@
 查看了 [qView 的构建与模块](https://github.com/jurplel/qView/blob/main/CMakeLists.txt)、[快捷键定义](https://github.com/jurplel/qView/blob/main/src/shortcutmanager.cpp)、[图像核心接口](https://github.com/jurplel/qView/blob/main/src/qvimagecore.h) 与 [视图交互](https://github.com/jurplel/qView/blob/main/src/qvgraphicsview.cpp)。其 C++/Qt Widgets 架构分离窗口、图形视图、异步读图与缓存、动作、设置和快捷键。左右切换、Home/End、上下旋转、O 原始大小、Ctrl+0 重置、F/Ctrl+F 镜像与翻转、I 信息、P/N 暂停与下一帧使用频繁的操作都能从键盘到达。打开和缩放等使用 Qt 平台标准绑定。滚轮、触控板和指针锚点值得借鉴。
 
 极简界面留出更多图像空间，也使低频操作难以发现。LumaView 选择按需出现的工具栏、带快捷键的菜单和明确的空状态。区别于 qView 可选在线更新与文件管理操作，初期只处理本地只读查看。用解码字节、代次校验和实际压力测试验证大目录和大图行为，无跨产品性能结论。qView 采用 GPLv3，未引入其代码、图标或其他资源。框架依据 [GPUI 文档](https://docs.rs/gpui/0.3.0/gpui/) 与发布包示例核对。
+
+## 浏览和绘制
+
+`catalog` 只扫描同级普通文件和指向文件的链接，逐批报告计数，数字段按有效长度和字节比较。打开文件会先派发目标解码，后台完成排序后才设置索引。替换扫描任务关闭旧接收端，扫描线程每 512 项检查失效状态。
+
+`geometry` 区分逻辑窗口尺寸、原始像素和 DPI。以光标为不动点缩放，拖动保持至少一小段画面可达。`transform` 将操作合成为矩形的八种对称变换。GPUI 的位图绘制入口使用轴对齐矩形，平移缩放在绘制时改变矩形，旋转翻转在后台从基础帧一次计算，避免从上次显示结果反复重采样。
+
+`viewer/browse` 管理扫描、载入、变换和 GIF 定时器的生命周期。`input` 将键鼠映射到命令。`render` 将可见矩形、帧索引和共享 BGRA 缓冲传给 Window::paint_image。静态图不安排帧时钟。

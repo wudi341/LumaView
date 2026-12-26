@@ -6,7 +6,10 @@ use std::{
 };
 
 use anyhow::{Context, Result, ensure};
-use image::{DynamicImage, Frame, ImageDecoder, ImageFormat, ImageReader, Limits};
+use image::{
+    AnimationDecoder, DynamicImage, Frame, ImageDecoder, ImageFormat, ImageReader, Limits,
+    codecs::gif::GifDecoder,
+};
 
 const MIB: u64 = 1024 * 1024;
 const MAX_FILE_BYTES: u64 = 256 * MIB;
@@ -40,6 +43,9 @@ fn decode(source: impl BufRead + Seek, file_bytes: u64) -> Result<Decoded> {
     limits.max_image_width = Some(MAX_EDGE);
     limits.max_image_height = Some(MAX_EDGE);
     limits.max_alloc = Some(MAX_BUFFER_BYTES);
+    if format == ImageFormat::Gif {
+        return gif(reader.into_inner(), limits, file_bytes);
+    }
     reader.limits(limits);
     let mut decoder = reader
         .into_decoder()
@@ -70,6 +76,37 @@ fn decode(source: impl BufRead + Seek, file_bytes: u64) -> Result<Decoded> {
         frames: vec![Frame::new(pixels)],
         dimensions,
         format,
+        file_bytes,
+    })
+}
+
+fn gif(source: impl BufRead + Seek, limits: Limits, file_bytes: u64) -> Result<Decoded> {
+    let mut decoder = GifDecoder::new(source).context("Invalid GIF header")?;
+    decoder.set_limits(limits)?;
+    let (w, h) = decoder.dimensions();
+    let frame_bytes = u64::from(w) * u64::from(h) * 4;
+    const FRAME_BUDGET: u64 = 128 * MIB;
+    ensure!(
+        w.max(h) <= TEXTURE_EDGE && frame_bytes > 0 && frame_bytes <= FRAME_BUDGET,
+        "GIF dimensions exceed safe limits"
+    );
+    let mut frames = Vec::new();
+    for frame in decoder.into_frames() {
+        ensure!(
+            frames.len() < 2000 && (frames.len() as u64 + 1) * frame_bytes <= FRAME_BUDGET,
+            "GIF exceeds the animation budget"
+        );
+        let mut frame = frame.context("Invalid GIF frame")?;
+        for pixel in frame.buffer_mut().as_chunks_mut::<4>().0 {
+            pixel.swap(0, 2);
+        }
+        frames.push(frame);
+    }
+    ensure!(!frames.is_empty(), "GIF contains no frames");
+    Ok(Decoded {
+        frames,
+        dimensions: (w, h),
+        format: ImageFormat::Gif,
         file_bytes,
     })
 }

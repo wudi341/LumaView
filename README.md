@@ -2,7 +2,7 @@
 
 A lightweight, native cross-platform image viewer built with Rust and GPUI.
 
-本地、离线、只读的桌面图片查看器。v0.1.0 原型支持命令行、打开对话框、拖入单张图片、窗口适配和全屏。读图在后台进行，损坏或超限文件显示错误。JPEG、PNG、WebP、BMP、GIF 首帧、TIFF 与 ICO 使用 image 解码。
+本地、离线、只读的桌面图片查看器。v0.2.0 支持命令行、文件和目录选择、拖放、自然排序与循环浏览。读图在后台进行，损坏或超限文件显示错误。JPEG、PNG、WebP、BMP、动画 GIF、TIFF 与 ICO 使用 image 解码。
 
 ## 运行
 
@@ -14,5 +14,18 @@ cargo run --locked --release -- "/path/to/photo.jpg"
 ```
 
 省略路径进入欢迎页。用 Ctrl+O 打开、F11 进入全屏、Esc 退出全屏、Ctrl+W 关闭窗口。macOS 以 ⌘ 代替 Ctrl。Linux 文件对话框使用 XDG Desktop Portal，服务异常时依次尝试已安装的 zenity 和 yad。
+
+## 查看操作
+
+| 操作 | 默认键鼠 |
+| --- | --- |
+| 打开文件 / 目录 | Ctrl+O / Ctrl+Shift+O |
+| 换图 / 首尾 | ←、→、空格 / Home、End |
+| 缩放 / 平移 | 光标处滚轮、触控板捏合、+ 或 − / 按住左键拖动 |
+| 适应窗口 / 原始尺寸 | 0 / O 或 1，双击切换 |
+| 顺时针 / 逆时针 | ↑ / ↓ |
+| 水平 / 垂直翻转 | F / Ctrl+F |
+| 信息 / 重新打开 | I / F5 |
+| 暂停或继续 GIF / 前后帧 | P / B、N |
 
 [架构](ARCHITECTURE.md) · [路线](ROADMAP.md) · [验收](TESTING.md) · [变更](CHANGELOG.md)

@@ -9,7 +9,15 @@ use viewer::Viewer;
 
 fn main() {
     let path = std::env::args_os().nth(1).map(PathBuf::from);
-    gpui_platform::application().run(move |cx: &mut App| {
+    let application = gpui_platform::application();
+    let (send, openings) = async_channel::bounded(16);
+    application.on_open_urls(move |urls| {
+        for path in urls.into_iter().filter_map(|url| platform::local_url(&url)) {
+            let _ = send.try_send(path);
+        }
+    });
+    application.run(move |cx: &mut App| {
+        let path = path.or_else(|| openings.try_recv().ok());
         cx.set_app_identity("io.github.wudi341.LumaView", "LumaView");
         cx.on_window_closed(|cx, _| {
             if cx.windows().is_empty() {
@@ -35,7 +43,17 @@ fn main() {
             cx.new(|cx| Viewer::new(path, window, cx))
         });
         cx.spawn(async move |cx| match opened.await {
-            Ok(_) => cx.update(|cx| cx.activate(true)),
+            Ok(window) => {
+                cx.update(|cx| cx.activate(true));
+                while let Ok(path) = openings.recv().await {
+                    if window
+                        .update(cx, |view, window, cx| view.open(path, window, cx))
+                        .is_err()
+                    {
+                        break;
+                    }
+                }
+            }
             Err(error) => {
                 eprintln!("LumaView could not create its window: {error:#}");
                 cx.update(|cx| cx.quit());
