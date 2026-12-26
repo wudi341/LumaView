@@ -1,6 +1,9 @@
+mod actions;
 mod browse;
+mod controls;
 mod input;
 mod loader;
+mod menu;
 mod render;
 mod watch;
 
@@ -70,6 +73,10 @@ struct Jobs {
     refine: Option<loader::Job>,
     warm: Option<loader::Job>,
     animation: Option<Task<()>>,
+    notice: Option<Task<()>>,
+    hide: Option<Task<()>>,
+    slide: Option<Task<()>>,
+    copy: Option<Task<()>>,
 }
 
 pub struct Viewer {
@@ -86,6 +93,13 @@ pub struct Viewer {
     scanning: Option<usize>,
     error: Option<String>,
     info: bool,
+    slideshow: bool,
+    notice: Option<String>,
+    controls: bool,
+    over_controls: bool,
+    last_motion: std::time::Instant,
+    fade: Option<std::time::Instant>,
+    popup: Option<menu::Popup>,
     backward: bool,
 }
 
@@ -93,8 +107,24 @@ impl Viewer {
     pub fn new(path: Option<PathBuf>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let focus = cx.focus_handle();
         focus.focus(window, cx);
-        cx.observe_window_bounds(window, |this, window, cx| this.refine(window, cx))
+        cx.observe_global_in::<crate::preferences::Preferences>(window, |this, _, cx| {
+            if !crate::preferences::Preferences::get(cx).prefetch {
+                this.jobs.warm = None;
+            }
+            cx.notify();
+        })
+        .detach();
+        cx.observe_window_appearance(window, |_, _, cx| cx.notify())
             .detach();
+        cx.observe_window_bounds(window, |this, window, cx| {
+            this.refine(window, cx);
+            crate::preferences::Preferences::remember_bounds(window, cx);
+        })
+        .detach();
+        window.on_window_should_close(cx, |window, cx| {
+            crate::preferences::Preferences::remember_bounds(window, cx);
+            true
+        });
         let mut viewer = Self {
             focus,
             logo: Arc::new(Image::from_bytes(
@@ -112,6 +142,13 @@ impl Viewer {
             scanning: None,
             error: None,
             info: false,
+            slideshow: false,
+            notice: None,
+            controls: false,
+            over_controls: false,
+            fade: None,
+            popup: None,
+            last_motion: std::time::Instant::now(),
             backward: false,
         };
         if let Some(path) = path {
@@ -129,4 +166,8 @@ impl Viewer {
             dpi: window.scale_factor(),
         })
     }
+}
+
+pub fn cache_budget(mib: u32) {
+    loader::set_budget(mib);
 }

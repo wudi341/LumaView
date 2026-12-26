@@ -1,11 +1,14 @@
-use super::{Viewer, input::coords};
+use super::{Viewer, input::coords, menu::Page};
+use crate::{preferences::Preferences, ui::Ui};
 use gpui::{
-    Bounds, Context, CursorStyle, ExternalPaths, FontWeight, MouseButton, Window, canvas, div, img,
-    point, prelude::*, px, rgb, rgba, size,
+    Bounds, Context, CursorStyle, ExternalPaths, MouseButton, Window, canvas, div, fill, point,
+    prelude::*, px, rgb, size,
 };
 
 impl Render for Viewer {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let ui = Ui::get(window, cx);
+        let checker = Preferences::get(cx).checker;
         let mut root = div()
             .id("viewer")
             .track_focus(&self.focus)
@@ -16,9 +19,15 @@ impl Render for Viewer {
             .flex_col()
             .justify_center()
             .items_center()
-            .bg(rgb(0x17181c))
-            .text_color(rgb(0xf2f3f7))
+            .bg(rgb(ui.bg))
+            .text_color(rgb(ui.ink))
             .on_key_down(cx.listener(Self::key))
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(|this, event: &gpui::MouseDownEvent, _, cx| {
+                    this.show_menu(Page::Main, coords(event.position), cx);
+                }),
+            )
             .on_mouse_down(MouseButton::Left, cx.listener(Self::start_drag))
             .on_mouse_up(
                 MouseButton::Left,
@@ -92,6 +101,9 @@ impl Render for Viewer {
                         |_, _, _| (),
                         move |bounds, _, window, _| {
                             let target = Bounds::new(point(px(x), px(y)), size(px(w), px(h)));
+                            if checker {
+                                paint_grid(bounds, target, ui, window);
+                            }
                             if let Err(e) = window.paint_image(
                                 bounds,
                                 target,
@@ -116,111 +128,108 @@ impl Render for Viewer {
                     )
                     .size_full(),
                 );
-            if self.info {
-                let photo = &display.photo;
-                let (w, h) = display.dimensions();
+            if self.info && self.jobs.load.is_none() {
+                root = root.child(self.info_panel(ui, display, placement, window, cx));
+            }
+            let opacity = if let Some(start) = self.fade {
+                let progress = (start.elapsed().as_secs_f32() / 0.15).min(1.);
+                if progress >= 1. {
+                    self.fade = None;
+                    self.controls = false;
+                } else {
+                    window.request_animation_frame();
+                }
+                1. - progress
+            } else {
+                1.
+            };
+            if self.controls && self.popup.is_none() && opacity > 0. {
                 root = root.child(
-                    div()
-                        .absolute()
-                        .top(px(18.))
-                        .right(px(18.))
-                        .rounded(px(12.))
-                        .bg(rgba(0x1b1c22ed))
-                        .border_1()
-                        .border_color(rgba(0xffffff1a))
-                        .p_4()
-                        .flex()
-                        .flex_col()
-                        .gap_2()
-                        .text_sm()
-                        .child(format!("{:?}   ·   {} × {}", photo.format, w, h))
-                        .child(format!(
-                            "{:.1} KiB   ·   {:.0}%",
-                            photo.bytes as f64 / 1024.,
-                            placement.scale * 100.
-                        ))
-                        .when(display.pixels.frame_count() > 1, |panel| {
-                            panel.child(format!(
-                                "Frame {} / {}",
-                                frame + 1,
-                                display.pixels.frame_count()
-                            ))
-                        }),
+                    self.toolbar(ui, display, placement.scale, window, cx)
+                        .opacity(opacity),
                 );
             }
         } else if self.jobs.load.is_some() || self.scanning.is_some() {
             let label = match self.scanning {
-                Some(n) if n > 0 => format!("Scanning folder…  {n}"),
-                _ => "Opening…".into(),
+                Some(n) if n > 0 => format!("{}  {n}", ui.t("Scanning folder…", "正在扫描文件夹…")),
+                _ => ui.t("Opening…", "正在打开…").into(),
             };
-            root = root.child(div().text_sm().text_color(rgb(0xb4b6c2)).child(label));
+            root = root.child(div().text_sm().text_color(rgb(ui.muted)).child(label));
         } else {
-            let shortcut = if cfg!(target_os = "macos") {
-                "⌘ O"
-            } else {
-                "Ctrl O"
-            };
             root = root
-                .child(img(self.logo.clone()).size(px(88.)))
-                .child(
-                    div()
-                        .mt(px(14.))
-                        .text_size(px(30.))
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .child("LumaView"),
-                )
-                .child(
-                    div()
-                        .mt(px(6.))
-                        .text_sm()
-                        .text_color(rgb(0xa5a7b3))
-                        .child("Drop an image or folder here"),
-                )
-                .child(
-                    div()
-                        .id("open")
-                        .mt(px(26.))
-                        .rounded(px(9.))
-                        .bg(rgb(0xb4afff))
-                        .text_color(rgb(0x181632))
-                        .flex()
-                        .items_center()
-                        .gap(px(18.))
-                        .px(px(18.))
-                        .h(px(40.))
-                        .text_sm()
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .cursor_pointer()
-                        .hover(|s| s.bg(rgb(0xc8c4ff)))
-                        .active(|s| s.bg(rgb(0xa39df3)))
-                        .child("Open image")
-                        .child(div().text_xs().text_color(rgb(0x4c4975)).child(shortcut))
-                        .on_click(cx.listener(|this, _, window, cx| this.pick(false, window, cx))),
-                )
-                .child(
-                    div()
-                        .id("folder")
-                        .mt_2()
-                        .px_3()
-                        .py_2()
-                        .text_sm()
-                        .cursor_pointer()
-                        .text_color(rgb(0xb9b8c9))
-                        .hover(|s| s.text_color(rgb(0xffffff)))
-                        .child("Open folder")
-                        .on_click(cx.listener(|this, _, window, cx| this.pick(true, window, cx))),
-                );
+                .child(self.welcome(ui, window, cx))
+                .child(self.preferences_button(ui, cx));
         }
-        root.when_some(self.error.clone(), |root, error| {
-            root.child(
-                div()
+        if let Some(message) = self.error.as_deref().or(self.notice.as_deref()) {
+            let is_error = self.error.is_some();
+            let message = if is_error && ui.zh {
+                translate_error(message)
+            } else {
+                message
+            };
+            let top = self.display.is_some();
+            root = root.child(
+                ui.surface()
                     .absolute()
-                    .bottom(px(22.))
-                    .text_color(rgb(0xffb6a4))
-                    .text_sm()
                     .px_4()
-                    .child(error),
-            )
-        })
+                    .py_2()
+                    .rounded(px(9.))
+                    .text_size(px(13.))
+                    .when(top, |s| s.top(px(18.)))
+                    .when(!top, |s| s.bottom(px(14.)))
+                    .when(is_error, |s| s.text_color(rgb(ui.error)))
+                    .child(message.to_owned()),
+            );
+        }
+        if let Some(menu) = self.popup {
+            root = root.child(self.menu(menu, ui, window, cx));
+        }
+        root
+    }
+}
+
+fn translate_error(error: &str) -> &'static str {
+    match error {
+        "No supported images in this folder" => "此文件夹没有支持的图片",
+        "Cannot read this folder" => "无法读取此文件夹",
+        "Cannot access this file" | "Cannot open this file" => "无法打开文件，请检查路径与权限",
+        "Unknown or unsupported image format" => "无法识别或暂不支持此图片格式",
+        "File dialog unavailable. Drop a local image here." => {
+            "无法打开选择器，请将图片或文件夹拖到这里"
+        }
+        "File exceeds 256 MiB" => "文件超过 256 MiB 限制",
+        "Image dimensions exceed safe limits" | "GIF dimensions exceed safe limits" => {
+            "图片尺寸超出安全范围"
+        }
+        "GIF exceeds the animation budget" => "GIF 超过帧数或内存上限",
+        _ => "图片数据不完整、损坏或超出支持范围",
+    }
+}
+
+fn paint_grid(
+    bounds: Bounds<gpui::Pixels>,
+    target: Bounds<gpui::Pixels>,
+    ui: Ui,
+    window: &mut Window,
+) {
+    let area = bounds.intersect(&target);
+    let (w, h) = (f32::from(area.size.width), f32::from(area.size.height));
+    if w <= 0. || h <= 0. {
+        return;
+    }
+    let (light, dark) = if ui.dark {
+        (0x303137, 0x25262b)
+    } else {
+        (0xffffff, 0xe1e2e8)
+    };
+    window.paint_quad(fill(area, rgb(light)));
+    let step = (w.max(h) / 160.).max(14.);
+    for y in 0..(h / step).ceil() as usize {
+        for x in (y % 2..(w / step).ceil() as usize).step_by(2) {
+            let (dx, dy) = (step * x as f32, step * y as f32);
+            let origin = area.origin + point(px(dx), px(dy));
+            let extent = size(px((w - dx).min(step)), px((h - dy).min(step)));
+            window.paint_quad(fill(Bounds::new(origin, extent), rgb(dark)));
+        }
     }
 }

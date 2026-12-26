@@ -5,32 +5,9 @@ use gpui::{
 };
 use lumaview::{catalog::Step, geometry::Zoom};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Command {
-    Open,
-    Folder,
-    Previous,
-    Next,
-    First,
-    Last,
-    Fit,
-    Original,
-    Enlarge,
-    Reduce,
-    Right,
-    Left,
-    Mirror,
-    Flip,
-    Info,
-    Fullscreen,
-    Play,
-    NextFrame,
-    PreviousFrame,
-    Reload,
-    Close,
-    Quit,
-    Escape,
-}
+use super::menu::Page;
+use crate::{preferences::Preferences as Prefs, ui::Ui};
+use lumaview::command::Command;
 
 pub(super) fn coords(point: Point<Pixels>) -> [f32; 2] {
     [point.x.into(), point.y.into()]
@@ -43,47 +20,55 @@ impl Viewer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        use Command::*;
-        let stroke = &event.keystroke;
-        let mods = stroke.modifiers;
-        let primary = if cfg!(target_os = "macos") {
-            mods.platform
-        } else {
-            mods.control
-        };
-        let cmd = match (primary, stroke.key.as_str()) {
-            (true, "o") if mods.shift => Folder,
-            (true, "o") => Open,
-            (true, "w") => Close,
-            (true, "q") => Quit,
-            (true, "f") => Flip,
-            (_, "f11") => Fullscreen,
-            (_, "enter") if mods.alt => Fullscreen,
-            (_, "escape") => Escape,
-            (_, "+" | "=") => Enlarge,
-            (_, "-") => Reduce,
-            (_, "0") => Fit,
-            (false, "1" | "o") => Original,
-            (false, "left" | "pageup") => Previous,
-            (false, "right" | "pagedown" | "space") => Next,
-            (false, "home") => First,
-            (false, "end") => Last,
-            (false, "up") => Right,
-            (false, "down") => Left,
-            (false, "f") => Mirror,
-            (false, "i") => Info,
-            (false, "p") => Play,
-            (false, "n") => NextFrame,
-            (false, "b") => PreviousFrame,
-            (_, "f5") | (true, "r") => Reload,
-            _ => return,
-        };
-        self.run(cmd, window, cx);
+        let key = crate::keys::key(&event.keystroke);
+        if self.popup.is_some() && self.menu_key(&key, window, cx) {
+            return;
+        }
+        if let Some(cmd) = Command::resolve(&key, &Prefs::get(cx).shortcuts) {
+            self.run(cmd, window, cx);
+        }
     }
 
     pub(super) fn run(&mut self, cmd: Command, window: &mut Window, cx: &mut Context<Self>) {
         use Command::*;
+        self.popup = None;
         match cmd {
+            NewWindow => crate::open_window(None, cx),
+            Preferences => crate::settings::open(cx),
+            Recent => self.show_menu(Page::Recent, [24., 36.], cx),
+            Checker => Prefs::edit(cx, |p| p.checker = !p.checker),
+            Slide => {
+                let ui = Ui::get(window, cx);
+                if self.catalog.len() > 1 {
+                    self.slideshow = !self.slideshow;
+                    self.schedule_slide(window, cx);
+                    self.message(
+                        if self.slideshow {
+                            ui.t("Slideshow started", "幻灯片已开始")
+                        } else {
+                            ui.t("Slideshow stopped", "幻灯片已停止")
+                        },
+                        window,
+                        cx,
+                    );
+                } else {
+                    self.message(
+                        ui.t(
+                            "Open a folder with at least two images",
+                            "文件夹中至少需要两张图片",
+                        ),
+                        window,
+                        cx,
+                    );
+                }
+            }
+            CopyImage => self.copy_image(window, cx),
+            CopyPath => self.copy_path(window, cx),
+            Reveal => {
+                if let Some(path) = &self.path {
+                    cx.reveal_path(path);
+                }
+            }
             Open | Folder => self.pick(cmd == Folder, window, cx),
             Previous => self.step(Step::Previous, window, cx),
             Next => self.step(Step::Next, window, cx),
@@ -120,8 +105,18 @@ impl Viewer {
                 self.jobs.animation = None;
                 self.advance_frame(cmd == NextFrame, cx);
             }
-            Close => window.remove_window(),
-            Quit => cx.quit(),
+            Close => {
+                Prefs::remember_bounds(window, cx);
+                window.remove_window();
+            }
+            Quit => {
+                Prefs::remember_bounds(window, cx);
+                cx.quit();
+            }
+            Escape if self.slideshow => {
+                self.slideshow = false;
+                self.jobs.slide = None;
+            }
             Escape if self.info => self.info = false,
             Escape if window.is_fullscreen() => window.toggle_fullscreen(),
             Escape => self.view.reset(Zoom::Auto),
@@ -158,6 +153,12 @@ impl Viewer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if self.display.is_some() && self.popup.is_none() {
+            self.wake(window, cx);
+            if self.info {
+                cx.notify();
+            }
+        }
         if !event.dragging() {
             if self.drag.take().is_some() {
                 cx.notify();

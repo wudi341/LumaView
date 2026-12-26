@@ -18,6 +18,9 @@ enum Scan {
 
 impl Viewer {
     pub fn open(&mut self, path: PathBuf, window: &mut Window, cx: &mut Context<Self>) {
+        self.slideshow = false;
+        self.jobs.slide = None;
+        self.popup = None;
         self.jobs.watch = None;
         self.jobs.load = None;
         self.jobs.warm = None;
@@ -124,7 +127,9 @@ impl Viewer {
 
     pub(super) fn step(&mut self, step: Step, window: &mut Window, cx: &mut Context<Self>) {
         self.backward = matches!(step, Step::Previous);
-        if let Some(index) = self.catalog.target(step, true)
+        if let Some(index) = self
+            .catalog
+            .target(step, crate::preferences::Preferences::get(cx).wrap)
             && let Some(path) = self.catalog.select(index)
         {
             self.load(path, window, cx);
@@ -132,6 +137,7 @@ impl Viewer {
     }
 
     pub(super) fn load(&mut self, path: PathBuf, window: &mut Window, cx: &mut Context<Self>) {
+        self.jobs.slide = None;
         self.path = Some(path.clone());
         self.title(window);
         self.error = None;

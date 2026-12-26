@@ -41,6 +41,82 @@ pub fn local_url(value: &str) -> Option<std::path::PathBuf> {
     parsed.to_file_path().ok()
 }
 
+/// GPUI 0.3 advertises only text on Linux. Keep the native clipboard
+/// owner alive for X11 selection requests and propagate actual write errors.
+pub fn write_image(buffer: image::RgbaImage) -> anyhow::Result<()> {
+    use std::sync::Mutex;
+    static CLIPBOARD: Mutex<Option<arboard::Clipboard>> = Mutex::new(None);
+    let mut guard = CLIPBOARD
+        .lock()
+        .unwrap_or_else(|poison| poison.into_inner());
+    if guard.is_none() {
+        *guard = Some(arboard::Clipboard::new()?);
+    }
+    let clipboard = guard
+        .as_mut()
+        .ok_or_else(|| anyhow::anyhow!("Clipboard unavailable"))?;
+    clipboard.set_image(arboard::ImageData {
+        width: buffer.width() as usize,
+        height: buffer.height() as usize,
+        bytes: buffer.into_raw().into(),
+    })?;
+    Ok(())
+}
+
+/// Some X11 WMs ignore initial coordinates without USPosition, which GPUI
+/// does not set. Request the saved *client* origin once, after mapping, with
+/// EWMH StaticGravity. On Wayland placement belongs to the compositor.
+#[cfg(target_os = "linux")]
+pub fn restore_position(window: &gpui::Window, bounds: gpui::WindowBounds) {
+    use gpui::AppContext;
+    use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+    let gpui::WindowBounds::Windowed(saved) = bounds else {
+        return;
+    };
+    let Ok(handle) = HasWindowHandle::window_handle(window) else {
+        return;
+    };
+    let RawWindowHandle::Xcb(handle) = handle.as_raw() else {
+        return;
+    };
+    let id = handle.window.get();
+    window.on_next_frame(move |window, cx| {
+        let dpi = window.scale_factor();
+        let x = (f32::from(saved.origin.x) * dpi).round() as i32;
+        let y = (f32::from(saved.origin.y) * dpi).round() as i32;
+        cx.background_spawn(async move {
+            let _ = request_origin(id, x, y);
+        })
+        .detach();
+    });
+}
+
+#[cfg(target_os = "linux")]
+fn request_origin(window: u32, x: i32, y: i32) -> anyhow::Result<()> {
+    use x11rb::{
+        connection::Connection,
+        protocol::xproto::{ClientMessageEvent, ConnectionExt, EventMask},
+    };
+    let (connection, _) = x11rb::connect(None)?;
+    let root = connection.get_geometry(window)?.reply()?.root;
+    let kind = connection
+        .intern_atom(false, b"_NET_MOVERESIZE_WINDOW")?
+        .reply()?
+        .atom;
+    let flags = 10 | (1 << 8) | (1 << 9) | (1 << 12);
+    let message = ClientMessageEvent::new(32, window, kind, [flags, x as u32, y as u32, 0, 0]);
+    connection
+        .send_event(
+            false,
+            root,
+            EventMask::SUBSTRUCTURE_REDIRECT | EventMask::SUBSTRUCTURE_NOTIFY,
+            message,
+        )?
+        .check()?;
+    connection.flush()?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::local_url;

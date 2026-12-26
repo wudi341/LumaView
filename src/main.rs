@@ -1,14 +1,59 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+mod keys;
 mod platform;
+mod preferences;
+mod settings;
+mod ui;
 mod viewer;
 
-use gpui::{App, AppContext, Bounds, TitlebarOptions, WindowBounds, WindowOptions, px, size};
+use gpui::{App, AppContext, TitlebarOptions, WindowOptions, px, size};
+use preferences::Preferences;
 use std::path::PathBuf;
 use viewer::Viewer;
 
+const IDENTIFIER: &str = "io.github.wudi341.LumaView";
+
+fn open_window(path: Option<PathBuf>, cx: &mut App) {
+    let secondary = cx
+        .windows()
+        .iter()
+        .any(|w| w.downcast::<Viewer>().is_some());
+    let bounds = Preferences::bounds(cx, secondary);
+    #[cfg(target_os = "linux")]
+    let restore =
+        !secondary && Preferences::get(cx).restore_window && Preferences::get(cx).window.is_some();
+    let options = WindowOptions {
+        titlebar: Some(TitlebarOptions {
+            title: Some("LumaView".into()),
+            ..Default::default()
+        }),
+        window_bounds: Some(bounds),
+        window_min_size: Some(size(px(380.), px(320.))),
+        app_id: Some(IDENTIFIER.into()),
+        ..Default::default()
+    };
+    let opened = cx.open_window(options, move |window, cx| {
+        #[cfg(target_os = "linux")]
+        if restore {
+            platform::restore_position(window, bounds);
+        }
+        cx.new(|cx| Viewer::new(path, window, cx))
+    });
+    cx.spawn(async move |cx| match opened.await {
+        Ok(_) => cx.update(|cx| cx.activate(true)),
+        Err(error) => {
+            eprintln!("LumaView could not create its window: {error:#}");
+            if !secondary {
+                cx.update(|cx| cx.quit());
+            }
+        }
+    })
+    .detach();
+}
+
 fn main() {
-    let path = std::env::args_os().nth(1).map(PathBuf::from);
+    let mut arguments = std::env::args_os().skip(1).map(PathBuf::from);
     let application = gpui_platform::application();
     let (send, openings) = async_channel::bounded(16);
     application.on_open_urls(move |urls| {
@@ -17,46 +62,44 @@ fn main() {
         }
     });
     application.run(move |cx: &mut App| {
-        let path = path.or_else(|| openings.try_recv().ok());
-        cx.set_app_identity("io.github.wudi341.LumaView", "LumaView");
+        cx.set_app_identity(IDENTIFIER, "LumaView");
+        Preferences::install(cx);
         cx.on_window_closed(|cx, _| {
-            if cx.windows().is_empty() {
+            if !cx
+                .windows()
+                .iter()
+                .any(|w| w.downcast::<Viewer>().is_some())
+            {
                 cx.quit();
             }
         })
         .detach();
-        let options = WindowOptions {
-            titlebar: Some(TitlebarOptions {
-                title: Some("LumaView".into()),
-                ..Default::default()
-            }),
-            window_bounds: Some(WindowBounds::Windowed(Bounds::centered(
-                None,
-                size(px(980.), px(680.)),
-                cx,
-            ))),
-            window_min_size: Some(size(px(380.), px(320.))),
-            app_id: Some("io.github.wudi341.LumaView".into()),
-            ..Default::default()
-        };
-        let opened = cx.open_window(options, move |window, cx| {
-            cx.new(|cx| Viewer::new(path, window, cx))
-        });
-        cx.spawn(async move |cx| match opened.await {
-            Ok(window) => {
-                cx.update(|cx| cx.activate(true));
-                while let Ok(path) = openings.recv().await {
-                    if window
-                        .update(cx, |view, window, cx| view.open(path, window, cx))
-                        .is_err()
-                    {
-                        break;
+        let path = arguments.next().or_else(|| openings.try_recv().ok());
+        open_window(path, cx);
+        for path in arguments.take(15) {
+            open_window(Some(path), cx);
+        }
+        cx.spawn(async move |cx| {
+            while let Ok(path) = openings.recv().await {
+                cx.update(|cx| {
+                    let viewer = cx
+                        .active_window()
+                        .and_then(|w| w.downcast::<Viewer>())
+                        .or_else(|| {
+                            cx.windows()
+                                .into_iter()
+                                .find_map(|w| w.downcast::<Viewer>())
+                        });
+                    match viewer {
+                        Some(handle) => {
+                            let _ = handle.update(cx, |viewer, window, cx| {
+                                window.activate_window();
+                                viewer.open(path, window, cx);
+                            });
+                        }
+                        None => open_window(Some(path), cx),
                     }
-                }
-            }
-            Err(error) => {
-                eprintln!("LumaView could not create its window: {error:#}");
-                cx.update(|cx| cx.quit());
+                });
             }
         })
         .detach();

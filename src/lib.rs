@@ -18,6 +18,8 @@ pub fn supported(format: ImageFormat) -> bool {
 
 pub mod cache;
 pub mod catalog;
+pub mod command;
+pub mod config;
 pub mod decode;
 pub mod geometry;
 pub mod region;

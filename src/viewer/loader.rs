@@ -1,6 +1,7 @@
 //! Shared decoded-byte cache. A cooperative gate serializes memory-heavy
 //! decodes and transformations. Cache hits never wait for a running decode.
 use super::{Displayed, Photo, Viewer};
+use crate::preferences::Preferences;
 use anyhow::{Context as _, Result, ensure};
 use gpui::{Context, RenderImage, Task, Window, prelude::*};
 use image::Frame;
@@ -174,15 +175,20 @@ impl Viewer {
             let _ = view.update_in(cx, |this, window, cx| {
                 this.jobs.load = None;
                 this.clear_display(window, cx);
-                this.view = Default::default();
+                this.view.reset(Preferences::get(cx).start_size.into());
                 match result {
                     Ok(photo) => {
                         this.display = Some(Displayed::new(photo));
+                        if let Some(path) = &this.path {
+                            Preferences::edit(cx, |settings| settings.remember(path));
+                        }
                         this.play(window, cx);
+                        this.refine(window, cx);
                         this.prefetch(window, cx);
                     }
                     Err(error) => this.error = Some(error.to_string()),
                 }
+                this.schedule_slide(window, cx);
                 cx.notify();
             });
         });
@@ -193,7 +199,11 @@ impl Viewer {
     }
 
     pub(super) fn prefetch(&mut self, window: &Window, cx: &mut Context<Self>) {
-        if self.jobs.load.is_some() || self.catalog.len() < 2 || self.display.is_none() {
+        if !Preferences::get(cx).prefetch
+            || self.jobs.load.is_some()
+            || self.catalog.len() < 2
+            || self.display.is_none()
+        {
             return;
         }
         let mut paths = Vec::new();
@@ -203,7 +213,7 @@ impl Viewer {
             [Step::Next, Step::Previous]
         };
         for step in steps {
-            if let Some(index) = self.catalog.target(step, true)
+            if let Some(index) = self.catalog.target(step, Preferences::get(cx).wrap)
                 && let Some(path) = self.catalog.at(index)
                 && !paths.iter().any(|p| p == path)
             {
@@ -390,6 +400,35 @@ impl Viewer {
             cancel,
         });
     }
+}
+
+pub(super) fn set_budget(mib: u32) {
+    cache().resize(mib as usize * MIB);
+}
+
+pub(super) async fn clipboard(
+    path: PathBuf,
+    photo: Photo,
+    op: Transform,
+    index: usize,
+) -> Result<bool> {
+    let request = Request::default();
+    let original = if photo.covers(&request) {
+        photo
+    } else {
+        fetch(path, &request).await?
+    };
+    let size = original.base.size(index);
+    let (w, h) = (u32::from(size.width), u32::from(size.height));
+    let reduced = (w, h) != original.dimensions;
+    let _permit = WORK.lock().await;
+    let data = original.base.as_bytes(index).context("Missing frame")?;
+    let mut rgba = op.apply(data, w, h).context("Bad image buffer")?;
+    for pixel in rgba.as_chunks_mut::<4>().0 {
+        pixel.swap(0, 2);
+    }
+    crate::platform::write_image(rgba)?;
+    Ok(reduced)
 }
 
 #[cfg(test)]

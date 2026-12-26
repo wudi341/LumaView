@@ -1,0 +1,308 @@
+use super::Viewer;
+use crate::{
+    keys,
+    preferences::Preferences as Prefs,
+    ui::{Icon, Ui},
+};
+use gpui::{Context, Div, MouseButton, Window, div, prelude::*, px, rgb};
+use lumaview::command::Command;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Page {
+    Main,
+    View,
+    Transform,
+    Recent,
+}
+
+#[derive(Clone, Copy)]
+pub(super) struct Popup {
+    page: Page,
+    origin: [f32; 2],
+    selected: Option<usize>,
+}
+
+#[derive(Clone, Copy)]
+enum Item {
+    Run(Command, Icon),
+    Page(Page, Icon),
+    History(usize),
+    Clear,
+}
+
+impl Page {
+    fn label(self, ui: Ui) -> &'static str {
+        match self {
+            Self::Main => ui.t("Back", "返回"),
+            Self::View => ui.t("View", "显示"),
+            Self::Transform => ui.t("Rotate and flip", "旋转和翻转"),
+            Self::Recent => Command::Recent.label(ui.zh),
+        }
+    }
+}
+
+impl Viewer {
+    pub(super) fn show_menu(&mut self, page: Page, origin: [f32; 2], cx: &mut Context<Self>) {
+        self.drag = None;
+        self.over_controls = false;
+        self.popup = Some(Popup {
+            page,
+            origin,
+            selected: None,
+        });
+        cx.notify();
+    }
+
+    fn items(&self, page: Page, cx: &Context<Self>) -> Vec<Item> {
+        use Command::*;
+        use Item::Run;
+        let prefs = Prefs::get(cx);
+        let mut entries = Vec::new();
+        if page != Page::Main {
+            entries.push(Item::Page(Page::Main, Icon::Back));
+        }
+        match page {
+            Page::Main => {
+                entries.extend([Run(Open, Icon::Image), Run(Folder, Icon::Folder)]);
+                if !prefs.recent.is_empty() {
+                    entries.push(Item::Page(Page::Recent, Icon::Clock));
+                }
+                entries.push(Run(NewWindow, Icon::Window));
+                if let Some(display) = &self.display {
+                    entries.push(Item::Page(Page::View, Icon::Fit));
+                    entries.push(Item::Page(Page::Transform, Icon::RotateR));
+                    if display.pixels.frame_count() > 1 {
+                        entries.push(Run(
+                            Play,
+                            if self.jobs.animation.is_some() {
+                                Icon::Pause
+                            } else {
+                                Icon::Play
+                            },
+                        ));
+                    }
+                    if self.catalog.len() > 1 {
+                        entries.push(Run(Slide, Icon::Slide));
+                    }
+                    entries.extend([
+                        Run(Info, Icon::Info),
+                        Run(CopyImage, Icon::Copy),
+                        Run(CopyPath, Icon::Link),
+                        Run(Reveal, Icon::Folder),
+                    ]);
+                }
+                if self.path.is_some() {
+                    entries.push(Run(Reload, Icon::Reload));
+                }
+                entries.extend([
+                    Run(Fullscreen, Icon::Full),
+                    Run(Preferences, Icon::Settings),
+                ]);
+            }
+            Page::View => {
+                entries.extend([
+                    Run(Enlarge, Icon::Plus),
+                    Run(Reduce, Icon::Minus),
+                    Run(Fit, Icon::Fit),
+                    Run(Original, Icon::Actual),
+                    Run(Checker, Icon::Grid),
+                ]);
+                if self
+                    .display
+                    .as_ref()
+                    .is_some_and(|d| d.pixels.frame_count() > 1)
+                {
+                    entries.extend([Run(PreviousFrame, Icon::Back), Run(NextFrame, Icon::Next)]);
+                }
+            }
+            Page::Transform => entries.extend([
+                Run(Left, Icon::RotateL),
+                Run(Right, Icon::RotateR),
+                Run(Mirror, Icon::Mirror),
+                Run(Flip, Icon::Flip),
+            ]),
+            Page::Recent => {
+                entries.extend((0..prefs.recent.len()).map(Item::History));
+                if !prefs.recent.is_empty() {
+                    entries.push(Item::Clear);
+                }
+            }
+        }
+        entries
+    }
+
+    fn activate_item(&mut self, item: Item, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(menu) = self.popup.take() else {
+            return;
+        };
+        match item {
+            Item::Run(cmd, _) => self.run(cmd, window, cx),
+            Item::Page(page, _) => self.show_menu(page, menu.origin, cx),
+            Item::History(index) => {
+                if let Some(path) = Prefs::get(cx).recent.get(index).cloned() {
+                    self.open(path, window, cx);
+                }
+            }
+            Item::Clear => Prefs::edit(cx, |p| p.recent.clear()),
+        }
+        if self.popup.is_none() && self.display.is_some() {
+            self.wake(window, cx);
+        }
+        cx.notify();
+    }
+
+    pub(super) fn menu_key(
+        &mut self,
+        key: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let Some(mut menu) = self.popup else {
+            return false;
+        };
+        let items = self.items(menu.page, cx);
+        match key {
+            "escape" => {
+                self.popup = None;
+                self.wake(window, cx);
+            }
+            "left" if menu.page != Page::Main => self.show_menu(Page::Main, menu.origin, cx),
+            "up" | "down" => {
+                let n = items.len();
+                menu.selected = Some(if key == "down" {
+                    menu.selected.map_or(0, |i| (i + 1) % n)
+                } else {
+                    menu.selected.map_or(n - 1, |i| (i + n - 1) % n)
+                });
+                self.popup = Some(menu);
+            }
+            "enter" | "right" => {
+                if let Some(&item) = menu.selected.and_then(|i| items.get(i))
+                    && (key == "enter" || matches!(item, Item::Page(..)))
+                {
+                    self.activate_item(item, window, cx);
+                }
+            }
+            _ => return false,
+        }
+        cx.notify();
+        true
+    }
+
+    pub(super) fn menu(&self, menu: Popup, ui: Ui, window: &Window, cx: &mut Context<Self>) -> Div {
+        let entries = self.items(menu.page, cx);
+        let width = if menu.page == Page::Recent {
+            318.
+        } else {
+            282.
+        };
+        let size = window.viewport_size();
+        let height = (entries.len() as f32 * 32. + 18.).min(f32::from(size.height) - 16.);
+        let left = menu.origin[0]
+            .min(f32::from(size.width) - width - 8.)
+            .max(8.);
+        let top = menu.origin[1]
+            .min(f32::from(size.height) - height - 8.)
+            .max(8.);
+        let mut panel = ui
+            .surface()
+            .id(("menu", menu.page as usize))
+            .absolute()
+            .left(px(left))
+            .top(px(top))
+            .w(px(width))
+            .max_h(px(height))
+            .p(px(6.))
+            .overflow_y_scroll()
+            .occlude();
+        let prefs = Prefs::get(cx).clone();
+        for (index, item) in entries.into_iter().enumerate() {
+            let (label, icon, key, selected) = match item {
+                Item::Run(cmd, icon) => {
+                    let selected = match cmd {
+                        Command::Info => self.info,
+                        Command::Slide => self.slideshow,
+                        Command::Checker => prefs.checker,
+                        Command::Fullscreen => window.is_fullscreen(),
+                        _ => false,
+                    };
+                    (
+                        cmd.label(ui.zh).to_string(),
+                        icon,
+                        keys::display(cmd, &prefs.shortcuts),
+                        selected,
+                    )
+                }
+                Item::Page(page, icon) => (page.label(ui).to_owned(), icon, String::new(), false),
+                Item::History(i) => {
+                    let path = &prefs.recent[i];
+                    (
+                        path.file_name()
+                            .unwrap_or_default()
+                            .to_string_lossy()
+                            .into_owned(),
+                        Icon::Image,
+                        String::new(),
+                        false,
+                    )
+                }
+                Item::Clear => (
+                    ui.t("Clear history", "清空记录").to_owned(),
+                    Icon::Close,
+                    String::new(),
+                    false,
+                ),
+            };
+            let color = if selected { ui.accent } else { ui.muted };
+            panel =
+                panel.child(
+                    div()
+                        .id(("item", index))
+                        .flex()
+                        .items_center()
+                        .gap(px(10.))
+                        .rounded(px(7.))
+                        .cursor_pointer()
+                        .h(px(32.))
+                        .px(px(8.))
+                        .text_size(px(13.))
+                        .when(menu.selected == Some(index), |s| s.bg(rgb(ui.selection)))
+                        .hover(move |s| s.bg(rgb(ui.hover)))
+                        .child(if selected { Icon::Check } else { icon }.draw(color, 16.))
+                        .child(div().flex_1().min_w_0().truncate().child(label))
+                        .when(!key.is_empty(), |s| {
+                            s.child(div().text_xs().text_color(rgb(ui.muted)).child(key))
+                        })
+                        .when(matches!(item,Item::Page(page,_) if page!=Page::Main), |s| {
+                            s.child(Icon::Next.draw(ui.muted, 14.))
+                        })
+                        .on_click(cx.listener(move |this, _, window, cx| {
+                            this.activate_item(item, window, cx)
+                        })),
+                );
+        }
+        div()
+            .absolute()
+            .top_0()
+            .left_0()
+            .size_full()
+            .occlude()
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(|this, _, window, cx| {
+                    this.popup = None;
+                    this.wake(window, cx);
+                    cx.stop_propagation();
+                    cx.notify();
+                }),
+            )
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(|this, event: &gpui::MouseDownEvent, _, cx| {
+                    this.show_menu(Page::Main, super::input::coords(event.position), cx);
+                    cx.stop_propagation();
+                }),
+            )
+            .child(panel)
+    }
+}
