@@ -34,9 +34,24 @@ macOS 以只读方式挂载 DMG，核对应用 ZIP、临时签名、可执行文
 
 [Dependency CSV](dependencies.csv) · [Generator](inventory.py) · [Distribution terms](../../../THIRD_PARTY.md)
 
-The CSV contains all 709 external locked packages. The three platform columns mark inclusion in the default normal dependency graph, not reachability of an individual function in the final executable. 581 distinct package versions appear on at least one platform. Of those, 285 occur on all three and 46 use a versioned supplemental notice. All three lists were compared with the package text files by crate name and version. The optional HEVC implementation, developer utilities and other target-only dependencies are still visible in the lockfile. The license column preserves the original spelling from each manifest. The first column hashes the crate archive, not a compiled library.
+The CSV covers all 709 external locked packages. The three platform columns follow normal edges reported by target-filtered `cargo metadata`, matching the conservative notice generator. Of the 581 distinct package versions covered, 285 occur on all three platforms and 46 use a versioned supplemental notice. All three lists were compared with the package text files by crate name and version. The lockfile also covers optional features, developer utilities and other targets. The license column preserves the spelling from each manifest. The first column identifies the downloaded crate archive by SHA-256.
 
-明细列出锁文件中的 709 个外部包。平台列表示是否进入该平台的默认常规依赖图，不能据此判断某个函数是否被最终链接。三端去重共 581 个包版本，其中 285 个为三端共有，46 个使用按版本登记的补充声明。按名称和版本与三端成品中的文本逐项核对。可选的 HEVC 实现、开发工具和其他平台依赖仍可见于锁文件。许可列保留上游原始写法。首列为 crate 归档散列。
+明细列出锁文件中的 709 个外部包。平台列沿目标平台过滤后的 `cargo metadata` 常规依赖关系生成，与随包声明采用相同的保守范围。三端去重共 581 个包版本，其中 285 个为三端共有，46 个使用按版本登记的补充声明。按名称和版本与三端成品中的文本逐项核对。锁文件还包含可选功能、开发工具和其他平台依赖。许可列保留上游原始写法。首列为 crate 归档散列。
+
+The generator separately checks `cargo tree --locked --target TARGET --edges normal` with the application's default features. Cargo can report additional packages in metadata, including optional dependencies. For example, the default tree does not contain the ravif encoder, rav1e or paste. The notice inventory keeps their declarations. Both graph views can include compile-time macros. Neither measures which functions survive linking.
+
+生成脚本还按默认功能独立检查各目标的 `cargo tree --edges normal`。元数据可包含额外的可选依赖，例如默认常规依赖树中没有 ravif 编码器、rav1e 或 paste，但声明清单仍保留其条款。两种统计均可能包含编译时的过程宏，不能据此判断最终二进制中保留了哪些函数。
+
+| Target · 平台 | Default tree · 默认常规树 | Notices · 声明 | Missing · 漏项 |
+| --- | ---: | ---: | ---: |
+| Apple Silicon | 293 | 337 | 0 |
+| Windows x86-64 | 277 | 335 | 0 |
+| Linux x86-64 | 452 | 495 | 0 |
+| Distinct versions · 三端去重 | 513 | 581 | 0 |
+
+Rust 1.101.0 on Linux reproduced all three target trees. The macOS runtime shader option produced the same tree. The script stops if the tree contains an entry missing from the notice inventory or if the alternate shader configuration changes that tree. A negative control removed GPUI 0.3.0 from the in-memory macOS inventory and the check correctly failed. The complete inventory regenerated the original CSV byte for byte.
+
+使用 Linux 上的 Rust 1.101.0 按目标分别解析。macOS 启用运行时着色器后得到相同的常规依赖树。出现声明漏项或备用着色器配置改变依赖树时，脚本停止并报错。负向验证只在内存中从 macOS 清单去掉 GPUI 0.3.0，检查按预期失败。完整清单重新生成的 CSV 与原文件逐字节一致。
 
 Reproduce at the repository root with Python 3.11 or later. This reporting script uses Python's built-in TOML reader. It does not change the binary build requirements.
 

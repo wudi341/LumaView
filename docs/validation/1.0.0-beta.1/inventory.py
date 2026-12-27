@@ -2,6 +2,7 @@
 import csv
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tomllib
@@ -10,6 +11,7 @@ import tomllib
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "scripts"))
 from notices import dependencies, notice_files
+from tool_env import run_local
 
 
 TARGETS = {
@@ -28,6 +30,39 @@ def key(package):
     return package["name"], package["version"]
 
 
+def normal_tree(target, *extra):
+    """Read the default-feature normal edges independently of cargo metadata."""
+    listing = subprocess.check_output([
+        "cargo", "tree", "--locked", "--target", target, "--edges", "normal",
+        "--color", "never", "--prefix", "none", "--format", "{p}", *extra,
+    ], cwd=ROOT, text=True, encoding="utf-8").splitlines()
+    if not listing or not listing[0].startswith("lumaview v1.0.0-beta.1 ("):
+        raise ValueError("Expected the beta.1 application as tree root")
+    keys = set()
+    for line in listing[1:]:
+        match = re.fullmatch(r"([\w-]+) v([\w.+-]+)(?: \(proc-macro\))?(?: \(\*\))?", line)
+        if not match:
+            raise ValueError(f"Unrecognized cargo tree entry for {target}")
+        keys.add(match.groups())
+    if not keys:
+        raise ValueError(f"Empty dependency tree for {target}")
+    return keys
+
+
+def check_coverage(normal):
+    union = set()
+    for column, target in TARGETS.items():
+        tree = normal_tree(target)
+        if missing := tree - normal[column]:
+            raise ValueError(f"Missing from {target} notices: {sorted(missing)}")
+        if column == "macos_arm64" and tree != normal_tree(target, "--features", "runtime-shaders"):
+            raise ValueError("Review runtime shader dependencies separately")
+        union.update(tree)
+        print(f"{target}  tree {len(tree)}  notice inventory {len(normal[column])}", file=sys.stderr)
+    print(f"Distinct tree entries {len(union)}  inventory {len(set.union(*normal.values()))}",
+          file=sys.stderr)
+
+
 def generate():
     lock = tomllib.loads((ROOT / "Cargo.lock").read_text(encoding="utf-8"))
     if ("lumaview", "1.0.0-beta.1") not in {key(p) for p in lock["package"]}:
@@ -37,6 +72,7 @@ def generate():
         raise ValueError("The package identities do not match Cargo.lock")
     normal = {column: {key(p) for p in dependencies(metadata("--filter-platform", target))}
               for column, target in TARGETS.items()}
+    check_coverage(normal)
     extra = json.loads((ROOT / "packaging/notices/index.json").read_text(encoding="utf-8"))
     writer = csv.writer(sys.stdout, lineterminator="\n")
     writer.writerow(["crate_sha256", "crate", "version", "license_as_declared", *normal, "notice_origin"])
@@ -57,4 +93,4 @@ def generate():
 
 
 if __name__ == "__main__":
-    generate()
+    run_local(generate)

@@ -57,6 +57,10 @@ cargo-deny 0.22.3 passed license and source checks. cargo-audit 0.23.0 with the 
 | zvariant 5.15.1 | [RUSTSEC-2026-0370](https://rustsec.org/advisories/RUSTSEC-2026-0370.html) |
 | zvariant_derive 5.15.1 | [RUSTSEC-2026-0372](https://rustsec.org/advisories/RUSTSEC-2026-0372.html) |
 
+The [target tree comparison](validation/1.0.0-beta.1/README.md#license-inventory--许可明细) separates the five lockfile warnings from the default build graphs. All three targets reach ttf-parser through GPUI. The Linux accessibility stack reaches zbus_names through zbus, zvariant through AT-SPI and the zvariant_derive procedural macro through zvariant. No default normal tree contains paste. All five remain covered by the lockfile audit. Replacing a transitive package requires a compatible upstream change and platform testing.
+
+按目标交叉核对后，三端默认常规依赖树均经 GPUI 引入 ttf-parser。Linux 辅助功能栈还经 zbus 引入 zbus_names，经 AT-SPI 引入 zvariant，后者使用 zvariant_derive 过程宏。三端默认常规树均未出现 paste。锁文件审计继续保留全部五条维护状态提醒。替换间接依赖需核实上游兼容性并重新做平台验证。
+
 ## Recheck · 复查
 
 Use a full, up-to-date clone. Compare advertised remote refs with fetched refs before auditing. Run the staged variant only in a working tree with your own noreply identity configured. The Python check reviews raw identities, ref names, commit and tag text, tree entry names, text, binary strings and NUL-separated ASCII addresses. It flags submodules for separate review. Check compressed metadata, embedded paths and attribution separately. Gitleaks and the address check are complementary.
