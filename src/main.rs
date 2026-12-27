@@ -15,16 +15,33 @@ use std::path::PathBuf;
 use viewer::{Opening, Viewer};
 
 const IDENTIFIER: &str = "io.github.wudi341.LumaView";
+const MAX_OPEN: usize = 16;
+
+fn viewer_count(cx: &App) -> usize {
+    cx.windows()
+        .iter()
+        .filter(|w| w.downcast::<Viewer>().is_some())
+        .count()
+}
 
 fn open_window(path: Option<PathBuf>, cx: &mut App) {
-    let secondary = cx
-        .windows()
-        .iter()
-        .any(|w| w.downcast::<Viewer>().is_some());
-    let bounds = Preferences::bounds(cx, secondary);
+    open_window_at(path, viewer_count(cx), cx);
+}
+
+fn open_windows(paths: impl Iterator<Item = PathBuf>, cx: &mut App) {
+    // GPUI schedules window creation. During one event, the previous
+    // windows may not yet appear in cx.windows().
+    let first = viewer_count(cx);
+    for (offset, path) in paths.take(MAX_OPEN).enumerate() {
+        open_window_at(Some(path), first + offset, cx);
+    }
+}
+
+fn open_window_at(path: Option<PathBuf>, index: usize, cx: &mut App) {
+    let bounds = Preferences::bounds(cx, index);
     #[cfg(target_os = "linux")]
     let restore =
-        !secondary && Preferences::get(cx).restore_window && Preferences::get(cx).window.is_some();
+        index > 0 || Preferences::get(cx).restore_window && Preferences::get(cx).window.is_some();
     // Window creation initializes the graphics backend. Give the file
     // worker that time to produce a preview without waiting on the UI.
     let opening = path.map(|path| {
@@ -58,9 +75,11 @@ fn open_window(path: Option<PathBuf>, cx: &mut App) {
         Ok(_) => cx.update(|cx| cx.activate(true)),
         Err(error) => {
             eprintln!("LumaView could not create its window: {error:#}");
-            if !secondary {
-                cx.update(|cx| cx.quit());
-            }
+            cx.update(|cx| {
+                if viewer_count(cx) == 0 {
+                    cx.quit();
+                }
+            });
         }
     })
     .detach();
@@ -75,7 +94,7 @@ fn main() -> std::process::ExitCode {
         },
     };
     let started = std::time::Instant::now();
-    let mut check = false;
+    let mut check = 0;
     let ready = Arc::new(AtomicBool::new(false));
     let success = ready.clone();
     let mut args = std::env::args_os().skip(1).peekable();
@@ -101,59 +120,65 @@ fn main() -> std::process::ExitCode {
             );
             return ExitCode::SUCCESS;
         }
-        if cfg!(target_os = "macos") && arg == "--check-open-event" {
+        if cfg!(target_os = "macos") && (arg == "--check-open-event" || arg == "--check-open-batch")
+        {
             // No positional file is allowed. Only an OS-delivered URL can
             // paint an image in this diagnostic session.
-            check = true;
+            check = if arg == "--check-open-event" { 1 } else { 3 };
             args.next();
             if args.len() != 0 {
                 return ExitCode::FAILURE;
             }
-        } else if arg == "--check-window" {
-            check = true;
+        } else if arg == "--check-window" || arg == "--check-windows" {
+            let single = arg == "--check-window";
             args.next();
-            if args.len() != 1 {
-                eprintln!("Expected a single local image path");
+            check = args.len();
+            if (single && check != 1) || (!single && !(2..=MAX_OPEN).contains(&check)) {
+                eprintln!("Unexpected number of local image paths");
                 return ExitCode::FAILURE;
             }
         } else if arg == "--" {
             args.next();
         }
     }
-    let mut arguments = args.map(PathBuf::from);
+    let mut arguments: Vec<_> = args.take(MAX_OPEN).map(PathBuf::from).collect();
     let application = gpui_platform::application();
     let (send, openings) = async_channel::bounded(16);
     application.on_open_urls(move |urls| {
-        for path in urls.into_iter().filter_map(|url| platform::local_url(&url)) {
-            let _ = send.try_send(path);
+        let paths: Vec<_> = urls
+            .into_iter()
+            .filter_map(|url| platform::local_url(&url))
+            .take(MAX_OPEN)
+            .collect();
+        if !paths.is_empty() {
+            let _ = send.try_send(paths);
         }
     });
     application.run(move |cx: &mut App| {
         cx.set_app_identity(IDENTIFIER, "LumaView");
-        if check {
-            diagnostics::Check::install(started, success, cx);
+        if check > 0 {
+            diagnostics::Check::install(started, check, success, cx);
             Preferences::temporary(cx);
         } else {
             Preferences::install(cx);
         }
         native_menu::install(cx);
         cx.on_window_closed(|cx, _| {
-            if !cx
-                .windows()
-                .iter()
-                .any(|w| w.downcast::<Viewer>().is_some())
-            {
+            if viewer_count(cx) == 0 {
                 cx.quit();
             }
         })
         .detach();
-        let path = arguments.next().or_else(|| openings.try_recv().ok());
-        open_window(path, cx);
-        for path in arguments.take(15) {
-            open_window(Some(path), cx);
+        if arguments.is_empty() {
+            arguments = openings.try_recv().unwrap_or_default();
+        }
+        if arguments.is_empty() {
+            open_window(None, cx);
+        } else {
+            open_windows(arguments.into_iter(), cx);
         }
         cx.spawn(async move |cx| {
-            while let Ok(path) = openings.recv().await {
+            while let Ok(paths) = openings.recv().await {
                 cx.update(|cx| {
                     let viewer = cx
                         .active_window()
@@ -167,17 +192,17 @@ fn main() -> std::process::ExitCode {
                         Some(handle) => {
                             let _ = handle.update(cx, |viewer, window, cx| {
                                 window.activate_window();
-                                viewer.open(path, window, cx);
+                                viewer.open_group(paths, window, cx);
                             });
                         }
-                        None => open_window(Some(path), cx),
+                        None => open_windows(paths.into_iter(), cx),
                     }
                 });
             }
         })
         .detach();
     });
-    if check && !ready.load(Ordering::Acquire) {
+    if check > 0 && !ready.load(Ordering::Acquire) {
         ExitCode::FAILURE
     } else {
         ExitCode::SUCCESS

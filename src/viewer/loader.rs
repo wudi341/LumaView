@@ -52,14 +52,37 @@ impl Preload {
 pub(super) struct Stamp {
     size: u64,
     modified: Option<SystemTime>,
+    #[cfg(unix)]
+    identity: (u64, u64, i64, i64),
+    #[cfg(windows)]
+    identity: Option<(u64, u64, Option<u64>)>,
 }
 
 impl Stamp {
-    fn read(path: &Path) -> Result<Self> {
+    pub(super) fn read(path: &Path) -> Result<Self> {
+        #[cfg(unix)]
+        use std::os::unix::fs::MetadataExt;
+
+        #[cfg(not(windows))]
         let meta = fs::metadata(path).context("Cannot access this file")?;
+        #[cfg(windows)]
+        let file = fs::File::open(path).context("Cannot access this file")?;
+        #[cfg(windows)]
+        let meta = file.metadata()?;
+        ensure!(meta.is_file(), "Choose a regular image file");
         Ok(Self {
             size: meta.len(),
             modified: meta.modified().ok(),
+            #[cfg(unix)]
+            identity: (meta.dev(), meta.ino(), meta.ctime(), meta.ctime_nsec()),
+            #[cfg(windows)]
+            identity: winapi_util::file::information(&file).ok().map(|id| {
+                (
+                    id.volume_serial_number(),
+                    id.file_index(),
+                    id.creation_time(),
+                )
+            }),
         })
     }
 }
@@ -102,6 +125,10 @@ fn cache() -> std::sync::MutexGuard<'static, Photos> {
 
 pub(super) fn invalidate(path: &Path) {
     cache().remove(&path.to_owned());
+}
+
+pub(super) fn invalidate_directory(dir: &Path) {
+    cache().retain_keys(|path| path.parent() != Some(dir));
 }
 
 impl Photo {
@@ -160,25 +187,48 @@ async fn fetch(path: PathBuf, request: &Request) -> Result<Photo> {
     }
     let _permit = WORK.lock().await;
     request.cancel.check()?;
-    // A previous requester may have completed while we waited for the gate.
+    // The stamp may have changed while we waited for the gate. A prior
+    // requester may also have populated the cache in the meantime.
+    let stamp = Stamp::read(&path)?;
     if let Some(photo) = hit(&path, stamp, request) {
         return Ok(photo);
     }
-    let decoded = decode::load_for(&path, request)?;
-    request.cancel.check()?;
-    let mut photo = Photo::from(decoded);
+    let photo = decode_stable(&path, stamp, request, decode::load_for)?;
     let bytes = photo.decoded_bytes();
-    if Stamp::read(&path)? == stamp {
-        photo.stamp = Some(stamp);
-        let mut cache = cache();
-        if request
-            .preload_budget
-            .is_none_or(|budget| bytes <= budget.min(cache.budget() / 2))
-        {
-            cache.put(path, photo.clone(), bytes);
-        }
+    let mut cache = cache();
+    if request
+        .preload_budget
+        .is_none_or(|budget| bytes <= budget.min(cache.budget() / 2))
+    {
+        cache.put(path, photo.clone(), bytes);
     }
     Ok(photo)
+}
+
+/// An editor can replace the file between the header and the last row.
+/// Never publish that result. Allow one retry for a foreground read only.
+fn decode_stable(
+    path: &Path,
+    mut stamp: Stamp,
+    request: &Request,
+    mut decode: impl FnMut(&Path, &Request) -> Result<decode::Decoded>,
+) -> Result<Photo> {
+    for attempt in 0..2 {
+        request.cancel.check()?;
+        let result = decode(path, request);
+        request.cancel.check()?;
+        let after = Stamp::read(path)?;
+        if after == stamp {
+            let mut photo = Photo::from(result?);
+            photo.stamp = Some(stamp);
+            return Ok(photo);
+        }
+        if request.preload_budget.is_some() || attempt != 0 {
+            break;
+        }
+        stamp = after;
+    }
+    anyhow::bail!("File changed while opening. Reload to try again.")
 }
 
 /// Budget first for the active image. At larger viewports there may only
@@ -606,6 +656,64 @@ pub(super) async fn thumbnail(path: PathBuf, cancel: Cancel) -> Result<Arc<Rende
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn atomic_replacement_with_same_size_and_time_is_not_a_cache_hit() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let path = dir.path().join("image.bmp");
+        let second = dir.path().join("new.bmp");
+        image::RgbImage::from_pixel(30, 20, image::Rgb([240, 0, 0])).save(&path)?;
+        image::RgbImage::from_pixel(30, 20, image::Rgb([0, 240, 0])).save(&second)?;
+        let modified = fs::metadata(&path)?.modified()?;
+        fs::OpenOptions::new()
+            .write(true)
+            .open(&second)?
+            .set_modified(modified)?;
+        let old = futures_lite::future::block_on(fetch(path.clone(), &Request::default()))?;
+        fs::rename(&second, &path)?;
+        let after = Stamp::read(&path)?;
+        let before = old.stamp.context("Initial stamp")?;
+        assert_eq!(before.size, after.size);
+        assert_eq!(before.modified, after.modified);
+        assert!(before != after);
+        let new = futures_lite::future::block_on(fetch(path.clone(), &Request::default()))?;
+        assert_eq!(
+            &new.base.as_bytes(0).expect("frame")[..4],
+            &[0, 240, 0, 255]
+        );
+        assert!(!Arc::ptr_eq(&new.base, &old.base));
+        invalidate(&path);
+        Ok(())
+    }
+
+    #[test]
+    fn a_change_mid_decode_retries_once_and_never_returns_unstable_data() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let path = dir.path().join("change.bmp");
+        for (preloading, keep_changing) in [(false, false), (false, true), (true, false)] {
+            let request = Request {
+                preload_budget: preloading.then_some(65536),
+                ..Default::default()
+            };
+            image::RgbImage::new(9, 4).save(&path)?;
+            let mut count = 0;
+            let result = decode_stable(&path, Stamp::read(&path)?, &request, |path, request| {
+                count += 1;
+                let data = decode::load_for(path, request)?;
+                if count == 1 || keep_changing {
+                    image::RgbImage::new(12 * count, 4).save(path)?;
+                }
+                Ok(data)
+            });
+            assert_eq!(count, if preloading { 1 } else { 2 });
+            if keep_changing || preloading {
+                assert!(result.is_err());
+            } else {
+                assert_eq!(result?.dimensions, (12, 4));
+            }
+        }
+        Ok(())
+    }
 
     #[test]
     fn only_the_selected_preload_survives_navigation() {

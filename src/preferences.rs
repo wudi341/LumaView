@@ -126,9 +126,9 @@ impl Preferences {
         }
     }
 
-    pub fn bounds(cx: &App, secondary: bool) -> WindowBounds {
+    pub fn bounds(cx: &App, index: usize) -> WindowBounds {
         let prefs = Self::get(cx);
-        if !secondary
+        if index == 0
             && prefs.restore_window
             && let Some(saved) = prefs.window
         {
@@ -166,6 +166,24 @@ impl Preferences {
                 .height
                 .min((available.height - px(64.)).max(px(320.)));
         }
-        WindowBounds::Windowed(Bounds::centered(None, wanted, cx))
+        let mut bounds = Bounds::centered(None, wanted, cx);
+        if index > 0
+            && let Some(display) = cx.primary_display()
+        {
+            let available = display.bounds().size;
+            // Fan out around the center so that a batch stays reachable
+            // even on a short laptop screen with very little vertical room.
+            let step = index.div_ceil(2) % 9;
+            let sign = if index.is_multiple_of(2) { -1. } else { 1. };
+            let offset = |space: gpui::Pixels| {
+                let margin = (f32::from(space) / 2.).max(0.);
+                px(sign * (24. * step as f32).min(margin))
+            };
+            bounds.origin += point(
+                offset(available.width - wanted.width),
+                offset(available.height - wanted.height - px(64.)),
+            );
+        }
+        WindowBounds::Windowed(bounds)
     }
 }

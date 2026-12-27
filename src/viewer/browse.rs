@@ -67,6 +67,19 @@ impl Opening {
 }
 
 impl Viewer {
+    pub(crate) fn open_group(
+        &mut self,
+        paths: Vec<PathBuf>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let mut items = paths.into_iter().take(crate::MAX_OPEN);
+        if let Some(path) = items.next() {
+            self.open(path, window, cx);
+            crate::open_windows(items, cx);
+        }
+    }
+
     pub fn open(&mut self, path: PathBuf, window: &mut Window, cx: &mut Context<Self>) {
         self.begin(Opening::start(path, viewport(window), cx), window, cx);
     }
@@ -261,22 +274,23 @@ impl Viewer {
         let selection = cx.prompt_for_paths(PathPromptOptions {
             files: !directory,
             directories: directory,
-            multiple: false,
+            multiple: !directory && self.reference.is_none(),
             prompt: None,
         });
         cx.spawn_in(window, async move |view, cx| {
             let outcome = match selection.await {
-                Ok(Ok(paths)) => Ok(paths.and_then(|mut paths| paths.pop())),
+                Ok(Ok(paths)) => Ok(paths.filter(|items| !items.is_empty())),
                 #[cfg(target_os = "linux")]
                 _ => cx
                     .background_spawn(async move { crate::platform::gtk_picker(directory) })
                     .await
+                    .map(|path| path.map(|p| vec![p]))
                     .map_err(|_| ()),
                 #[cfg(not(target_os = "linux"))]
                 _ => Err(()),
             };
             let _ = view.update_in(cx, |viewer, window, cx| match outcome {
-                Ok(Some(file)) => viewer.open(file, window, cx),
+                Ok(Some(files)) => viewer.open_group(files, window, cx),
                 Ok(None) => viewer.cancel_comparison_pick(window, cx),
                 Err(()) => {
                     viewer.cancel_comparison_pick(window, cx);

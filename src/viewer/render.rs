@@ -102,28 +102,37 @@ impl Render for Viewer {
             // hitbox can be skipped even when submission is inside the view.
             .on_drag_move(
                 cx.listener(|this, event: &gpui::DragMoveEvent<ExternalPaths>, _, cx| {
-                    this.external_path = event.drag(cx).paths().first().cloned();
+                    let paths = event.drag(cx).paths();
+                    let paths = &paths[..paths.len().min(crate::MAX_OPEN)];
+                    if this.external_paths != paths {
+                        this.external_paths = paths.to_vec();
+                    }
                 }),
             )
-            .on_file_drop_exit(cx.listener(|this, _, _, _| this.external_path = None))
+            .on_file_drop_exit(cx.listener(|this, _, _, _| this.external_paths.clear()))
             .on_mouse_up_out(
                 MouseButton::Left,
                 cx.listener(|this, event: &gpui::MouseUpEvent, window, cx| {
                     let area = Bounds::new(point(px(0.), px(0.)), window.viewport_size());
                     if cx.has_active_drag()
                         && area.contains(&event.position)
-                        && let Some(path) = this.external_path.take()
+                        && !this.external_paths.is_empty()
                     {
-                        this.open(path, window, cx);
+                        let paths = std::mem::take(&mut this.external_paths);
+                        this.open_group(paths, window, cx);
                         cx.stop_propagation();
                     }
                 }),
             )
             .on_drop(cx.listener(|this, paths: &ExternalPaths, window, cx| {
-                this.external_path = None;
-                if let Some(path) = paths.0.first() {
-                    this.open(path.clone(), window, cx);
-                }
+                this.external_paths.clear();
+                let paths = paths
+                    .paths()
+                    .iter()
+                    .take(crate::MAX_OPEN)
+                    .cloned()
+                    .collect();
+                this.open_group(paths, window, cx);
             }));
 
         if let (Some(display), Some(space)) = (&self.display, self.space(window)) {
@@ -252,6 +261,7 @@ fn translate_error(error: &str) -> &'static str {
         "File dialog unavailable. Drop a local image here." => {
             "无法打开选择器，请将图片或文件夹拖到这里"
         }
+        "File changed while opening. Reload to try again." => "打开时文件发生变化，请重新载入",
         "File exceeds 256 MiB" => "文件超过 256 MiB 限制",
         "Image dimensions exceed safe limits" | "Animation dimensions exceed safe limits" => {
             "图片尺寸超出安全范围"

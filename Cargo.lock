@@ -3164,7 +3164,7 @@ dependencies = [
 
 [[package]]
 name = "lumaview"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "anyhow",
  "arboard",
@@ -3188,6 +3188,7 @@ dependencies = [
  "tempfile",
  "toml 1.2.3+spec-1.1.0",
  "url",
+ "winapi-util",
  "x11rb",
  "zune-jpeg",
 ]

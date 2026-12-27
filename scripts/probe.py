@@ -19,24 +19,33 @@ def report(text):
             print(text, file=out)
 
 
-def launch_services(app, fixture, expected):
+def confirm_frames(output, sizes):
+    if output.count("LumaView frame ready |") != len(sizes) or any(
+            f"LumaView frame ready | {size} |" not in output for size in sizes):
+        raise SystemExit(f"Expected one rendered window per image ({sizes}). {output}")
+    report(output.strip())
+
+
+def launch_services(app, fixtures, sizes):
     # Open an explicit application, without changing the default file handler.
     with tempfile.TemporaryDirectory(prefix="lumaview-open-") as tmp:
         root = Path(tmp)
-        photo = root / "图 01 #.heic"
-        shutil.copyfile(fixture, photo)
+        photos = []
+        for n, fixture in enumerate(fixtures, 1):
+            photo = root / f"图 {n:02} #{fixture.suffix}"
+            shutil.copyfile(fixture, photo)
+            photos.append(photo)
         output = root / "stdout.log"
         errors = root / "stderr.log"
         subprocess.run(["/usr/bin/open", "-n", "-W", "-a", app, "--stdout", output,
-                        "--stderr", errors, photo, "--args", "--check-open-event"],
+                        "--stderr", errors, *photos, "--args",
+                        "--check-open-event" if len(photos) == 1 else "--check-open-batch"],
                        check=True, timeout=70)
         if errors.exists():
             print(errors.read_text(encoding="utf-8", errors="replace"), file=sys.stderr)
         confirmation = output.read_text(encoding="utf-8", errors="replace")
-        if expected not in confirmation:
-            raise SystemExit(f"Launch Services did not render the file. {confirmation}")
-        report("Launch Services delivered a local HEIC URL containing Unicode, spaces and #.")
-        report(confirmation.strip())
+        confirm_frames(confirmation, sizes)
+        report(f"Launch Services delivered {len(photos)} file URL(s) with Unicode, spaces and #.")
 
 
 def main():
@@ -55,17 +64,19 @@ def main():
     parser.add_argument("--binary", type=Path, default=ROOT / "target/release" / name)
     binary = parser.parse_args().binary.resolve(strict=True)
     print(f"Checking {binary}", flush=True)
-    fixture = ROOT / "tests/fixtures/tiles.heic"
-    result = subprocess.run([binary, "--check-window", fixture], cwd=ROOT, capture_output=True, stdin=subprocess.DEVNULL,
-                            encoding="utf-8", errors="replace", timeout=60)
-    if result.stderr:
-        print(result.stderr, file=sys.stderr)
-    expected = "LumaView frame ready | 64x48 |"
-    if result.returncode != 0 or expected not in result.stdout:
-        raise SystemExit(f"Native frame check failed on {os_name} ({result.returncode}). {result.stdout}")
-    report(result.stdout.strip())
-    if os_name == "Darwin" and binary.parents[2].suffix == ".app":
-        launch_services(binary.parents[2], fixture, expected)
+    fixtures = [ROOT / "tests/fixtures/tiles.heic", ROOT / "assets/lumaview-192.png",
+                ROOT / "assets/lumaview.svg"]
+    sizes = ["64x48", "192x192", "512x512"]
+    for count, flag in [(1, "--check-window"), (3, "--check-windows")]:
+        result = subprocess.run([binary, flag, *fixtures[:count]], cwd=ROOT, capture_output=True,
+                                stdin=subprocess.DEVNULL, encoding="utf-8", errors="replace", timeout=60)
+        if result.stderr:
+            print(result.stderr, file=sys.stderr)
+        if result.returncode != 0:
+            raise SystemExit(f"Native frame check failed on {os_name} ({result.returncode}). {result.stdout}")
+        confirm_frames(result.stdout, sizes[:count])
+        if os_name == "Darwin" and binary.parents[2].suffix == ".app":
+            launch_services(binary.parents[2], fixtures[:count], sizes[:count])
     report("Confirmed image paint and the next frame callback. No physical screen was inspected.")
 
 

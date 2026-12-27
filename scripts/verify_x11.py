@@ -111,6 +111,48 @@ def verify_animation(screen, binary, env, filename):
         print(f"Verified playback, pause and stepping in both directions for {filename}.")
 
 
+def verify_bulk_changes(screen, binary, env, fixtures, root):
+    def burst(album):
+        for index in range(320):
+            shutil.copyfile(fixtures / "scan/image1.jpg", album / f"z{index}.jpg")
+
+    album = root / "zoom"
+    album.mkdir()
+    path = album / "large.jpg"
+    shutil.copyfile(fixtures / "large/large.jpg", path)
+    with opened(screen, binary, path, env) as (proc, win, _, _):
+        screen.key(win, "1")
+        until(proc, lambda: screen.sharp(win))
+        burst(album)
+        until(proc, lambda: "1/321" in screen.name(win))
+        # Allow the debounced rescan and any unwanted fit decode to finish.
+        time.sleep(.85)
+        if not screen.sharp(win):
+            raise AssertionError("Unrelated file changes reset the original-size view")
+
+    album = root / "replace"
+    album.mkdir()
+    path = album / "one.jpg"
+    replacement = root / "replacement.jpg"
+    shutil.copyfile(fixtures / "browse/photo0.jpg", path)
+    shutil.copyfile(fixtures / "browse/photo1.jpg", replacement)
+    # Pad after JPEG EOI in private test copies to keep length and mtime identical.
+    length = max(path.stat().st_size, replacement.stat().st_size)
+    for photo in [path, replacement]:
+        with photo.open("ab") as file:
+            file.truncate(length)
+    old = path.stat()
+    os.utime(replacement, ns=(old.st_atime_ns, old.st_mtime_ns))
+    with opened(screen, binary, path, env) as (proc, win, _, _):
+        # Verify the subscription is active before replacing the selected file.
+        shutil.copyfile(fixtures / "scan/image1.jpg", album / "z0.jpg")
+        until(proc, lambda: "1/2" in screen.name(win))
+        burst(album)
+        replacement.replace(path)
+        until(proc, lambda: "1/321" in screen.name(win) and screen.has_photo(win, 1))
+    print("Verified original-size zoom and same-size, same-mtime replacement during bulk changes.")
+
+
 def settings_window(screen):
     ids = screen.root.get_full_property(screen.clients, X.AnyPropertyType)
     for wid in ids.value if ids else []:
@@ -207,6 +249,7 @@ def run(screen, binary, fixtures, root):
     subprocess.run([TARGET / "examples/profile_chart", patches], check=True, stdout=subprocess.DEVNULL)
     # Do not restore the small geometry from the first test window.
     color_env = {**env, "XDG_CONFIG_HOME": str(root / "color-config")}
+    verify_bulk_changes(screen, binary, color_env, fixtures, root)
     with opened(screen, binary, patches / "p3.png", color_env, ready=visible_srgb_patches):
         print("Verified all four Display P3 patches against reference sRGB pixels.")
     verify_transparency(screen, binary, color_env, patches / "alpha.png")

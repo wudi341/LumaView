@@ -49,6 +49,17 @@ impl<K: Eq, V> Cache<K, V> {
         }
     }
 
+    pub fn retain_keys(&mut self, keep: impl Fn(&K) -> bool) {
+        self.entries.retain(|(key, _, bytes)| {
+            if keep(key) {
+                true
+            } else {
+                self.bytes -= bytes;
+                false
+            }
+        });
+    }
+
     pub fn put(&mut self, key: K, value: V, bytes: usize) {
         self.remove(&key);
         if bytes > self.budget || self.max_entries == 0 || bytes == 0 {
@@ -104,6 +115,21 @@ mod tests {
         cache.put(2, "next", 2);
         assert_eq!(cache.used(), 2);
         assert!(cache.get(&1).is_none());
+    }
+
+    #[test]
+    fn partial_invalidation_preserves_cost_and_order() {
+        let mut cache = Cache::new(8, 5);
+        for key in 1..=4 {
+            cache.put(key, key, 2);
+        }
+        cache.get(&1);
+        cache.retain_keys(|key| key % 2 == 1);
+        assert_eq!(cache.used(), 4);
+        cache.put(5, 5, 6);
+        assert_eq!(cache.used(), 8);
+        assert_eq!(cache.get(&3), None);
+        assert_eq!(cache.get(&1), Some(&1));
     }
 
     #[test]

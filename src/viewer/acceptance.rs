@@ -4,8 +4,9 @@ use super::Viewer;
 use crate::preferences::Preferences;
 use anyhow::{Context as _, Result, bail, ensure};
 use gpui::{
-    AnyWindowHandle, App, AsyncApp, Keystroke, MouseButton, MouseDownEvent, MouseMoveEvent,
-    MouseUpEvent, PinchEvent, PlatformInput, ScrollDelta, ScrollEvent, WindowHandle, point, px,
+    AnyWindowHandle, App, AsyncApp, ExternalPaths, FileDropEvent, Keystroke, MouseButton,
+    MouseDownEvent, MouseMoveEvent, MouseUpEvent, PinchEvent, PlatformInput, ScrollDelta,
+    ScrollEvent, WindowHandle, point, px,
 };
 use lumaview::{geometry::Zoom, transform::Transform};
 use std::{
@@ -267,10 +268,81 @@ async fn exercise(cx: &mut AsyncApp) -> Result<()> {
     s.check("dismiss context menu", |v| v.popup.is_none())
         .await?;
     s.windows().await?;
+    s.drop_files().await?;
     Ok(())
 }
 
 impl Session<'_> {
+    async fn drop_files(&mut self) -> Result<()> {
+        let folder = self
+            .handle
+            .read_with(self.cx, |v, _| v.path.as_ref()?.parent().map(PathBuf::from))?
+            .context("No image directory")?;
+        let paths = ["图 1 #.heic", "图 10 #.gif", "图 2 #.avif"].map(|name| folder.join(name));
+        let position = point(px(110.), px(112.));
+        let start = FileDropEvent::Entered {
+            position,
+            paths: ExternalPaths(paths.iter().cloned().collect()),
+        };
+        self.send(PlatformInput::FileDrop(start.clone()))?;
+        self.send(PlatformInput::FileDrop(FileDropEvent::Exited))?;
+        self.check("cancelled external drag", |v| {
+            v.external_paths.is_empty() && v.path.as_ref() == Some(&paths[2])
+        })
+        .await?;
+        // A keystroke can suppress hover immediately before a real drop.
+        self.key("0")?;
+        self.send(PlatformInput::FileDrop(start))?;
+        self.send(PlatformInput::FileDrop(FileDropEvent::Pending { position }))?;
+        self.send(PlatformInput::FileDrop(FileDropEvent::Submit { position }))?;
+        self.send(PlatformInput::FileDrop(FileDropEvent::Ended))?;
+        let primary: AnyWindowHandle = self.handle.into();
+        let others = wait(self.cx, "three image windows after drop", |cx| {
+            let windows = cx.windows();
+            if windows.len() != paths.len() {
+                return None;
+            }
+            let mut remaining = paths.iter().collect::<std::collections::HashSet<_>>();
+            for window in &windows {
+                let v = window.downcast::<Viewer>()?.read(cx).ok()?;
+                if v.jobs.load.is_some()
+                    || v.display.is_none()
+                    || v.error.is_some()
+                    || !remaining.remove(v.path.as_ref()?)
+                    || (*window == primary && v.path.as_ref()? != &paths[0])
+                {
+                    return None;
+                }
+            }
+            Some(
+                windows
+                    .into_iter()
+                    .filter(|&w| w != primary)
+                    .collect::<Vec<_>>(),
+            )
+        })
+        .await?;
+        for other in others {
+            press(
+                other,
+                self.cx,
+                if cfg!(target_os = "macos") {
+                    "cmd-w"
+                } else {
+                    "ctrl-w"
+                },
+            )?;
+        }
+        wait(self.cx, "closing dropped windows", |cx| {
+            (cx.windows().len() == 1).then_some(())
+        })
+        .await?;
+        self.check("multi-file drop and independent window close", |v| {
+            v.external_paths.is_empty() && v.path.as_ref() == Some(&paths[0])
+        })
+        .await
+    }
+
     async fn clipboard(&mut self) -> Result<()> {
         let path = self
             .handle

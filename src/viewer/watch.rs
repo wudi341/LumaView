@@ -23,7 +23,10 @@ pub(super) struct Watch {
 
 enum Update {
     Changes(Vec<(PathBuf, bool)>),
-    Replace(Catalog),
+    Replace {
+        catalog: Catalog,
+        untouched: Option<(PathBuf, loader::Stamp)>,
+    },
 }
 
 impl Watch {
@@ -77,16 +80,31 @@ impl Viewer {
                 let full = watch.overflow.swap(false, Ordering::AcqRel)
                     || paths.len() > 128
                     || paths.contains(&dir);
+                let Ok(selected) = view.read_with(cx, |this, _| this.path.clone()) else {
+                    break;
+                };
                 let result = cx
                     .background_spawn(async move {
                         if full {
-                            return Catalog::scan(&dir, None, |_| true)
-                                .ok()
-                                .map(Update::Replace);
+                            // Dropped events can hide file replacements anywhere in
+                            // this folder. Preserve other windows' unrelated caches.
+                            loader::invalidate_directory(&dir);
+                            let catalog =
+                                Catalog::scan(&dir, selected.as_deref(), |_| true).ok()?;
+                            let untouched =
+                                selected
+                                    .filter(|path| !paths.contains(path))
+                                    .and_then(|path| {
+                                        Some((path.clone(), loader::Stamp::read(&path).ok()?))
+                                    });
+                            return Some(Update::Replace { catalog, untouched });
                         }
                         let changes: Vec<_> = paths
                             .into_iter()
-                            .filter(|path| path.parent() == Some(&dir) && is_candidate(path))
+                            .filter(|path| {
+                                path.parent() == Some(&dir)
+                                    && (is_candidate(path) || selected.as_ref() == Some(path))
+                            })
                             .map(|path| {
                                 loader::invalidate(&path);
                                 let present = path.is_file();
@@ -107,7 +125,10 @@ impl Viewer {
                                 this.catalog.apply(changes);
                                 touched
                             }
-                            Update::Replace(mut catalog) => {
+                            Update::Replace {
+                                mut catalog,
+                                untouched,
+                            } => {
                                 if let Some(path) = old {
                                     if this.catalog.is_missing() {
                                         catalog.locate(path);
@@ -116,7 +137,17 @@ impl Viewer {
                                     }
                                 }
                                 this.catalog = catalog;
-                                true
+                                // Keep 1:1, pan, rotation and animation state on an
+                                // unrelated bulk import. Never trust an earlier scan
+                                // if the user navigated while it was running.
+                                !untouched.is_some_and(|(path, stamp)| {
+                                    old == Some(path.as_path())
+                                        && this.jobs.load.is_none()
+                                        && this
+                                            .display
+                                            .as_ref()
+                                            .is_some_and(|d| d.photo.stamp == Some(stamp))
+                                })
                             }
                         };
                         match this.catalog.current() {
