@@ -12,7 +12,7 @@ from windows_open_with import check_installed
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
-EXTENSIONS = "jpg jpeg png apng webp bmp gif tif tiff ico heic heif avif svg".split()
+EXTENSIONS = "jpg jpeg jfif jpe png apng webp bmp gif tif tiff ico heic heif avif svg".split()
 CLASSES = r"Software\Classes"
 PROG_ID = "LumaView.Image"
 ASSOCIATION = CLASSES + "\\" + PROG_ID

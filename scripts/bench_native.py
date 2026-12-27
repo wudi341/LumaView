@@ -71,7 +71,7 @@ def posix_peak(proc, observer=None, timeout=60):
     raise subprocess.TimeoutExpired(proc.args, timeout)
 
 
-def measure(binary, photo):
+def measure(binary, photo, *, legacy=False):
     with tempfile.TemporaryFile() as log:
         begin = time.perf_counter()
         proc = subprocess.Popen([binary, "--check-window", photo], stdout=log, stderr=log,
@@ -87,11 +87,14 @@ def measure(binary, photo):
         text = log.read().decode("utf-8", errors="replace")
     event = FRAME.search(text)
     texture = RASTER.search(text)
-    if proc.returncode != 0 or not event or not texture or event[1] != photo.stem or peak <= 0:
+    if (proc.returncode != 0 or not event or (not texture and not legacy)
+            or event[1] != photo.stem or peak <= 0):
         raise RuntimeError(f"Frame or process check failed ({proc.returncode}): {text[-1500:]}")
-    return dict(frame_ms=float(event[2]), process_ms=round(total, 2),
-                initial_texture=texture[1], viewport_pixels=texture[2], scale=float(texture[3]),
-                peak_mib=round(peak / 2**20, 2), device=event[3].strip())
+    result = dict(frame_ms=float(event[2]), process_ms=round(total, 2),
+                  peak_mib=round(peak / 2**20, 2), device=event[3].strip())
+    if texture:
+        result.update(initial_texture=texture[1], viewport_pixels=texture[2], scale=float(texture[3]))
+    return result
 
 
 def main():

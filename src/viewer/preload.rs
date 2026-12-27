@@ -113,7 +113,7 @@ fn navigation_request(pixels: [u32; 2], path: &Path, rapid: bool) -> Request {
     let mut request = Request::fit(pixels);
     // Limit only transient images while paging. The current image returns
     // to the native fit resolution after the last navigation event.
-    if rapid && image::ImageFormat::from_path(path).ok() == Some(image::ImageFormat::Jpeg) {
+    if rapid && lumaview::catalog::jpeg_path(path) {
         request.edge = request.edge.min(request.edge.div_ceil(2).max(1024));
     }
     request

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Start the real desktop binary and require a frame callback after image painting."""
 import argparse
+import hashlib
 import os
 from pathlib import Path
 import platform
@@ -25,6 +26,50 @@ def confirm_frames(output, sizes):
             f"LumaView frame ready | {size} |" not in output for size in sizes):
         raise SystemExit(f"Expected one rendered window per image ({sizes}). {output}")
     report(output.strip())
+
+
+def formats(binary):
+    """Require the packaged application to present each format in a fresh process."""
+    generator = ROOT / "target/release/examples" / ("measure.exe" if platform.system() == "Windows"
+                                                  else "measure")
+    fixtures = ROOT / "tests/fixtures"
+    with tempfile.TemporaryDirectory(prefix="lumaview-formats-") as tmp:
+        album = Path(tmp) / "图片 # 01"
+        subprocess.run([generator, album, "--formats"], timeout=60, check=True)
+        samples = [
+            (album / "sample.bmp", "79x53"),
+            (album / "sample.tiff", "79x53"),
+            (album / "portrait.JPG", "53x79"),
+            (fixtures / "jpeg/progressive.jpg", "65x49"),
+            (fixtures / "animated/rgb.apng", "64x48"),
+            (fixtures / "animated/rgb.gif", "64x48"),
+            (fixtures / "animated/rgb.webp", "64x48"),
+            (fixtures / "tiles.avif", "64x48"),
+            (ROOT / "packaging/windows/lumaview.ico", "256x256"),
+        ]
+        # The base probe already checks HEIC, PNG and SVG.
+        damaged = album / "damaged.jpg"
+        damaged.write_bytes(b"\xff\xd8\xff\xe0")
+        oversized = album / "oversized.gif"
+        oversized.write_bytes(b"GIF89a\xff\xff\xff\xff\x00\x00\x00;")
+        samples.extend([(damaged, None), (oversized, None)])
+        for path, size in samples:
+            before = hashlib.sha256(path.read_bytes()).digest()
+            result = subprocess.run([binary, "--check-window", path], cwd=ROOT,
+                                    stdin=subprocess.DEVNULL, capture_output=True,
+                                    encoding="utf-8", errors="replace", timeout=60)
+            if hashlib.sha256(path.read_bytes()).digest() != before:
+                raise RuntimeError(f"Source changed: {path.name}")
+            if size is None:
+                if (result.returncode != 1 or "Image failed to load" not in result.stderr
+                        or "LumaView frame ready" in result.stdout):
+                    raise RuntimeError(f"Unexpected invalid-file result: {path.name} {result}")
+                report(f"Rejected {path.name} with an image error and no successful frame.")
+            else:
+                if result.returncode:
+                    raise RuntimeError(f"Failed to open {path.name}: {result.stderr}")
+                confirm_frames(result.stdout, [size])
+                report(f"Verified {path.name} at {size}, source unchanged.")
 
 
 def launch_services(app, fixtures, sizes, running=False):
@@ -82,7 +127,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     name = "lumaview.exe" if os_name == "Windows" else "lumaview"
     parser.add_argument("--binary", type=Path, default=ROOT / "target/release" / name)
-    binary = parser.parse_args().binary.resolve(strict=True)
+    parser.add_argument("--formats", action="store_true",
+                        help="Verify more codecs, orientation, damaged and oversized inputs")
+    args = parser.parse_args()
+    binary = args.binary.resolve(strict=True)
     print(f"Checking {binary}", flush=True)
     fixtures = [ROOT / "tests/fixtures/tiles.heic", ROOT / "assets/lumaview-192.png",
                 ROOT / "assets/lumaview.svg"]
@@ -99,6 +147,8 @@ def main():
             launch_services(binary.parents[2], fixtures[:count], sizes[:count])
             if count == 3:
                 launch_services(binary.parents[2], fixtures, sizes, running=True)
+    if args.formats:
+        formats(binary)
     report("Confirmed image paint and the next frame callback. No physical screen was inspected.")
 
 

@@ -2,17 +2,33 @@
 //! probes are needed for ordinary directory entries.
 use std::{
     cmp::Ordering,
+    ffi::OsStr,
     fs, io,
     path::{Path, PathBuf},
 };
 
+fn jpeg_suffix(extension: &OsStr) -> bool {
+    ["jpg", "jpeg", "jfif", "jpe"]
+        .iter()
+        .any(|s| extension.eq_ignore_ascii_case(s))
+}
+
+pub fn jpeg_path(path: &Path) -> bool {
+    path.extension().is_some_and(jpeg_suffix)
+}
+
+/// Test the suffix without allocating a lowercase copy for each entry.
+/// Actual decoding always checks the contents, including for renamed files.
 pub fn is_candidate(path: &Path) -> bool {
-    image::ImageFormat::from_path(path).is_ok_and(crate::supported)
-        || path.extension().is_some_and(|ext| {
-            ["heic", "heif", "avif", "svg", "apng"]
-                .iter()
-                .any(|s| ext.eq_ignore_ascii_case(s))
-        })
+    path.extension().is_some_and(|ext| {
+        jpeg_suffix(ext)
+            || [
+                "png", "webp", "gif", "tif", "tiff", "bmp", "ico", "heic", "heif", "avif", "svg",
+                "apng",
+            ]
+            .iter()
+            .any(|s| ext.eq_ignore_ascii_case(s))
+    })
 }
 
 /// Compare arbitrarily long decimal runs without parsing or allocating.

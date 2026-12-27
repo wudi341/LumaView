@@ -12,6 +12,9 @@ bundle="$staging/disk/LumaView.app"
 icons="$staging/LumaView.iconset"
 mkdir -p "$bundle/Contents/MacOS" "$bundle/Contents/Resources" "$icons"
 install -m755 target/release/lumaview "$bundle/Contents/MacOS/LumaView"
+# Remove local symbols from the copy before signing the assembled bundle.
+xcrun strip -x "$bundle/Contents/MacOS/LumaView"
+wc -c target/release/lumaview "$bundle/Contents/MacOS/LumaView"
 test "$(lipo -archs "$bundle/Contents/MacOS/LumaView")" = arm64
 sed "s/@VERSION@/$version/g" packaging/macos/Info.plist > "$bundle/Contents/Info.plist"
 plutil -lint "$bundle/Contents/Info.plist"

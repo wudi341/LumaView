@@ -21,6 +21,8 @@ python3 scripts/notices.py target/THIRD-PARTY-NOTICES.txt
 
 ## 校验下载文件
 
+macOS 打包时在签名前用 Xcode strip -x 移除副本中的局部符号。Linux 通过 binutils strip --strip-unneeded 精简归档内的程序。两者都保留 target/release 中的原始构建供本地诊断。Windows 仍检查静态 C 运行库、清单和多尺寸图标。
+
 先解压 GitHub 提供的外层 ZIP。macOS 在解压目录中运行 `shasum -a 256 -c *.sha256`。Linux 运行 `sha256sum -c *.sha256`。Windows 可用 PowerShell 校验便携程序与安装器。
 
 ```powershell
@@ -36,6 +38,8 @@ foreach ($line in Get-Content -LiteralPath .\SHA256SUMS.txt) {
 随包哈希可检查文件是否损坏。下载来源和 Actions 运行所用的提交也要核对。没有额外的签名服务。
 
 ## 安装包自动验证
+
+在完成 Release 程序及示例构建后，使用 `python3 scripts/probe.py --binary 路径 --formats` 验证成品。脚本直接运行传入的二进制，检查绘制后的帧回调、应有的原图尺寸和损坏文件失败路径，临时素材由本平台的 measure 生成。需要图形会话。Mac 还会调用 Launch Services。Windows 请使用 python。
 
 Native desktop 在临时托管环境中运行。macOS 只读挂载 DMG，校验装载后的签名、Applications 链接及应用内的程序、资源和第三方声明是否与 ZIP 内容相同。Windows 安装回归脚本限制在 GitHub 托管的临时 Windows 运行器上，若有既存的 LumaView 注册信息则停止。它使用含空格的新目录安装，比较程序与声明，检查开始菜单和打开方式，在已安装的程序中绘制 HEIC，另由 Windows Shell 显式选择 LumaView.Image 打开带中文、空格与井号的路径，核对进程及窗口标题后卸载，核对注册项及原默认处理器。Linux 使用专用的 X11 和 Wayland 会话运行解压文件，并在有 strace 时观察本地 AVIF 打开过程中的网络套接字。
 

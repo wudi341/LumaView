@@ -7,9 +7,15 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      compare_057:
+        description: Compare the packaged Mac and Windows programs with the original v0.5.7 archives while available
+        type: boolean
+        default: false
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: native-${{ github.ref }}
@@ -119,6 +125,24 @@ jobs:
         if: runner.os == 'Linux'
         run: bash scripts/package-linux.sh
 
+      - name: Fetch the private v0.5.7 reference for an explicit comparison
+        if: >-
+          runner.os != 'Linux' && runner.environment == 'github-hosted' &&
+          github.repository == 'wudi341/LumaView' && github.event.repository.private &&
+          github.ref == 'refs/heads/main' &&
+          (inputs.compare_057 || (github.event_name == 'push' && contains(github.event.head_commit.message, '[compare-0.5.7]')))
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          case "$RUNNER_OS" in
+            macOS) id=17930451396 ;;
+            Windows) id=17929288810 ;;
+            *) exit 1 ;;
+          esac
+          archive="$RUNNER_TEMP/lumaview-reference.zip"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$archive"
+          echo "LUMAVIEW_REFERENCE=$archive" >> "$GITHUB_ENV"
+
       - name: Check the packaged Linux program in X11 and Wayland
         if: runner.os == 'Linux'
         run: |
@@ -139,13 +163,17 @@ jobs:
           temp=$(mktemp -d)
           ditto -x -k dist/*.app.zip "$temp"
           codesign --verify --strict "$temp/LumaView.app"
-          python3 scripts/probe.py --binary "$temp/LumaView.app/Contents/MacOS/LumaView"
+          python3 scripts/probe.py --binary "$temp/LumaView.app/Contents/MacOS/LumaView" --formats
           python3 scripts/bench_native.py --binary "$temp/LumaView.app/Contents/MacOS/LumaView" \
             --output target/validation/startup.json
           python3 scripts/bench_gallery_native.py --binary "$temp/LumaView.app/Contents/MacOS/LumaView" \
             --output target/validation/gallery.json
           python3 scripts/bench_gallery_native.py --library --binary "$temp/LumaView.app/Contents/MacOS/LumaView" \
             --output target/validation/library.json
+          if [[ -n "${LUMAVIEW_REFERENCE:-}" ]]; then
+            python3 scripts/compare_native.py --archive "$LUMAVIEW_REFERENCE" \
+              --binary "$temp/LumaView.app/Contents/MacOS/LumaView" --output target/validation/comparison.json
+          fi
           volume=$(mktemp -d)
           hdiutil attach -readonly -nobrowse -noautoopen -mountpoint "$volume" dist/*.dmg
           trap 'hdiutil detach "$volume"' EXIT
@@ -161,10 +189,14 @@ jobs:
         run: |
           (cd dist && sha256sum -c SHA256SUMS.txt)
           python scripts/windows_resources.py dist/LumaView.exe
-          python scripts/probe.py --binary dist/LumaView.exe
+          python scripts/probe.py --binary dist/LumaView.exe --formats
           python scripts/bench_native.py --binary dist/LumaView.exe --output target/validation/startup.json
           python scripts/bench_gallery_native.py --binary dist/LumaView.exe --output target/validation/gallery.json
           python scripts/bench_gallery_native.py --library --binary dist/LumaView.exe --output target/validation/library.json
+          if [[ -n "${LUMAVIEW_REFERENCE:-}" ]]; then
+            python scripts/compare_native.py --archive "$LUMAVIEW_REFERENCE" \
+              --binary dist/LumaView.exe --output target/validation/comparison.json
+          fi
 
       - name: Install, check Open With, and uninstall on the disposable Windows runner
         if: runner.os == 'Windows' && runner.environment == 'github-hosted'

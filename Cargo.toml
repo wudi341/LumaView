@@ -1,6 +1,6 @@
 [package]
 name = "lumaview"
-version = "0.9.6"
+version = "1.0.0"
 edition = "2024"
 publish = false
 description = "An offline, native image viewer for macOS, Windows and Linux"

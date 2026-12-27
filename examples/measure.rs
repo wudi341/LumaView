@@ -14,6 +14,23 @@ fn pattern(path: &Path, width: u32, height: u32, seed: u32) -> Result<()> {
     write_photo(path, width, height, seed, false)
 }
 
+fn formats(root: &Path) -> Result<()> {
+    use image::ImageEncoder;
+    fs::create_dir(root)?;
+    let pixels = RgbImage::from_fn(79, 53, |x, y| Rgb([x as u8, y as u8, 170]));
+    for name in ["sample.bmp", "sample.tiff"] {
+        pixels.save(root.join(name))?;
+    }
+    let out = fs::File::create_new(root.join("portrait.JPG"))?;
+    let mut jpeg = JpegEncoder::new(out);
+    // Little-endian TIFF with EXIF orientation 6 (90 degrees clockwise).
+    jpeg.set_exif_metadata(vec![
+        73, 73, 42, 0, 8, 0, 0, 0, 1, 0, 18, 1, 3, 0, 1, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0,
+    ])?;
+    jpeg.encode_image(&pixels)?;
+    Ok(())
+}
+
 fn write_photo(path: &Path, width: u32, height: u32, seed: u32, numbered: bool) -> Result<()> {
     let mut image = RgbImage::from_fn(width, height, |x, y| {
         // At 1:1 this detail resolves into distinct lines. At preview
@@ -105,6 +122,7 @@ fn main() -> Result<()> {
     );
     let resolution = match std::env::args_os().nth(2) {
         None => (1920, 1080),
+        Some(flag) if flag == "--formats" => return formats(&root),
         Some(flag) if flag == "--native" => {
             fs::create_dir(&root)?;
             for (w, h) in [(1920, 1080), (3840, 2160), (8192, 5462)] {
@@ -170,7 +188,7 @@ fn main() -> Result<()> {
         }
         _ => {
             anyhow::bail!(
-                "Expected measure OUTPUT_DIR [--4k | --large [COUNT] | --endurance [COUNT] | --native | --galleries | --png]"
+                "Expected measure OUTPUT_DIR [--4k | --large [COUNT] | --endurance [COUNT] | --native | --galleries | --formats | --png]"
             )
         }
     };

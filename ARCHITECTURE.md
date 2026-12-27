@@ -55,6 +55,8 @@
 
 ## 构建边界
 
+目录扫描及预取直接比较扩展名，支持 JPG、JPEG、JFIF、JPE 的大小写变体。扩展名只用于发现和调度，解码器仍通过内容识别文件。Windows 注册当前用户的打开方式。macOS 声明备用查看器角色。Linux 以 MIME 类型标识支持的图像。
+
 `.cargo/config.toml` 只设置 x86_64-pc-windows-msvc 的 crt-static 目标特性。Windows 打包使用 Visual Studio 自带的 dumpbin 核对最终程序导入表。macOS 由 lipo、codesign 和 hdiutil 检查架构、临时签名和镜像。Linux 桌面入口由 desktop-file-validate 检查。工作流只在私有仓库的非 PR 运行中保存通过测试的构建包。
 
 ## 扩展格式

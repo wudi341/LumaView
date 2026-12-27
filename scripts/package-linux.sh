@@ -13,6 +13,9 @@ staging=$(mktemp -d target/linux.XXXXXX)
 name="LumaView-$version-linux-x86_64"
 root="$staging/$name"
 install -Dm755 target/release/lumaview "$root/bin/lumaview"
+# Keep the original Release executable available for local diagnosis.
+strip --strip-unneeded "$root/bin/lumaview"
+wc -c target/release/lumaview "$root/bin/lumaview"
 install -Dm644 "packaging/linux/$desktop.desktop" "$root/share/applications/$desktop.desktop"
 install -Dm644 assets/lumaview.svg "$root/share/icons/hicolor/scalable/apps/$desktop.svg"
 install -m644 README.md TESTING.md CHANGELOG.md ARCHITECTURE.md ROADMAP.md target/THIRD-PARTY-NOTICES.txt "$root/"

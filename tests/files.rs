@@ -3,6 +3,35 @@ use lumaview::{catalog::Catalog, decode};
 use std::{fs, io::Write, path::Path};
 
 #[test]
+fn jpeg_aliases_are_sorted_and_decoded_in_folders() -> anyhow::Result<()> {
+    use lumaview::catalog::{is_candidate, jpeg_path};
+    let temp = tempfile::tempdir()?;
+    let jpeg = include_bytes!("fixtures/jpeg/progressive.jpg");
+    let names = ["photo1.JpE", "photo2.JFIF", "photo3.jpg", "photo10.JPEG"];
+    for name in names.iter().rev() {
+        fs::write(temp.path().join(name), jpeg)?;
+    }
+    let list = Catalog::scan(temp.path(), None, |_| true)?;
+    assert_eq!(list.len(), names.len());
+    for (n, name) in names.iter().enumerate() {
+        let path = temp.path().join(name);
+        assert_eq!(list.at(n), Some(path.as_path()));
+        assert!(jpeg_path(&path));
+        assert_eq!(decode::load(&path)?.dimensions, (65, 49));
+    }
+    for suffix in [
+        "png", "WEBP", "gif", "tiff", "TIF", "bmp", "ico", "heic", "heif", "avif", "svg", "apng",
+    ] {
+        let path = temp.path().join(format!("test.{suffix}"));
+        assert!(is_candidate(&path) && !jpeg_path(&path), "{suffix}");
+    }
+    for name in ["pic.jpg.tmp", "pic", "pic.pdf", "x.notjpg", "abc.tga"] {
+        assert!(!is_candidate(&temp.path().join(name)));
+    }
+    Ok(())
+}
+
+#[test]
 fn reads_all_core_codecs_without_writing_to_sources() -> anyhow::Result<()> {
     let temp = tempfile::tempdir()?;
     let raster = RgbaImage::from_fn(32, 16, |x, y| Rgba([x as u8, y as u8, 82, 255]));

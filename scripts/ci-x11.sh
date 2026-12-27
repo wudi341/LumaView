@@ -19,7 +19,7 @@ for _ in {1..60}; do
     sleep 0.1
 done
 kill -0 "$wm"
-/usr/bin/python3 scripts/probe.py --binary "$binary"
+/usr/bin/python3 scripts/probe.py --binary "$binary" --formats
 if command -v strace >/dev/null; then
     trace="$XDG_RUNTIME_DIR/network.log"
     strace -f -qq -e trace=socket,connect -o "$trace" "$binary" --check-window tests/fixtures/tiles.avif
