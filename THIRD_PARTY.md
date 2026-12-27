@@ -14,13 +14,17 @@ Each package contains `LICENSE`, this guide, `THIRD-PARTY-NOTICES.txt` and `RUST
 | --- | ---: |
 | Apple Silicon · aarch64-apple-darwin | 337 |
 | Windows · x86_64-pc-windows-msvc | 335 |
-| Linux · x86_64-unknown-linux-gnu | 495 |
-| Distinct normal dependencies · 三端常规依赖去重 | 581 |
-| Entire lockfile excluding LumaView · 锁文件全部外部依赖 | 709 |
+| Linux · x86_64-unknown-linux-gnu | 489 |
+| Distinct normal dependencies · 三端常规依赖去重 | 575 |
+| Entire lockfile excluding the viewer · 锁文件中除程序本身以外的包 | 703 |
 
 The lockfile also covers optional features, proc macros, build dependencies, test utilities and other targets. No git or path dependency is required outside this project. The macOS runtime shader option has the same normal package set. Tools used for building or testing do not automatically become part of a binary.
 
 锁文件还包含可选功能、过程宏、构建与测试依赖及其他平台。外部包均来自 crates.io。macOS 运行时着色器选项的常规依赖集合相同。构建或测试工具不一定随程序分发。
+
+There are 701 registry packages and two in-tree Linux adapters. The package named `accesskit_unix 0.22.1+lumaview.1` is a modified copy of [AccessKit's Unix adapter](https://github.com/AccessKit/accesskit/tree/c88605b96d04431f9c3c792464a0f2f253480e94/platforms/unix), used under MIT. We retain the original source headers and include the copyright lines and MIT text in the Linux notices. The `ashpd 0.13.13+lumaview.1` adapter is original MIT code delegating to the separately listed upstream ashpd 0.14.3. See `platform/linux/README.md` in the source tree for provenance and the zbus 6 changes.
+
+其中 701 个包来自 crates.io，另有两个本地 Linux 适配包。AccessKit Unix 适配器基于上述固定版本修改，选择 MIT，保留源码版权头，并在 Linux 随包声明中提供版权行和许可全文。带本地版本后缀的 ashpd 适配层是本项目的 MIT 代码，实际门户功能由单独列出的上游 ashpd 0.14.3 提供。来源及 zbus 6 的改动见源码树内的 `platform/linux/README.md`。
 
 ## Review decisions · 审查结论
 

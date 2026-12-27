@@ -1,5 +1,6 @@
 """Recreate this beta's dependency inventory with Python 3.11+ at the repository root."""
 import csv
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -10,7 +11,7 @@ import tomllib
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "scripts"))
-from notices import dependencies, notice_files
+from notices import LOCAL, dependencies, local_source, notice_files
 from tool_env import run_local
 
 
@@ -40,10 +41,17 @@ def normal_tree(target, *extra):
         raise ValueError("Expected the beta.1 application as tree root")
     keys = set()
     for line in listing[1:]:
-        match = re.fullmatch(r"([\w-]+) v([\w.+-]+)(?: \(proc-macro\))?(?: \(\*\))?", line)
+        match = re.fullmatch(r"([\w-]+) v([\w.+-]+)(?: \((.+?)\))?(?: \(\*\))?", line)
         if not match:
             raise ValueError(f"Unrecognized cargo tree entry for {target}")
-        keys.add(match.groups())
+        name, version, suffix = match.groups()
+        directory = LOCAL.get((name, version))
+        if directory:
+            if suffix != str(ROOT / directory):
+                raise ValueError(f"Unexpected local path for {name}")
+        elif suffix not in (None, "proc-macro", "*"):
+            raise ValueError(f"Unreviewed source for {name}")
+        keys.add((name, version))
     if not keys:
         raise ValueError(f"Empty dependency tree for {target}")
     return keys
@@ -63,6 +71,18 @@ def check_coverage(normal):
           file=sys.stderr)
 
 
+def local_digest(directory):
+    """Digest the complete local package in relative path order."""
+    digest = hashlib.sha256()
+    for path in sorted(directory.rglob("*"), key=lambda p: p.relative_to(directory).as_posix()):
+        if path.is_symlink():
+            raise ValueError("Review symbolic link in local adapter")
+        if path.is_file():
+            digest.update(path.relative_to(directory).as_posix().encode("utf-8") + b"\0")
+            digest.update(hashlib.sha256(path.read_bytes()).digest())
+    return digest.hexdigest()
+
+
 def generate():
     lock = tomllib.loads((ROOT / "Cargo.lock").read_text(encoding="utf-8"))
     if ("lumaview", "1.0.0-beta.1") not in {key(p) for p in lock["package"]}:
@@ -75,15 +95,22 @@ def generate():
     check_coverage(normal)
     extra = json.loads((ROOT / "packaging/notices/index.json").read_text(encoding="utf-8"))
     writer = csv.writer(sys.stdout, lineterminator="\n")
-    writer.writerow(["crate_sha256", "crate", "version", "license_as_declared", *normal, "notice_origin"])
+    writer.writerow(["source_sha256", "crate", "version", "license_as_declared", *normal, "notice_origin"])
     for entry in sorted(lock["package"], key=key):
         name, version = key(entry)
         if name == "lumaview":
             continue
-        if entry["source"] != "registry+https://github.com/rust-lang/crates.io-index":
-            raise ValueError(f"Review non-registry source of {name}")
         package = packages[key(entry)]
         flags = [int(key(entry) in platform) for platform in normal.values()]
+        if "source" not in entry:
+            directory = local_source(package)
+            if flags != [0, 0, 1] or not list(notice_files(package)):
+                raise ValueError(f"Review local license and target selection of {name}")
+            writer.writerow([local_digest(ROOT / directory), name, version, package["license"],
+                             *flags, directory])
+            continue
+        if entry["source"] != "registry+https://github.com/rust-lang/crates.io-index":
+            raise ValueError(f"Review non-registry source of {name}")
         origin = "outside normal graphs"
         if any(flags):
             origin = "crate"

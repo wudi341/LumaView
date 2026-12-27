@@ -73,7 +73,7 @@ jobs:
             libfontconfig1-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev \
             libxcb1-dev libx11-dev libvulkan1 mesa-vulkan-drivers desktop-file-utils \
             xvfb xauth dbus-daemon openbox x11-utils python3-xlib python3-pil fonts-dejavu-core \
-            weston wl-clipboard strace
+            weston wl-clipboard strace at-spi2-core python3-gi
 
       - name: Check Apple Silicon and Metal tools
         if: runner.os == 'macOS'
@@ -106,6 +106,13 @@ jobs:
 
       - name: Tests
         run: cargo test --locked ${GPUI_FEATURES:+"$GPUI_FEATURES"}
+
+      - name: Check Linux D-Bus adapters
+        if: runner.os == 'Linux'
+        run: |
+          packages=(-p accesskit_unix -p ashpd@0.13.13+lumaview.1)
+          cargo clippy --locked "${packages[@]}" --all-targets -- -D warnings
+          dbus-run-session -- cargo test --locked "${packages[@]}" --lib
 
       - name: Check the library without a desktop
         run: |
@@ -157,6 +164,7 @@ jobs:
             bash scripts/ci-x11.sh "${binaries[0]}" --check-dpi
           xvfb-run -a -s '-screen 0 1280x800x24 -nolisten tcp' dbus-run-session -- \
             /usr/bin/python3 scripts/verify_wayland.py --binary "${binaries[0]}"
+          /usr/bin/python3 scripts/verify_accessibility.py --binary "${binaries[0]}"
 
       - name: Check the packaged macOS application
         if: runner.os == 'macOS'

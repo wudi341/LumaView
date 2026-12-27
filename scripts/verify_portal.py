@@ -105,9 +105,31 @@ def run(backend, binary, libexec, temp, reveal):
             if clipboard(mime) != os.fsencode(expected):
                 raise RuntimeError(f"Unexpected selection. Expected {expected.name}")
 
-        def choose(chord, path):
+        def portal_requests():
+            log = (root / "xdg-desktop-portal.log").read_text(errors="replace")
+            return log.count("Handling OpenFile")
+
+        def open_dialog(chord):
+            # A nested Weston desktop can take longer to give a new window
+            # keyboard focus than X11. Only retry the initial shortcut,
+            # while the portal has received no requests at all.
+            before = portal_requests()
             keys(chord)
-            time.sleep(1)
+            deadline = time.monotonic() + 12
+            retry = time.monotonic() + 2
+            while portal_requests() == before:
+                now = time.monotonic()
+                if viewer.poll() is not None or now > deadline:
+                    raise RuntimeError(f"No portal request for {chord} on {backend}")
+                if backend == "wayland" and before == 0 and now >= retry:
+                    keys(chord)
+                    retry = now + 2
+                time.sleep(.08)
+            # The dialog is mapped after the request reaches the portal.
+            time.sleep(.8)
+
+        def choose(chord, path):
+            open_dialog(chord)
             directory = path.is_dir()
             if directory:
                 # The GTK Recent view can keep Select disabled even after
@@ -146,11 +168,11 @@ def run(backend, binary, libexec, temp, reveal):
             subprocess.run(["gdbus", "wait", "--session", "--timeout", "10", "org.freedesktop.FileManager1"],
                            check=True, env=env, timeout=15)
         viewer = start("viewer", binary)
-        time.sleep(1.5)
         if backend == "x11":
             win = xdo("search", "--sync", "--all", "--onlyvisible", "--pid", str(viewer.pid),
                       "--name", "^LumaView$").splitlines()[0]
             xdo("windowactivate", "--sync", win)
+            time.sleep(.4)
         choose("ctrl+o", target)
         verify_selection(target)
         if reveal == "thunar":
@@ -169,8 +191,7 @@ def run(backend, binary, libexec, temp, reveal):
             time.sleep(.5)
             if backend == "x11":
                 xdo("windowactivate", "--sync", win)
-        keys("ctrl+shift+o")
-        time.sleep(1)
+        open_dialog("ctrl+shift+o")
         keys("Escape")
         time.sleep(.5)
         verify_selection(target)
@@ -187,8 +208,7 @@ def run(backend, binary, libexec, temp, reveal):
         keys("ctrl+w")
         if viewer.wait(timeout=8) != 0 or hashes() != before:
             raise RuntimeError("Viewer shutdown or source integrity check failed")
-        log = (root / "xdg-desktop-portal.log").read_text(errors="replace")
-        if log.count("Handling OpenFile") != 3:
+        if portal_requests() != 3:
             raise RuntimeError("Expected three actual XDG FileChooser requests")
         print(f"Verified {backend} portal file and folder selection, cancellation, natural order and original hashes.")
 

@@ -7,6 +7,11 @@ license = "MIT"
 repository = "https://github.com/wudi341/LumaView"
 description = "An offline, native image viewer for macOS, Windows and Linux"
 
+[workspace]
+members = ["platform/linux/accesskit_unix", "platform/linux/ashpd"]
+default-members = ["."]
+resolver = "3"
+
 [features]
 default = ["desktop"]
 # The separately licensed HEVC patent landscape varies by jurisdiction.
@@ -79,3 +84,8 @@ objc2-app-kit = { version = "=0.3.2", default-features = false, features = ["std
 
 [target.'cfg(windows)'.build-dependencies]
 embed-resource = "=3.0.12"
+
+# GPUI 0.3 uses two legacy Linux D-Bus clients. Keep all transport on zbus 6.
+[patch.crates-io]
+accesskit_unix = { path = "platform/linux/accesskit_unix" }
+ashpd = { path = "platform/linux/ashpd" }

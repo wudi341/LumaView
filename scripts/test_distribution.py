@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import patch
 import zipfile
 
-from check_build import ROOT, check_report, package_version, TARGETS
+from check_build import ROOT, check_notices, check_report, package_version, TARGETS
 import notices
 from release_assets import (REPOSITORY, REPOSITORY_ID, check_manifest, check_member_path, read_zip,
                             run_checks, sha, validate_jobs, validate_run)
@@ -114,7 +114,8 @@ class DistributionTests(unittest.TestCase):
     def test_unreviewed_license_is_a_packaging_error(self):
         with tempfile.TemporaryDirectory() as folder:
             package = {"name": "unknown", "version": "1", "license": "MIT", "license_file": None,
-                       "repository": None, "manifest_path": str(Path(folder) / "Cargo.toml")}
+                       "repository": None, "source": notices.CRATES_IO,
+                       "manifest_path": str(Path(folder) / "Cargo.toml")}
             with self.assertRaisesRegex(ValueError, "Missing upstream notice"):
                 notices.render([package], "test", io.StringIO())
             path = Path(folder) / "LICENSE"
@@ -124,6 +125,40 @@ class DistributionTests(unittest.TestCase):
             path.write_text("terms", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "source distribution"):
                 notices.render([{**package, "license": "MPL-2.0"}], "test", io.StringIO())
+            for source in (None, "git+https://example.invalid/library"):
+                with self.assertRaisesRegex(ValueError, "Review"):
+                    notices.render([{**package, "source": source}], "test", io.StringIO())
+
+    def test_local_adapters_are_identified_by_source_and_version(self):
+        for (name, version), directory in notices.LOCAL.items():
+            path = ROOT / directory / "Cargo.toml"
+            package = {"name": name, "version": version, "license": "MIT", "license_file": None,
+                       "repository": None, "manifest_path": str(path), "source": None}
+            out = io.StringIO()
+            notices.render([package], "test", out)
+            text = out.getvalue()
+            self.assertIn(f"LumaView source tree: {directory}", text)
+            self.assertIn("Permission is hereby granted", text)
+            self.assertNotIn(str(ROOT), text)
+            self.assertNotIn(f"crates.io/crates/{name}/{version}", text)
+            for change in ({"manifest_path": ROOT / "Cargo.toml"}, {"version": "0.0.1"}):
+                with self.assertRaises(ValueError):
+                    notices.local_source({**package, **change})
+
+    def test_linux_notices_must_identify_the_single_reviewed_transport(self):
+        text = "\n".join([
+            "LumaView · Third-party notices · x86_64-unknown-linux-gnu",
+            "option-ext 0.2.0 MPL-2.0", "MPL-2.0 source", "pub trait OptionExt",
+            "heifer-av1-dec 1", "gpui 0.3.0 Apache-2.0", "Unicode-3.0",
+            "The FreeType Project", "blur.xml", "GNU LESSER GENERAL PUBLIC LICENSE",
+            "The AccessKit Authors", "ashpd 0.14.3 MIT", "zbus 6.9.0 MIT",
+            *[f"LumaView source tree: {path}" for path in notices.LOCAL.values()],
+        ])
+        check_notices(text, "Linux")
+        for invalid in (text + "\nzbus 5.19.0 MIT", text.replace("zbus 6.9.0", "zbus 6.8.0"),
+                        text.replace("zbus 6.9.0 MIT", ""), text.replace("LumaView source tree", "")):
+            with self.assertRaises(ValueError):
+                check_notices(invalid, "Linux")
 
     def test_non_runtime_edges_are_excluded(self):
         def edge(name, *kinds):

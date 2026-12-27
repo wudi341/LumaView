@@ -38,11 +38,15 @@ macOS 以只读方式挂载 DMG，核对应用 ZIP、临时签名、可执行文
 
 ## License inventory · 许可明细
 
-[Dependency CSV](dependencies.csv) · [Generator](inventory.py) · [Distribution terms](../../../THIRD_PARTY.md)
+[Current inventory](dependencies.csv) · [Pre-migration inventory](https://github.com/wudi341/LumaView/blob/731cd1bfb03bc698b92b0d2c2e776b69f219404a/docs/validation/1.0.0-beta.1/dependencies.csv) · [Generator](inventory.py) · [Distribution terms](../../../THIRD_PARTY.md)
 
-The CSV covers all 709 external locked packages. The three platform columns follow normal edges reported by target-filtered `cargo metadata`, matching the conservative notice generator. Of the 581 distinct package versions covered, 285 occur on all three platforms and 46 use a versioned supplemental notice. All three lists were compared with the package text files by crate name and version. The lockfile also covers optional features, developer utilities and other targets. The license column preserves the spelling from each manifest. The first column identifies the downloaded crate archive by SHA-256.
+The current inventory follows the [Linux desktop migration](../../../platform/linux/README.md). It covers 701 registry packages and two local adapters. The three columns follow normal edges reported by target-filtered `cargo metadata`, matching the conservative notice generator. Of 575 distinct versions, 285 occur on all three platforms and 45 use a versioned supplemental notice. The three lists matched regenerated notices by name and version. macOS and Windows retained their previous sets. Use the pre-migration inventory for the earlier archives.
 
-明细列出锁文件中的 709 个外部包。平台列沿目标平台过滤后的 `cargo metadata` 常规依赖关系生成，与随包声明采用相同的保守范围。三端去重共 581 个包版本，其中 285 个为三端共有，46 个使用按版本登记的补充声明。按名称和版本与三端成品中的文本逐项核对。锁文件还包含可选功能、开发工具和其他平台依赖。许可列保留上游原始写法。首列为 crate 归档散列。
+当前明细对应 Linux 桌面依赖更新后的 701 个注册表包和两个本地适配包。平台列沿目标平台过滤后的 `cargo metadata` 常规依赖关系生成，范围与随包声明相同。三端去重共 575 个包版本，其中 285 个为三端共有，45 个使用按版本登记的补充声明。按名称和版本与三端重新生成的声明逐项核对。macOS 和 Windows 的包集合保持不变。早期归档请核对上方迁移前的清单。
+
+For registry packages, `source_sha256` is the Cargo.lock archive digest. Local package digests cover all files in the listed directory, sorted by relative POSIX path. For each file, append the UTF-8 path, a NUL and the 32 raw bytes of its SHA-256 to the outer SHA-256 input. Reproduce with an LF checkout on Linux. This inventory includes build tools, developer utilities, optional features and other targets.
+
+注册表包的首列为锁定的归档散列。本地包覆盖其目录下的全部文件，按相对 POSIX 路径排序。逐个将 UTF-8 路径、一个零字节及文件的 32 字节 SHA-256 结果送入外层 SHA-256。请在 Linux 上用 LF 换行符复现。锁文件还覆盖构建工具、开发辅助、可选功能和其他目标。
 
 The generator separately checks `cargo tree --locked --target TARGET --edges normal` with the application's default features. Cargo can report additional packages in metadata, including optional dependencies. For example, the default tree does not contain the ravif encoder, rav1e or paste. The notice inventory keeps their declarations. Both graph views can include compile-time macros. Neither measures which functions survive linking.
 
@@ -52,8 +56,8 @@ The generator separately checks `cargo tree --locked --target TARGET --edges nor
 | --- | ---: | ---: | ---: |
 | Apple Silicon | 293 | 337 | 0 |
 | Windows x86-64 | 277 | 335 | 0 |
-| Linux x86-64 | 452 | 495 | 0 |
-| Distinct versions · 三端去重 | 513 | 581 | 0 |
+| Linux x86-64 | 446 | 489 | 0 |
+| Distinct versions · 三端去重 | 507 | 575 | 0 |
 
 Rust 1.101.0 on Linux reproduced all three target trees. The macOS runtime shader option produced the same tree. The script stops if the tree contains an entry missing from the notice inventory or if the alternate shader configuration changes that tree. A negative control removed GPUI 0.3.0 from the in-memory macOS inventory and the check correctly failed. The complete inventory regenerated the original CSV byte for byte.
 
@@ -65,6 +69,8 @@ Reproduce at the repository root with Python 3.11 or later. This reporting scrip
 
 ```sh
 mkdir -p target
+cargo fetch --locked
+python3 scripts/verify_sources.py
 python3 docs/validation/1.0.0-beta.1/inventory.py > target/beta-dependencies.csv
 cmp target/beta-dependencies.csv docs/validation/1.0.0-beta.1/dependencies.csv
 ```

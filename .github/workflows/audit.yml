@@ -56,5 +56,9 @@ jobs:
 
       - name: Check licensed dependencies, sources and advisories
         run: |
+          cargo fetch --locked
+          python3 scripts/verify_sources.py
+          python3 docs/validation/1.0.0-beta.1/inventory.py > "$RUNNER_TEMP/dependencies.csv"
+          cmp "$RUNNER_TEMP/dependencies.csv" docs/validation/1.0.0-beta.1/dependencies.csv
           cargo deny --locked check licenses sources
           cargo audit --file Cargo.lock

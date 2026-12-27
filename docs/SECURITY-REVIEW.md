@@ -49,9 +49,19 @@ Earlier local test processes could inherit GitHub authentication variables from 
 
 **暂停使用先前的 Linux 构建。** 更新公告库后，1,695 条公告中命中一项。Linux 桌面门户与无障碍功能仍经 GPUI 使用 zbus 5.19.0，本地 D-Bus 通信方可能中断连接。另一条依赖链中的 6.9.0 不能保护旧版本。macOS arm64 与 Windows x64 默认依赖树均不含此旧版。a929dcc 及本地预载版本的 Linux 归档仅用于复核历史记录，禁止分发。替代版本需重新审计并验证桌面集成。
 
+### Linux desktop migration · Linux 桌面依赖更新
+
+The [current inventory](validation/1.0.0-beta.1/dependencies.csv) includes two [in-tree adapters](../platform/linux/README.md). All targets combined now resolve a single transport, zbus 6.9.0 from crates.io. Only Linux uses it in the three default desktop trees. No RustSec advisory is ignored. The same 1,695-advisory snapshot reported zero known vulnerabilities and five unmaintained packages for the new lockfile. cargo-deny passed license and source checks. A new advisory can change the result.
+
+当前依赖树含两个[本地适配包](../platform/linux/README.md)。所有目标合并后仅解析到 crates.io 的 zbus 6.9.0，三个默认桌面目标中仅 Linux 使用。没有跳过任何公告。同一份含 1,695 条公告的快照复核新锁文件，未发现已知漏洞，保留五项停止维护提醒。cargo-deny 许可与来源检查通过。后续公告仍需重新核验。
+
+The [source check](../scripts/verify_sources.py) matched all 701 registry archive digests to the lockfile, then compared 36,344 cached files (950,500,811 bytes) to those archives without extracting them. The two MIT adapters are identified by version, location and a digest of their own files. Their source review is separate from checking registry checksums. See the [per-platform coverage](validation/1.0.0-beta.1/README.md#license-inventory--许可明细).
+
+脚本逐个核对 701 份注册表归档与锁文件中的摘要，再以流式读取核对解包缓存的 36,344 个文件，共 950,500,811 字节，未见差异。两个本地 MIT 适配包通过版本、目录和文件集合散列识别，其源码与许可单独审核。
+
 ### Original dependency baseline · 原依赖基线
 
-The [lockfile inventory](validation/1.0.0-beta.1/dependencies.csv) contains 709 external packages. All 709 local crates.io archive hashes matched Cargo.lock. All 20 pinned GitHub license sources matched their local texts. The two remaining supplemental sources were checked against the pathfinder_geometry source headers and the Debian seahash package respectively. See [the distribution review](../THIRD_PARTY.md) for license choices, nested notices, source availability and the optional HEVC decoder.
+The [original lockfile inventory](https://github.com/wudi341/LumaView/blob/731cd1bfb03bc698b92b0d2c2e776b69f219404a/docs/validation/1.0.0-beta.1/dependencies.csv) contains 709 external packages. All 709 local crates.io archive hashes matched Cargo.lock. All 20 pinned GitHub license sources matched their local texts. The two remaining supplemental sources were checked against the pathfinder_geometry source headers and the Debian seahash package respectively. See [the distribution review](../THIRD_PARTY.md) for license choices, nested notices, source availability and the optional HEVC decoder.
 
 锁文件包含 709 个外部包及 LumaView 本身，外部包全部来自 crates.io。逐一核对了 709 个归档的 SHA-256 及 20 个固定提交上的许可文本。另两处补充来源分别与 pathfinder_geometry 源文件头和 Debian seahash 包核对。[分发审查](../THIRD_PARTY.md)记录许可选择、嵌套版权、源码提供方式与可选 HEVC 解码器。
 
@@ -67,9 +77,9 @@ cargo-deny 0.22.3 passed license and source checks. cargo-audit 0.23.0 with the 
 | zvariant 5.15.1 | [RUSTSEC-2026-0370](https://rustsec.org/advisories/RUSTSEC-2026-0370.html) |
 | zvariant_derive 5.15.1 | [RUSTSEC-2026-0372](https://rustsec.org/advisories/RUSTSEC-2026-0372.html) |
 
-The [target tree comparison](validation/1.0.0-beta.1/README.md#license-inventory--许可明细) separates the five lockfile warnings from the default build graphs. All three targets reach ttf-parser through GPUI. The Linux accessibility stack reaches zbus_names through zbus, zvariant through AT-SPI and the zvariant_derive procedural macro through zvariant. No default normal tree contains paste. All five remain covered by the lockfile audit. Replacing a transitive package requires a compatible upstream change and platform testing.
+The [target tree comparison](validation/1.0.0-beta.1/README.md#license-inventory--许可明细) separates the five lockfile warnings from the default build graphs. All three targets reach ttf-parser through GPUI. The Linux accessibility data model still uses zbus_names and zvariant through atspi-common and the zvariant_derive procedural macro through zvariant. No default normal tree contains paste. All five remain covered by the lockfile audit. Replacing a transitive package requires a compatible upstream change and platform testing.
 
-按目标交叉核对后，三端默认常规依赖树均经 GPUI 引入 ttf-parser。Linux 辅助功能栈还经 zbus 引入 zbus_names，经 AT-SPI 引入 zvariant，后者使用 zvariant_derive 过程宏。三端默认常规树均未出现 paste。锁文件审计继续保留全部五条维护状态提醒。替换间接依赖需核实上游兼容性并重新做平台验证。
+按目标交叉核对后，三端默认常规依赖树均经 GPUI 引入 ttf-parser。Linux 无障碍数据模型仍经 atspi-common 引入 zbus_names 和 zvariant，后者使用 zvariant_derive 过程宏。三端默认常规树均未出现 paste。锁文件审计继续保留全部五条维护状态提醒。替换间接依赖需核实上游兼容性并重新做平台验证。
 
 ## Recheck · 复查
 
@@ -87,6 +97,8 @@ git fsck --full --strict
 python3 scripts/audit_history.py
 python3 scripts/audit_history.py --staged
 gitleaks git --redact=100 --ignore-gitleaks-allow --log-opts='--all --full-history -m' --max-archive-depth=3 .
+cargo fetch --locked
+python3 scripts/verify_sources.py
 cargo deny --locked check licenses sources
 cargo audit --file Cargo.lock
 ```

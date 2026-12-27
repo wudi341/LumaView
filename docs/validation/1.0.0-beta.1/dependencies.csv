@@ -1,9 +1,9 @@
-crate_sha256,crate,version,license_as_declared,macos_arm64,windows_x86_64,linux_x86_64,notice_origin
+source_sha256,crate,version,license_as_declared,macos_arm64,windows_x86_64,linux_x86_64,notice_origin
 d3b7f7f85a7e5f68090000ed7622545829afd484d210358702ae4cb97dd0c320,accesskit,0.24.1,MIT OR Apache-2.0,1,1,1,packaging/notices/accesskit.txt
 023da0e5097f46df7092d5280b02efb9bbf8d93298daeced42652463e357d636,accesskit_atspi_common,0.19.1,MIT OR Apache-2.0,0,0,1,packaging/notices/accesskit.txt
 5d10a236f96f87d70732e44520046785431ef01d5bcd6b041317bfadd2f88245,accesskit_consumer,0.38.0,MIT OR Apache-2.0,1,1,1,packaging/notices/accesskit.txt
 ce02dc63b43f0c9296af9ac946312a2dc8814427d7a64d2d600971dac55b6076,accesskit_macos,0.26.3,MIT OR Apache-2.0,1,0,0,packaging/notices/accesskit.txt
-03e156ed3802e35eefe894ef2671bc6c889303d8a7e110b5e1b48f504b91362f,accesskit_unix,0.22.1,MIT OR Apache-2.0,0,0,1,packaging/notices/accesskit.txt
+7f0616bd4bd255881e5034b121f5eff10754da6c7102809463baa8d9fd2b1c91,accesskit_unix,0.22.1+lumaview.1,MIT,0,0,1,platform/linux/accesskit_unix
 106c2b961215864d1c2e703ee63269c25c4e80a577ffb2c1017b9c17dcdf83a1,accesskit_windows,0.34.0,MIT OR Apache-2.0,0,1,0,packaging/notices/accesskit.txt
 e567177890eb1617b1f774005b66b26b2377afd138a2ca37aae7d8f0c81429d4,addr2line,0.27.1,Apache-2.0 OR MIT,1,0,1,crate
 320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa,adler2,2.0.1,0BSD OR MIT OR Apache-2.0,1,1,1,crate
@@ -26,9 +26,8 @@ aeb9553e62312c8756a5979254fc6d7da8bbeb5986a1e17037fab932f7037917,arboard,3.7.0,M
 175571dd1d178ced59193a6fc02dde1b972eb0bc56c892cde9beeceac5bf0f6b,as-raw-xcb-connection,1.0.1,MIT OR Apache-2.0,0,0,1,crate
 516b6b4f0e40d50dcda9365d53964ec74560ad4284da2e7fc97122cd83174516,as-slice,0.2.1,MIT OR Apache-2.0,1,1,1,crate
 0bb44936d800fea8f016d7f2311c6a4f97aebd5dc86f09906139ec848cf3a46f,ash,0.38.0+1.3.281,MIT OR Apache-2.0,0,0,1,crate
-fb8421aaa9644a5faf26735f258b669b15f063313ef8f8e2bdb28912a1a6f111,ashpd,0.13.13,MIT,0,0,1,crate
+7f5428268a7de4d07c1ab86f8adde8dea55a1b6e2670d2561f658efa4da97554,ashpd,0.13.13+lumaview.1,MIT,0,0,1,platform/linux/ashpd
 b60a01f4fbcba6a522ec4d285893bd0ce36f5987a8b3bf636e6aeb2d2acdf8ac,ashpd,0.14.3,MIT,0,0,1,crate
-435a87a52755b8f27fcf321ac4f04b2802e337c8c4872923137471ec39c37532,async-broadcast,0.7.2,MIT OR Apache-2.0,0,0,1,crate
 924ed96dd52d1b75e9c1a3e6275715fd320f5f9439fb5a4a11fa51f4221158d2,async-channel,2.5.0,Apache-2.0 OR MIT,1,1,1,crate
 f426a31126c735126297bc5ea7a521263c9faff4f63ca415267ee625651c4f37,async-executor,1.14.1,Apache-2.0 OR MIT,0,0,1,crate
 2f319ad0f5af5f8636ef319f7402fabb05ebb7aedcefe74dc62364280c24a7a6,async-fs,2.3.0,Apache-2.0 OR MIT,0,0,1,crate
@@ -36,15 +35,12 @@ a2e652d45e3db18e801f4895dee115f87caeffee0b3b991606756c2c8a950087,async-io,2.7.0,
 0876700b0d007ad25d5508865a4259c3af9af6d296bf663a0d586d0bc3369f6f,async-lock,3.5.0,Apache-2.0 OR MIT,1,1,1,crate
 b948000fad4873c1c9339d60f2623323a0cfd3816e5181033c6a5cb68b2accf7,async-net,2.0.0,Apache-2.0 OR MIT,0,0,1,crate
 9d70bec07044e0c42fcd4189783da1f378c3664e63145570fe43599b76a7dfba,async-process,2.6.0,Apache-2.0 OR MIT,0,0,1,crate
-4f8abc12baad266b1c8cec146854c195b5864b4221d4b2ca7296a7ae82d9e451,async-recursion,1.2.0,MIT OR Apache-2.0,0,0,1,crate
 779776577c3b472c39320a898d999b19e3d31f416bfb5818df71c2f50dc5b17b,async-signal,0.2.15,Apache-2.0 OR MIT,0,0,1,crate
 ba73fde82d895a41b0f864a3657264424d9804474e343edc5ca2a4a804218736,async-task,4.8.0,Apache-2.0 OR MIT,1,1,1,crate
 82f6aeea286b8eb4dd3431a1be1b59d290ace00f5bfd8e2a159bc2a05e2c1667,async-trait,0.1.92,MIT OR Apache-2.0,0,0,1,crate
 c59bdb34bc650a32731b31bd8f0829cc15d24a708ee31559e0bb34f2bc320cba,atomic,0.5.3,Apache-2.0/MIT,0,0,0,outside normal graphs
 1505bd5d3d116872e7271a6d4e16d81d0c8570876c8de68093a09ac269d8aac0,atomic-waker,1.1.2,Apache-2.0 OR MIT,0,0,1,crate
-c77886257be21c9cd89a4ae7e64860c6f0eefca799bb79127913052bd0eefb3d,atspi,0.29.0,Apache-2.0 OR MIT,0,0,1,crate
 20c5617155740c98003016429ad13fe43ce7a77b007479350a9f8bf95a29f63d,atspi-common,0.13.0,Apache-2.0 OR MIT,0,0,1,crate
-2230e48787ed3eb4088996eab66a32ca20c0b67bbd4fd6cdfe79f04f1f04c9fc,atspi-proxies,0.13.0,Apache-2.0 OR MIT,0,0,1,crate
 107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c,autocfg,1.5.2,Apache-2.0 OR MIT,0,0,0,outside normal graphs
 0f321d77c20e19b92c39e7471cf986812cbb46659d2af674adc4331ef3f18394,av-scenechange,0.14.1,MIT,1,1,1,crate
 8cfddb07216410377231960af4fcab838eaa12e013417781b78bd95ee22077f8,av1-grain,0.2.5,BSD-2-Clause,1,1,1,crate
@@ -670,11 +666,9 @@ ac366ea532fa8ee6a992cec9dea525b1dc284e69702f36c2ab5fbebadc81ec86,yazi,0.2.2,Apac
 b2232035104db97d8ded0e24a20d6ba61a0f904e5830d437f411d9a499336224,yeslogic-fontconfig-sys,6.0.2,MIT,0,0,1,crate
 417ef3fcf6c300b7dbd25c85531a746931c02ad536f3cf4786ed1e88223340b3,yoke,0.8.4,Unicode-3.0,1,1,1,crate
 ec8ebde2db3681e8c9980cc27822030e68752690ddfa9473e739aeb4dbde6d71,yoke-derive,0.8.4,Unicode-3.0,1,1,1,crate
-5db4be7c075cb421e4b7ee645541604239bd243ba7c357511f4ff3a74b555907,zbus,5.19.0,MIT,0,0,1,crate
 e4adc72f1c326825fe21d3f56b348c70f0c300910f33154204b9b661f0803142,zbus,6.9.0,MIT,0,0,1,crate
 6998de05217a084b7578728a9443d04ea4cd80f2a0839b8d78770b76ccd45863,zbus-lockstep,0.5.2,MIT,0,0,1,crate
 10da05367f3a7b7553c8cdf8fa91aee6b64afebe32b51c95177957efc47ca3a0,zbus-lockstep-macros,0.5.2,MIT,0,0,1,crate
-2990635d09ade6df1868f72f8cac69a876a90981e8bd3c40b1be413f8dc88f40,zbus_macros,5.19.0,MIT,0,0,1,crate
 20a1d9475002d1c9c4384c132dc115c530a26780472885d271202e1c7366e375,zbus_macros,6.9.0,MIT,0,0,1,crate
 812a12be4ead7a59e18ea8f047d08add0066b73bc62fc1467066a2472ae088dd,zbus_names,4.3.5,MIT,0,0,1,crate
 7b180774785a9d3ae6695dbf0d0baac91eb4facef62f7be0007d3e3965d86fc6,zbus_utils,6.2.0,MIT,0,0,1,crate

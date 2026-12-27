@@ -22,7 +22,7 @@ English · [简体中文](README.zh-CN.md) · [Contributing](CONTRIBUTING.md) ·
 
 [Verified build a929dcc and timing data](docs/validation/1.0.0-beta.1/a929dcc/README.md) · [Five matching SHA-256 values](docs/validation/1.0.0-beta.1/a929dcc/SHA256SUMS.txt)
 
-The source tree includes a [small-image preloading fix](docs/validation/1.0.0-beta.1/PREFETCH.md) after this build. The [Windows and macOS cross-checks](docs/validation/1.0.0-beta.1/CROSS-CHECKS.md) cover Rust types and resources. New native packages still require validation.
+The source tree includes a [small-image preloading fix](docs/validation/1.0.0-beta.1/PREFETCH.md) and moves [Linux desktop services](platform/linux/README.md) to zbus 6.9.0. The [Windows and macOS cross-checks](docs/validation/1.0.0-beta.1/CROSS-CHECKS.md) cover Rust types and resources. New native packages still require validation.
 
 Check the [package SHA-256](packaging/README.md#verify-downloads) before running a download. Keep OS security protections enabled.
 

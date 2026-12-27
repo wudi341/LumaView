@@ -9,6 +9,7 @@ LumaView is a native Rust desktop application. GPUI and gpui_platform 0.3.0 own 
 | Area | Responsibility |
 | --- | --- |
 | `src/main.rs`, `src/platform.rs` | Resolve local arguments and OS open events, launch windows, route file selection, clipboard and desktop integration. CLI metadata exits before graphics initialization. |
+| [platform/linux](platform/linux/README.md) | Adapt GPUI 0.3 to ashpd 0.14 and the zbus 6.9 transport. Keep AT-SPI services, window lifecycle and accessibility cache events off the UI thread. |
 | `src/viewer.rs`, `src/viewer/` | One viewer state per window. Coordinate selection, foreground loading, prefetch, animation, comparison, file changes, gestures and rendering. |
 | `src/catalog.rs`, `src/viewer/watch.rs` | Scan in the background, compare digit runs without integer parsing, follow directory notifications and reconcile the current file. |
 | `src/decode.rs`, `src/decode/`, `src/metadata.rs` | Detect real content, enforce input and output limits, convert supported color profiles and apply orientation. Keep a distinction between source size and preview size. |
@@ -47,6 +48,7 @@ The default desktop build handles AVIF. HEVC is optional for local builds. The p
 - 库层专注路径、自然排序、解码限制、视图几何与缓存策略，可单独测试。
 - 应用层持有窗口、任务生命周期、交互、菜单和主题。后台返回带身份的结果，只有仍在查看的请求可更新画面。
 - 平台层封装打开事件、剪贴板、定位、配置目录与打包差异。
+- [Linux 桌面适配](platform/linux/README.md)将 GPUI 的门户请求交给 ashpd 0.14。无障碍树仍由 AccessKit 维护，接口注册、事件转发和消息处理在独立线程执行。两条链共用同一版本的 zbus，不影响 macOS 和 Windows 的默认依赖。
 - 原图不写回。显示变换、重采样、动画与缩略图都在内存中进行。
 
 ## 设计调研

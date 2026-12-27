@@ -320,12 +320,12 @@ def verify_shared_settings(screen, binary, env, fixtures, root):
     print("Verified two viewer processes preserve new settings and respect disabled history.")
 
 
-def settings_window(screen):
+def settings_window(screen, title="Settings"):
     ids = screen.root.get_property(screen.clients, X.AnyPropertyType, 0, 1024)
     for wid in ids.value if ids else []:
         win = screen.d.create_resource_object("window", wid)
         try:
-            if screen.name(win) == "Settings" and win.get_attributes().map_state == X.IsViewable:
+            if screen.name(win) == title and win.get_attributes().map_state == X.IsViewable:
                 return win
         except error.BadWindow:
             pass

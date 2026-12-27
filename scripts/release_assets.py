@@ -29,7 +29,7 @@ DESKTOP_CHECKS = {
         "Install, check Open With, and uninstall on the disposable Windows runner",
         READBACK,
     },
-    "linux-x86_64": {"Check the packaged Linux program in X11 and Wayland"},
+    "linux-x86_64": {"Check Linux D-Bus adapters", "Check the packaged Linux program in X11 and Wayland"},
 }
 AUDIT_CHECKS = {"review": {
     "Check raw commit identities, tags and repository text",

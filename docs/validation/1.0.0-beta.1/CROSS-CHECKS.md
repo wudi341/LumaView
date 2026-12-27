@@ -6,6 +6,10 @@
 
 **预载改动在 Linux 云主机上分别通过了两个目标的七项 Rust 检查。** JSON 中的源码散列标识对应代码。此轮未在 Mac 或 Windows 上链接、安装或运行新程序。[五份既有成品](a929dcc/SHA256SUMS.txt)仍对应 a929dcc。
 
+After the [Linux dependency change](../../../platform/linux/README.md), both targets passed the same seven checks again. The [second record](desktop-dependencies.json) identifies the replacement manifest, lockfile and license inventory. The two target standard libraries, four Metal inputs and 64 Direct3D shader slots still matched the first review. The normal dependency sets for macOS and Windows were unchanged. The old Linux package is on hold for [RUSTSEC-2026-0724](https://rustsec.org/advisories/RUSTSEC-2026-0724.html).
+
+[Linux 桌面依赖调整](../../../platform/linux/README.md)后，在同一台 Linux 云主机上重新核对了两端各七项检查。[第二次记录](desktop-dependencies.json)列出更新的清单、锁文件及许可明细散列。两个目标的标准库、四份 Metal 输入和 64 个 Direct3D 着色器位置仍与首轮核验一致。两端常规包集合不变。旧 Linux 包受公告影响，暂停使用。
+
 ## Scope · 范围
 
 The target standard libraries came from the Rust 1.101.0 distribution. Their SHA-256 digests matched the toolchain manifest. Only the two target libraries were extracted into a temporary sysroot. The installed Rust toolchain retained its original Linux target. Cargo used the existing locked registry sources offline.

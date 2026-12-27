@@ -39,6 +39,8 @@ python3 -m unittest discover -s scripts
 
 On Windows, use `python` for Python 3. For dependency changes, update the lockfile and [license inventory](THIRD_PARTY.md), then run `cargo deny --locked check licenses sources` and `cargo audit`. For codec changes, test the optional configuration with `cargo test --locked --no-default-features --features heic --test modern --test files` where appropriate.
 
+On Linux, run `cargo fetch --locked` and `python3 scripts/verify_sources.py` with Python 3.11 or later to check the registry archives and extracted files. Regenerate the [inventory](docs/validation/1.0.0-beta.1/README.md#license-inventory--许可明细) when the dependency graph or either local adapter changes. The [Linux desktop tests](platform/linux/README.md) cover both adapters separately.
+
 For UI changes, use an isolated test desktop. The `native-session` harness uses the clipboard and automated input. It must never run on a personal desktop or be packaged. Use [the physical-device checklist](docs/ACCEPTANCE.en.md) for manual checks. Compare performance using the same machine, inputs and display scale. Report cache conditions, number of trials and latency boundaries.
 
 Open a focused pull request against `main`. Explain the problem, user-visible behavior, new tests and anything you could not verify. Include the provenance and license of each new asset. Original contributions are submitted under the project's [MIT license](LICENSE). Keep third-party notices intact.
@@ -60,6 +62,8 @@ Open a focused pull request against `main`. Explain the problem, user-visible be
 保持离线和原图只读，耗时解码放在 UI 线程外。验证尺寸、字节数、溢出、取消和过期结果。尽量先复现再修复。控件应可用键盘操作，界面同步更新中英文。新增依赖、unsafe 或渲染路径时说明必要性。
 
 执行上方构建和测试命令，Windows 可用 `python`。依赖变更还应更新锁文件与[许可清单](THIRD_PARTY.md)，执行 cargo-deny 与 cargo-audit。涉及格式解码时，在适用条件下复测上方的可选 HEIC 配置。
+
+在 Linux 上使用 Python 3.11 或以上版本，依次运行 `cargo fetch --locked` 和 `python3 scripts/verify_sources.py`，核对归档及已解包的文件。依赖图或本地适配层变化后重新生成[清单](docs/validation/1.0.0-beta.1/README.md#license-inventory--许可明细)，另做 [Linux 桌面适配测试](platform/linux/README.md)。
 
 界面测试使用独立图形桌面。`native-session` 会操作剪贴板并自动输入，禁止在个人桌面运行或打入发布包。人工验收参考[实体设备清单](docs/ACCEPTANCE.md)。性能对照保持机器、样本与显示比例一致，注明缓存状态、样本量及计时起止点。
 

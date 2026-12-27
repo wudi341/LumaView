@@ -2,6 +2,7 @@
 
 ## 1.0.0-beta.1 · Unreleased
 
+- Remove zbus 5.19.0 from the Linux build for RUSTSEC-2026-0724. Use zbus 6.9.0 for portal and accessibility traffic. Preserve the structure of AT-SPI cache signals. Test the packaged viewer with a separate accessibility bus on X11 and Wayland.
 - Keep the next JPEG ready during long runs of small images. Skip a second speculative decode for a small file while preserving early reads for larger neighbors. Add optional Linux memory counters to the browsing test.
 - Choose the preview from the incoming JPEG header. Preserve 1080p detail between 4K files. Read up to two upcoming JPEGs during repeated arrow-key navigation within the cache budget, then restore full fit detail when navigation stops.
 - Reuse the buffered header during raster format detection. Avoid a second full read when a large PNG already fits the window exactly.
@@ -16,6 +17,7 @@
 
 ## 1.0.0-beta.1 · 准备中
 
+- 处理 RUSTSEC-2026-0724，Linux 桌面门户与无障碍服务统一使用 zbus 6.9.0，移除 5.19.0。修正 AT-SPI 缓存通知参数，在 X11、Wayland 的隔离总线上检查分发程序。
 - 小图目录中继续预取紧邻的 JPEG，按文件大小减少第二张的提前解码。前方大文件仍可提前准备。连续浏览测试增加可选的 Linux 进程内存分类。
 - 按即将显示的 JPEG 尺寸选择预览，避免在两张 4K 照片之间将 1080p 图片先缩小再重读。同向连续浏览时，在预算允许的范围内预取前方至多两张 JPEG。停下后恢复适应窗口的完整细节。
 - 识别位图格式时复用缓冲区中的文件头。修正适应窗口尺寸的取整误差，避免已经清晰的 4K PNG 再次完整读取。

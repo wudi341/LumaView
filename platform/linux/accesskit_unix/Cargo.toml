@@ -1,0 +1,19 @@
+[package]
+name = "accesskit_unix"
+version = "0.22.1+lumaview.1"
+edition = "2024"
+publish = false
+license = "MIT"
+repository = "https://github.com/AccessKit/accesskit"
+description = "AccessKit's Unix adapter with zbus 6 for LumaView"
+
+[target.'cfg(any(target_os = "linux", target_os = "freebsd"))'.dependencies]
+accesskit = "=0.24.1"
+accesskit_atspi_common = "=0.19.1"
+async-channel = "2.5"
+# Keep the data model, without the optional D-Bus transport.
+atspi = { package = "atspi-common", version = "=0.13.0", default-features = false }
+futures-lite = "2.7"
+futures-util = "0.3"
+serde = { version = "1", features = ["derive"] }
+zbus = { version = "=6.9.0", default-features = false, features = ["default-rt", "proxy", "service"] }

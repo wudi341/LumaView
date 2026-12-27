@@ -4,6 +4,18 @@
 
 ## Reproducing the beta checks
 
+**Linux dependency update.** The older Linux test packages below are retained for historical comparisons. Do not run them. See the [security review](docs/SECURITY-REVIEW.md), [desktop adapter sources and test commands](platform/linux/README.md) and [updated graph and target checks](docs/validation/1.0.0-beta.1/desktop-dependencies.json).
+
+**Linux 依赖更新。** 下方旧 Linux 测试包仅保留为历史对照，请勿运行。参见[安全审查](docs/SECURITY-REVIEW.md)、[适配层来源及复测命令](platform/linux/README.md)和[更新后的依赖与目标核验](docs/validation/1.0.0-beta.1/desktop-dependencies.json)。
+
+The updated graph passed 91 ordinary tests, 91 optimized tests, 63 headless tests and the 18 tests selected by the headless HEIC command. These suites overlap. The two additional workspace members passed 8 accessibility and 2 portal tests, including property reads on a private D-Bus daemon. The Python suite passed 26 tests. No distribution build enables HEIC or native-session.
+
+依赖更新后，默认、优化、无桌面配置分别通过 91、91、63 项测试，可选 HEIC 命令选中的 18 项也已通过，各组存在重叠。两个 Linux 工作区成员另通过 8 项无障碍与 2 项门户测试，其中包含从独立 D-Bus 服务读取属性。Python 检查通过 26 项。分发配置关闭 HEIC 与原生测试入口。
+
+One complete X11 debug session hit the outer 180-second timeout. The runner buffered its output, so the exact step was unavailable. A short rerun and a complete rerun on fresh desktops passed, including mixed-resolution fits, the GPUI scale override and all 18 original file hashes. During the first run a concurrent Cargo test replaced the default debug path. The reruns used a separate link to the test-enabled executable and checked its SHA-256 first. A link replacement does not establish why an already running process stalled.
+
+一次 X11 调试完整回归触发 180 秒外层超时，脚本当时缓存输出，无法确定停在哪一步。另开独立桌面，短流程与完整流程各复测通过，覆盖混合尺寸恢复、GPUI 比例覆盖及 18 份输入文件散列。首轮期间并行的 Cargo 测试替换了默认调试路径。复测对开启测试功能的程序单独保留链接，并先核对 SHA-256。路径替换无法解释已运行进程停滞的具体原因。
+
 [Windows and macOS cross-checks / Windows 与 macOS 交叉检查](docs/validation/1.0.0-beta.1/CROSS-CHECKS.md)
 
 [Small JPEG preloading and long sessions / 小图预载及万图长测](docs/validation/1.0.0-beta.1/PREFETCH.md)
@@ -21,6 +33,16 @@ When comparing local copies of the same Cargo package, give each checkout its ow
 Run the Rust checks below from the project root. Use `cargo test --locked --no-default-features` for the headless suite and `python3 -m unittest discover -s scripts` for packaging and audit regressions. The [native workflow](.github/workflows/native.yml) builds release binaries and fixtures, verifies the packaged feature set and tests the extracted programs. The [repository workflow](.github/workflows/audit.yml) checks all fetched Git history, credentials, licenses, sources and RustSec advisories.
 
 Use a disposable desktop, a clean data directory, original fixtures and the exact archive being measured. Do not run clipboard, input or installer automation on a personal machine. The Mac and Windows hosted probes use a normal packaged binary first. Texture readback and input injection use a separate build with `native-session`. The latter never enters the distribution binary.
+
+### AT-SPI integration · 无障碍集成
+
+Run `/usr/bin/python3 scripts/verify_accessibility.py --binary "$BIN"` on a Linux test host with the workflow dependencies. Each backend gets a private Xvfb display, home directory and D-Bus daemon with in-memory settings. Identify the process through the registry. Verify the three welcome buttons, extents and available actions. Deactivate and reactivate accessibility, open Settings by AT-SPI action, change tabs, switch to Chinese and return to the translated viewer.
+
+The debug run passed on X11 and on Weston. A negative control caught two flattened cache notifications. The repaired service sends a single structure for each add or removal, and separate fields for object events. Weston's kiosk shell can defer updates in the covered viewer until Settings closes. We checked the foreground viewer after closing Settings and also observed both windows translating in a separate Weston desktop-shell session. These tests cover the protocol. Physical screen reader workflows still require acceptance.
+
+脚本为每种后端创建独立 Xvfb、主目录和 D-Bus 会话，设置仅保存在临时环境。按进程号核对注册项，检查欢迎页三个按钮、位置与动作，停用并重新开启无障碍，再通过接口打开设置、切换标签页、切换中文并返回已更新的看图窗口。
+
+调试构建已通过 X11 和 Weston 测试。负向验证捕获了两种展开为多个参数的缓存通知。修复后，增加和移除控件各发送一个结构体参数，对象事件仍发送多个字段。Weston 全屏模式下被遮挡的窗口可推迟刷新，关闭设置后核对前台主窗口。另用普通桌面模式确认两个可见窗口同时更新。屏幕阅读器的实际操作仍需设备验收。
 
 ### XDG file and folder selection · 文件与目录选择
 

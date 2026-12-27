@@ -9,6 +9,7 @@
 - Use isolated graphical sessions. The native test harness operates the clipboard. GUI automation on Windows must target only the test process on a disposable runner. Never enable the test harness or the optional HEVC decoder in distributed packages.
 - Verify artifact provenance and contents separately from device acceptance. Never pass GitHub credentials to the programs under test. New Python launchers should use tool_env.run_local at their CLI boundary. Keep the authenticated download and verification step separate. A beta is not stable approval. No stable release without explicit authorization and physical-device acceptance.
 - Use separate Cargo target directories for experiments built from different source copies of the same package. Check the generated dependency files for the viewer and measurement tools before attributing results to a revision.
+- For Linux desktop dependency changes run the [adapter tests](platform/linux/README.md) in addition to the default workspace member. Check all resolved transport versions, the local licenses and the target inventory. Preserve upstream notices and keep the patch removal instructions current.
 
 ## 简体中文
 
@@ -28,3 +29,4 @@
 - 同名包的不同源码副本应隔离 Cargo 构建目录。归档性能与验收结果前，核对查看器、测量程序的依赖文件，确认引用的是受测版本。
 - 对照旧版程序前先核实目标仓库、提交和原始归档 SHA-256。只从可信的本仓库构建取样，下载步骤与执行步骤分开，不将 GitHub 凭据传给被测程序。新增 Python 启动脚本在入口使用 tool_env.run_local 过滤构建、Git 和 Actions 认证变量。
 - 打包前执行 `cargo deny --locked check licenses sources` 和 `python3 -m unittest discover -s scripts`。核对 `--build-info`，分发版不得启用 `heic` 或 `native-session`。变更依赖时复核嵌套许可、随包源码义务、目标平台数量和第三方声明。
+- 修改 Linux 桌面依赖时额外运行[适配层测试](platform/linux/README.md)。核对所有 D-Bus 传输库版本、本地许可及三端清单，保留上游版权与移除补丁的条件。默认成员的测试不含两个 Linux 包。

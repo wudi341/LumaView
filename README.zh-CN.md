@@ -24,7 +24,7 @@
 
 [三端候选构建 a929dcc 与性能记录](docs/validation/1.0.0-beta.1/a929dcc/README.md) · [对应五项 SHA-256](docs/validation/1.0.0-beta.1/a929dcc/SHA256SUMS.txt)
 
-源码中已有后续的[小图预载修正](docs/validation/1.0.0-beta.1/PREFETCH.md)。[Windows 与 macOS 交叉检查](docs/validation/1.0.0-beta.1/CROSS-CHECKS.md)覆盖 Rust 类型和资源，更新两端安装包前仍需原生验收。
+源码中已有后续的[小图预载修正](docs/validation/1.0.0-beta.1/PREFETCH.md)，[Linux 桌面服务](platform/linux/README.md)已统一使用 zbus 6.9.0。[Windows 与 macOS 交叉检查](docs/validation/1.0.0-beta.1/CROSS-CHECKS.md)覆盖 Rust 类型和资源，更新两端安装包前仍需原生验收。
 
 下载后先[核对 SHA-256](packaging/README.md#校验下载文件)，再按[快速指南](QUICKSTART.md)运行。请保留系统安全策略。可选 HEIC 解码需自行核实适用条件并在源码构建时增加 `--features heic`。
 

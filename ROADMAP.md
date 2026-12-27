@@ -6,6 +6,8 @@ The earlier internal 1.0.0 build established a reproducible acceptance baseline.
 
 The [latest three-platform build](docs/validation/1.0.0-beta.1/a929dcc/README.md) has a known memory regression in some Linux folders. A [subsequent preload change](docs/validation/1.0.0-beta.1/PREFETCH.md) reduced the peak in both local pairs. Recheck long sessions and mixed small and large photos on both native desktop runners before updating the candidate.
 
+The earlier Linux archives are on hold for RUSTSEC-2026-0724. Retest the [zbus 6 adapters](platform/linux/README.md) in the replacement package. Remove them when the released GPUI dependency tree supports the fixed transport directly.
+
 | Stage | Exit criteria |
 | --- | --- |
 | Beta candidate | Locked native builds for three desktops, privacy and distribution reviews, bilingual guides, community policies, real package tests and per-file hashes. |
@@ -47,6 +49,8 @@ The [latest three-platform build](docs/validation/1.0.0-beta.1/a929dcc/README.md
 此前的 v1.0.0 是内部验收版本号。首个公开测试版使用 SemVer 预发布标识，正式版继续暂缓。完成仓库隐私复核、随包许可、双语社区文档、三端构建与下载文件校验后方可公开。
 
 [三端候选构建](docs/validation/1.0.0-beta.1/a929dcc/README.md)在部分 Linux 图库中出现内存回归。[后续预载修正](docs/validation/1.0.0-beta.1/PREFETCH.md)在本地两对万图测试中都降低了峰值。更新候选构建前，仍需分别在 macOS、Windows 原生运行器上复查长时间浏览和大小图混排。
+
+受 RUSTSEC-2026-0724 影响的旧 Linux 包暂停使用。替代包需复测 [zbus 6 适配](platform/linux/README.md)。待 GPUI 正式发布的依赖树直接支持已修复版本后，移除本地适配。
 
 ### 实体设备和分发验收
 

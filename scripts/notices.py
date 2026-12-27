@@ -8,7 +8,13 @@ import subprocess
 from xml.etree import ElementTree
 
 
-NOTICES = Path(__file__).resolve().parents[1] / "packaging/notices"
+ROOT = Path(__file__).resolve().parents[1]
+NOTICES = ROOT / "packaging/notices"
+LOCAL = {
+    ("accesskit_unix", "0.22.1+lumaview.1"): "platform/linux/accesskit_unix",
+    ("ashpd", "0.13.13+lumaview.1"): "platform/linux/ashpd",
+}
+CRATES_IO = "registry+https://github.com/rust-lang/crates.io-index"
 NESTED = {
     "regex-syntax": ["src/unicode_tables/LICENSE-UNICODE"],
     "tracing-core": ["src/spin/LICENSE"],
@@ -49,6 +55,14 @@ def dependencies(tree):
                 pending.append(dep["pkg"])
     return sorted((packages[key] for key in included if key != root),
                   key=lambda p: (p["name"], p["version"]))
+
+
+def local_source(package):
+    """Recognize reviewed adapters without printing a build machine's paths."""
+    path = LOCAL.get((package["name"], package["version"]))
+    if not path or Path(package["manifest_path"]).resolve() != ROOT / path / "Cargo.toml":
+        raise ValueError(f"Review local dependency {package['name']} before packaging")
+    return path
 
 
 def notice_files(package):
@@ -118,7 +132,17 @@ def render(rows, host, out):
         key = f"{name}@{version}"
         print("=" * 72, file=out)
         print(name, version, package["license"] or "See license file", file=out)
-        print(f"https://crates.io/crates/{name}/{version}", file=out)
+        if package["source"] is None:
+            print("LumaView source tree:", local_source(package), file=out)
+            if name == "accesskit_unix":
+                print("Modified for zbus 6, derived from accesskit_unix 0.22.1 under MIT.", file=out)
+                print("https://crates.io/crates/accesskit_unix/0.22.1", file=out)
+            else:
+                print("LumaView portal adapter. See the separate ashpd 0.14.3 entry.", file=out)
+        elif package["source"] == CRATES_IO:
+            print(f"https://crates.io/crates/{name}/{version}", file=out)
+        else:
+            raise ValueError(f"Review source of {key} before packaging")
         if package["repository"]:
             print(package["repository"], file=out)
         files = list(notice_files(package))

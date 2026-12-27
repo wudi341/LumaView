@@ -46,7 +46,14 @@ def check_notices(text, system):
     if "heifer-hevc-dec " in text:
         raise ValueError("Unexpected optional HEVC decoder in distribution notices")
     if system == "Linux":
-        for term in ("The FreeType Project", "blur.xml", "GNU LESSER GENERAL PUBLIC LICENSE"):
+        # An older graph also contained the fixed transport *alongside*
+        # an affected second version. Check every notice heading.
+        if re.findall(r"^zbus (\S+) ", text, flags=re.M) != ["6.9.0"]:
+            raise ValueError("Expected a single reviewed Linux zbus 6.9.0 notice")
+        for term in ("The FreeType Project", "blur.xml", "GNU LESSER GENERAL PUBLIC LICENSE",
+                     "LumaView source tree: platform/linux/accesskit_unix",
+                     "LumaView source tree: platform/linux/ashpd", "The AccessKit Authors",
+                     "ashpd 0.14.3 MIT"):
             if term not in text:
                 raise ValueError(f"Missing Linux attribution for {term}")
 
