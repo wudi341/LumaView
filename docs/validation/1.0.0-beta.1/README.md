@@ -122,6 +122,27 @@ All four runs used 10,000 distinct JPEGs and wrapped to the first photo. The mix
 - Linux 使用本报告开头的分发程序。每次右方向键后，窗口标题和可见像素中的编号均须正确。每次计时后停留 25 毫秒。每 250 次采样，均为 25 个文件描述符，第一轮 40 个线程，第二轮 39 个线程。各静置 60 秒，XDamage 均未记录重绘，前后两次对照操作都能产生事件。复测另确认启动前已移除八个认证环境变量。
 - macOS 和 Windows 使用独立的优化测试程序。每端按顺序验证了 10,001 次纹理编号与 801 次平台渲染，计时到回读前的帧回调。无额外停留，空闲观察五秒。Windows 使用软件驱动，Mac 的 CPU 增量低于采样精度。Mac 的驻留内存从早期约 164 MiB 增至末次约 270 MiB，需在实体设备上继续排查。
 
+## Metal readback control · Metal 回读对照
+
+[Full trials / 原始记录](macos-arm64/readback-control.json) · [Source / 源码](https://github.com/wudi341/LumaView/commit/370b56486c107f7289739a0698a78dbc09018962) · [Native workflow / 原生运行](https://github.com/wudi341/LumaView/actions/runs/52085150949)
+
+One unmeasured first-frame launch warmed the runner. Four new processes then used the same optimized test executable, 980×653 viewport at 1× and the same 10,000 originals. Every trial verified 10,001 texture markers and all input hashes. Only the two outer trials also sampled the Metal output. Total checks include the opening frame and wrap. RSS at steps 100, 5,000 and 10,000 comes from the nearest reported process samples. Idle was measured over five seconds beginning two seconds after the last step.
+
+一次不计入结果的首帧启动后，依次启动四个新进程。程序、10,000 张原图和 980×653 的一倍视口保持一致。每轮核对 10,001 次纹理编号和所有输入散列。首尾两轮另采集 Metal 渲染结果。下表保留第 100、5,000 与 10,000 步附近的常驻内存和空闲测量。空闲区间从最后一次换图两秒后开始，持续五秒。
+
+| Trial / 轮次 | Metal reads / 回读 | Step 100 | Step 5,000 | Step 10,000 | Peak / 峰值 MiB | Idle / 空闲 MiB | P95 ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| A1 | 801 | 163.34 | 247.44 | 264.70 | 268.42 | 264.64 | 35.447 |
+| B1 | 0 | 160.23 | 243.25 | 260.44 | 262.66 | 260.38 | 35.451 |
+| B2 | 0 | 160.19 | 245.20 | 263.67 | 265.88 | 263.55 | 35.468 |
+| A2 | 801 | 170.23 | 243.72 | 263.42 | 267.16 | 263.36 | 35.383 |
+
+Step columns show resident memory in MiB. 三个换图采样列均为常驻内存，单位 MiB。
+
+Mean peak differed by 3.52 MiB. RSS rose another 18.48 MiB on average between steps 5,000 and 10,000 with readback, and 17.83 MiB without. The increase persists in both controls. With only two repetitions per mode, these samples cannot identify an allocator, prove a leak or predict the behavior of a physical Mac.
+
+开启回读时平均峰值高出 3.52 MiB。第 5,000 至 10,000 步间，两种模式的 RSS 平均分别增加 18.48 和 17.83 MiB。关闭回读后仍可看到增长。每种模式仅有两次观测，不能据此定位具体分配器、断定泄漏或推算实体 Mac 的表现。
+
 ## Independent rebuild · 独立重建
 
 [Per-platform hashes and differences / 逐平台摘要及差异](rebuild-1df4b90.json)
