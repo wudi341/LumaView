@@ -20,6 +20,26 @@ pub(super) struct Popup {
     page: Page,
     origin: [f32; 2],
     selected: Option<usize>,
+    deferred_open: Option<usize>,
+}
+
+impl Popup {
+    // A focus refresh can overlap keyboard navigation in a newly created
+    // window. Never apply an old row number to a changed list.
+    fn ready_open(&mut self, changed: bool, available: bool) -> Option<usize> {
+        if self.page != Page::Recent {
+            return None;
+        }
+        if changed {
+            self.selected = None;
+            self.deferred_open = None;
+        }
+        if available {
+            self.deferred_open.take()
+        } else {
+            None
+        }
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -50,6 +70,7 @@ impl Viewer {
             page,
             origin,
             selected: None,
+            deferred_open: None,
         });
         cx.notify();
     }
@@ -65,7 +86,7 @@ impl Viewer {
         match page {
             Page::Main => {
                 entries.extend([Run(Open, Icon::Image), Run(Folder, Icon::Folder)]);
-                if !prefs.recent.is_empty() {
+                if !prefs.recent.is_empty() && !Prefs::failed(cx) {
                     entries.push(Item::Page(Page::Recent, Icon::Clock));
                 }
                 entries.push(Run(NewWindow, Icon::Window));
@@ -136,7 +157,38 @@ impl Viewer {
         entries
     }
 
+    pub(super) fn refresh_recent_menu(
+        &mut self,
+        changed: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(menu) = &mut self.popup
+            && let Some(index) = menu.ready_open(
+                changed || Prefs::failed(cx),
+                !Prefs::history_unavailable(cx),
+            )
+        {
+            self.activate_item(Item::History(index), window, cx);
+        }
+    }
+
     fn activate_item(&mut self, item: Item, window: &mut Window, cx: &mut Context<Self>) {
+        if Prefs::history_unavailable(cx) {
+            match item {
+                Item::History(index) => {
+                    if !Prefs::failed(cx)
+                        && let Some(menu) = &mut self.popup
+                    {
+                        menu.deferred_open = Some(index);
+                    }
+                    return;
+                }
+                // Never queue a destructive action on undisplayed rows.
+                Item::Clear => return,
+                _ => {}
+            }
+        }
         let Some(menu) = self.popup.take() else {
             return;
         };
@@ -183,6 +235,7 @@ impl Viewer {
                 };
                 self.menu_scroll.scroll_to_item(index);
                 menu.selected = Some(index);
+                menu.deferred_open = None;
                 self.popup = Some(menu);
             }
             "enter" | "space" | "right" => {
@@ -199,7 +252,11 @@ impl Viewer {
     }
 
     pub(super) fn menu(&self, menu: Popup, ui: Ui, window: &Window, cx: &mut Context<Self>) -> Div {
-        let entries = self.items(menu.page, cx);
+        let mut entries = self.items(menu.page, cx);
+        if menu.page == Page::Recent && Prefs::history_unavailable(cx) {
+            // Keep the logical rows for key handling, but render only Back.
+            entries.truncate(1);
+        }
         let width = if menu.page == Page::Recent {
             318.
         } else {
@@ -326,5 +383,30 @@ impl Viewer {
                 }),
             )
             .child(shell.child(panel))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Page, Popup};
+
+    #[test]
+    fn pending_open_requires_an_unchanged_list_and_is_consumed_once() {
+        let pending = Popup {
+            page: Page::Recent,
+            origin: [0., 0.],
+            selected: Some(2),
+            deferred_open: Some(1),
+        };
+        let mut same = pending;
+        assert_eq!(same.ready_open(false, false), None);
+        assert_eq!(same.ready_open(false, true), Some(1));
+        assert_eq!(same.ready_open(false, true), None);
+        for available in [false, true] {
+            let mut changed = pending;
+            assert_eq!(changed.ready_open(true, available), None);
+            assert_eq!(changed.selected, None);
+            assert_eq!(changed.ready_open(false, true), None);
+        }
     }
 }

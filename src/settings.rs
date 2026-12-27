@@ -59,8 +59,13 @@ pub fn open(cx: &mut App) {
                 }
             })
             .detach();
-            cx.observe_window_activation(window, |_, _, cx| cx.notify())
-                .detach();
+            cx.observe_window_activation(window, |_, window, cx| {
+                if window.is_window_active() {
+                    Preferences::refresh_history(cx);
+                }
+                cx.notify();
+            })
+            .detach();
             cx.observe_window_appearance(window, |_, _, cx| cx.notify())
                 .detach();
             SettingsWindow {

@@ -10,17 +10,23 @@ use std::{
 
 type Snapshot = Arc<Settings>;
 type Change = (Snapshot, Snapshot);
-type QueuedChange = (Snapshot, Snapshot, SystemTime);
+
+enum Request {
+    Edit(Snapshot, Snapshot, SystemTime),
+    ReadHistory(Snapshot),
+}
 
 enum WriteReport {
     Saved(Option<Change>),
     Failed,
+    History(Snapshot, Option<(Settings, Option<SystemTime>)>),
 }
 
 pub struct Preferences {
     settings: Snapshot,
     last_reset: Option<SystemTime>,
-    writer: Option<mpsc::Sender<QueuedChange>>,
+    writer: Option<mpsc::Sender<Request>>,
+    reading: bool,
     worker: Option<thread::JoinHandle<()>>,
     failed: bool,
 }
@@ -29,11 +35,25 @@ impl Global for Preferences {}
 
 fn write_settings(
     path: &std::path::Path,
-    edits: mpsc::Receiver<QueuedChange>,
+    edits: mpsc::Receiver<Request>,
     updates: async_channel::Sender<WriteReport>,
 ) {
     let mut pending = None;
-    while let Ok((before, mut after, mut edited)) = edits.recv() {
+    let mut queued = None;
+    while let Some(request) = queued.take().or_else(|| edits.recv().ok()) {
+        let (before, mut after, mut edited) = match request {
+            Request::ReadHistory(original) => {
+                // Run behind any pending save. Never discard edits awaiting a retry.
+                let loaded = if pending.is_none() {
+                    Settings::load_with_reset(path).ok()
+                } else {
+                    None
+                };
+                let _ = updates.try_send(WriteReport::History(original, loaded));
+                continue;
+            }
+            Request::Edit(before, after, time) => (before, after, time),
+        };
         let changes = pending.get_or_insert_with(|| Edits::new(before));
         let start = Instant::now();
         loop {
@@ -41,7 +61,11 @@ fn write_settings(
             if start.elapsed() >= Duration::from_secs(2) {
                 break;
             }
-            let Ok((_, next, time)) = edits.recv_timeout(Duration::from_millis(220)) else {
+            let Ok(request) = edits.recv_timeout(Duration::from_millis(220)) else {
+                break;
+            };
+            let Request::Edit(_, next, time) = request else {
+                queued = Some(request);
                 break;
             };
             after = next;
@@ -69,6 +93,7 @@ impl Preferences {
                 ..Default::default()
             }),
             writer: None,
+            reading: false,
             worker: None,
             failed: false,
         });
@@ -76,7 +101,9 @@ impl Preferences {
 
     pub fn install(cx: &mut App) {
         let path = Settings::file();
-        let loaded = path.as_ref().and_then(|p| Settings::load(p).ok());
+        let loaded = path
+            .as_ref()
+            .and_then(|p| Settings::load_with_reset(p).ok());
         let (tx, rx) = mpsc::channel();
         let (updates, reports) = async_channel::unbounded();
         let worker = path.filter(|_| loaded.is_some()).and_then(|path| {
@@ -86,10 +113,11 @@ impl Preferences {
                 .ok()
         });
         let failed = worker.is_none();
-        let settings = loaded.unwrap_or_default();
+        let (settings, last_reset) = loaded.unwrap_or_default();
         crate::viewer::cache_budget(settings.cache_mib);
         cx.set_global(Self {
-            last_reset: None,
+            last_reset,
+            reading: false,
             settings: Arc::new(settings),
             writer: worker.as_ref().map(|_| tx),
             worker,
@@ -98,6 +126,11 @@ impl Preferences {
         cx.spawn(async move |cx| {
             while let Ok(report) = reports.recv().await {
                 cx.update(|cx| {
+                    if let WriteReport::History(original, loaded) = report {
+                        cx.global_mut::<Self>()
+                            .finish_history_read(&original, loaded);
+                        return;
+                    }
                     // Notify the open settings panel immediately on failure
                     // and recovery, even if the values themselves did not change.
                     let failed = matches!(report, WriteReport::Failed);
@@ -130,6 +163,51 @@ impl Preferences {
 
     pub fn failed(cx: &App) -> bool {
         cx.global::<Self>().failed
+    }
+
+    pub fn history_unavailable(cx: &App) -> bool {
+        let prefs = cx.global::<Self>();
+        prefs.reading || prefs.failed
+    }
+
+    pub fn refresh_history(cx: &mut App) {
+        let prefs = cx.global::<Self>();
+        if !prefs.reading
+            && let Some(tx) = &prefs.writer
+        {
+            let sent = tx
+                .send(Request::ReadHistory(prefs.settings.clone()))
+                .is_ok();
+            let prefs = cx.global_mut::<Self>();
+            prefs.reading = sent;
+            prefs.failed |= !sent;
+        }
+    }
+
+    fn finish_history_read(
+        &mut self,
+        original: &Snapshot,
+        loaded: Option<(Settings, Option<SystemTime>)>,
+    ) {
+        self.reading = false;
+        let Some((saved, reset)) = loaded else {
+            self.failed = true;
+            return;
+        };
+        self.failed = false;
+        // A missing or rolled-back file must not opt a running viewer in.
+        if !original.history && saved.history && reset <= self.last_reset {
+            return;
+        }
+        self.last_reset = self.last_reset.max(reset);
+        // A later local action already has its own merge queued.
+        if Arc::ptr_eq(&self.settings, original)
+            && (original.history != saved.history || original.recent != saved.recent)
+        {
+            let settings = Arc::make_mut(&mut self.settings);
+            settings.history = saved.history;
+            settings.recent = saved.recent;
+        }
     }
 
     pub fn get(cx: &App) -> &Settings {
@@ -198,7 +276,7 @@ impl Preferences {
         }
         if let Some(tx) = &this.writer
             && tx
-                .send((this.settings.clone(), next.clone(), edited))
+                .send(Request::Edit(this.settings.clone(), next.clone(), edited))
                 .is_err()
         {
             this.failed = true;
@@ -311,7 +389,7 @@ mod tests {
             theme: Theme::Dark,
             ..Settings::default()
         });
-        send.send((before, first.clone(), SystemTime::now()))?;
+        send.send(Request::Edit(before, first.clone(), SystemTime::now()))?;
         assert!(matches!(reports.recv_blocking()?, WriteReport::Failed));
         assert_eq!(std::fs::read_to_string(&path)?, invalid);
         std::fs::write(&path, "future=76\n")?;
@@ -319,12 +397,97 @@ mod tests {
             history: false,
             ..(*first).clone()
         });
-        send.send((first, next.clone(), SystemTime::now()))?;
+        send.send(Request::Edit(first, next.clone(), SystemTime::now()))?;
         drop(send);
         assert!(matches!(reports.recv_blocking()?, WriteReport::Saved(_)));
         worker.join().expect("writer finished");
         assert_eq!(Settings::load(&path)?, *next);
         assert!(std::fs::read_to_string(path)?.contains("future = 76"));
+        Ok(())
+    }
+
+    #[test]
+    fn activation_reads_latest_history_without_writing_or_overwriting_local_settings()
+    -> anyhow::Result<()> {
+        let directory = tempfile::tempdir()?;
+        let path = directory.path().join("settings.toml");
+        let original_text = "theme='dark'\nhistory=false\nrecent_reset_us=1000000\nfuture=44\n";
+        std::fs::write(&path, original_text)?;
+        let initial = Arc::new(Settings {
+            recent: vec![directory.path().join("old.jpg")],
+            ..Settings::default()
+        });
+        let (tx, rx) = mpsc::channel();
+        let (updates, reports) = async_channel::unbounded();
+        tx.send(Request::ReadHistory(initial.clone()))?;
+        drop(tx);
+        write_settings(&path, rx, updates);
+        let WriteReport::History(request, result) = reports.recv_blocking()? else {
+            anyhow::bail!("Missing settings read report");
+        };
+        let mut session = Preferences {
+            settings: initial.clone(),
+            last_reset: None,
+            reading: true,
+            writer: None,
+            worker: None,
+            failed: false,
+        };
+        session.finish_history_read(&request, result);
+        assert!(!session.reading && !session.failed);
+        assert!(!session.settings.history && session.settings.recent.is_empty());
+        assert_eq!(
+            session.last_reset,
+            Some(SystemTime::UNIX_EPOCH + Duration::from_secs(1))
+        );
+        assert_eq!(session.settings.theme, Theme::System);
+        assert_eq!(std::fs::read_to_string(&path)?, original_text);
+
+        let local = session.settings.clone();
+        session.finish_history_read(&local, None);
+        assert!(session.failed);
+        session.finish_history_read(&local, Some((Settings::default(), None)));
+        assert!(!session.failed && !session.settings.history);
+        session.finish_history_read(&initial, Some((Settings::default(), None)));
+        assert!(Arc::ptr_eq(&local, &session.settings));
+        session.finish_history_read(
+            &local,
+            Some((
+                Settings::default(),
+                Some(SystemTime::UNIX_EPOCH + Duration::from_secs(2)),
+            )),
+        );
+        assert!(session.settings.history && session.settings.recent.is_empty());
+        Ok(())
+    }
+
+    #[test]
+    fn a_read_between_bursts_never_loses_an_edit() -> anyhow::Result<()> {
+        let directory = tempfile::tempdir()?;
+        let path = directory.path().join("settings.toml");
+        let (tx, rx) = mpsc::channel();
+        let (updates, reports) = async_channel::unbounded();
+        let start = Arc::new(Settings::default());
+        let mut next = (*start).clone();
+        next.remember(&directory.path().join("a.jpg"));
+        let middle = Arc::new(next.clone());
+        tx.send(Request::Edit(start, middle.clone(), SystemTime::now()))?;
+        tx.send(Request::ReadHistory(middle.clone()))?;
+        next.checker = true;
+        tx.send(Request::Edit(
+            middle.clone(),
+            Arc::new(next.clone()),
+            SystemTime::now(),
+        ))?;
+        drop(tx);
+        write_settings(&path, rx, updates);
+        assert!(matches!(reports.recv_blocking()?, WriteReport::Saved(_)));
+        let WriteReport::History(_, Some((saved, _))) = reports.recv_blocking()? else {
+            anyhow::bail!("Expected a read between the writes");
+        };
+        assert_eq!(saved, *middle);
+        assert!(matches!(reports.recv_blocking()?, WriteReport::Saved(_)));
+        assert_eq!(Settings::load(&path)?, next);
         Ok(())
     }
 

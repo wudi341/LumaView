@@ -23,6 +23,17 @@ fn micros(time: SystemTime) -> i64 {
     i64::try_from(elapsed.as_micros()).unwrap_or(i64::MAX)
 }
 
+fn reset_micros(table: &toml::Table) -> Result<Option<i64>> {
+    table
+        .get(RECENT_RESET)
+        .map(|v| {
+            v.as_integer()
+                .filter(|v| *v >= 0)
+                .context("Invalid recent history boundary")
+        })
+        .transpose()
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Theme {
@@ -183,10 +194,23 @@ impl Settings {
     }
 
     pub fn load(path: &Path) -> Result<Self> {
-        let mut config: Self =
-            toml::from_str(&Self::read_text(path)?).context("Invalid settings")?;
+        Self::load_with_reset(path).map(|(config, _)| config)
+    }
+
+    pub fn load_with_reset(path: &Path) -> Result<(Self, Option<SystemTime>)> {
+        let table = Self::read_text(path)?
+            .parse::<toml::Table>()
+            .context("Invalid settings")?;
+        let reset = reset_micros(&table)?
+            .map(|value| {
+                SystemTime::UNIX_EPOCH
+                    .checked_add(Duration::from_micros(value as u64))
+                    .context("Invalid recent history boundary")
+            })
+            .transpose()?;
+        let mut config: Self = table.try_into().context("Invalid settings")?;
         config.normalize();
-        Ok(config)
+        Ok((config, reset))
     }
 }
 
@@ -275,6 +299,10 @@ impl Edits {
         // must not undo a later opt-out. Clearing and disabling always work.
         let now = micros(SystemTime::now());
         let newer = |at, boundary: Option<i64>| at <= now && boundary.is_none_or(|t| at > t);
+        if !before.history && cutoff.is_none() {
+            // A removed settings file has no evidence of a new opt-in.
+            current.history = false;
+        }
         if self
             .history_change
             .is_some_and(|at| !after.history || newer(at, cutoff))
@@ -318,14 +346,7 @@ impl Edits {
             }
         }
         let mut table = Settings::read_text(path)?.parse::<toml::Table>()?;
-        let cutoff = table
-            .get(RECENT_RESET)
-            .map(|v| {
-                v.as_integer()
-                    .filter(|v| *v >= 0)
-                    .context("Invalid recent history boundary")
-            })
-            .transpose()?;
+        let cutoff = reset_micros(&table)?;
         let merged = self.merge(table.clone().try_into()?, cutoff);
         if let Some(reset) = self.reset.filter(|at| cutoff.is_none_or(|t| *at > t)) {
             table.insert(RECENT_RESET.into(), toml::Value::Integer(reset));
@@ -529,6 +550,27 @@ mod tests {
         assert_eq!(enable.save(&path)?, *disabled);
         let table = fs::read_to_string(path)?.parse::<toml::Table>()?;
         assert_eq!(table[RECENT_RESET].as_integer(), Some(120_000_000));
+        Ok(())
+    }
+
+    #[test]
+    fn losing_the_settings_file_does_not_enable_history_on_the_next_edit() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let path = dir.path().join("settings.toml");
+        let disabled = Arc::new(Settings {
+            history: false,
+            ..Settings::default()
+        });
+        let mut edits = Edits::new(disabled.clone());
+        edits.record(Arc::new(Settings {
+            checker: true,
+            ..(*disabled).clone()
+        }));
+        let result = edits.save(&path)?;
+        assert!(result.checker && !result.history);
+        let mut enable = Edits::new(Arc::new(result));
+        enable.record(Arc::new(Settings::default()));
+        assert!(enable.save(&path)?.history);
         Ok(())
     }
 

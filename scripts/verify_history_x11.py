@@ -15,6 +15,7 @@ import tempfile
 import time
 import tomllib
 
+from Xlib import X
 from bench_x11 import Screen, opened, until
 from tool_env import run_local
 from verify_toolbar_x11 import Pointer
@@ -71,7 +72,46 @@ def change_other_instance(screen, binary, album, env, first, saved, mode):
             child.wait(timeout=5)
 
 
-def check(screen, binary, fixtures, root, mode):
+def check_reactivation(screen, binary, env, album, settings, saved, mode):
+    """Keep the first viewer idle across an external change. Read real window pixels."""
+    with opened(screen, binary, album / "photo0.jpg", env) as (child, win, _, _):
+        until(child, lambda: saved()["recent"] == [str(album / "photo0.jpg")])
+        if (win.get_geometry().width, win.get_geometry().height) != (980, 680):
+            raise RuntimeError("Expected the standard 1x window")
+
+        def region(x, y, width, height):
+            return win.get_image(x, y, width, height, X.ZPixmap, 0xffffffff).data
+
+        def menu():
+            return region(36, 66, 278, 63)
+
+        def notice():
+            return region(390, 18, 200, 39)
+
+        # First establish that Ctrl+Shift+R paints the list at this position.
+        base = menu()
+        screen.key(win, "r", control=True, shift=True)
+        until(child, lambda: menu() != base)
+        screen.key(win, "Escape")
+        until(child, lambda: menu() == base)
+        change_other_instance(screen, binary, album, env, win, saved, mode)
+        until(child, lambda: screen.d.get_input_focus().focus == win)
+        if saved()["recent"] or saved()["history"] is not (mode != "off"):
+            raise AssertionError("The other viewer did not persist the privacy change")
+        inode = settings.stat().st_ino
+        # Allow the focus event and worker reply to cross the event loop.
+        time.sleep(.6)
+        blank = notice()
+        screen.key(win, "r", control=True, shift=True)
+        until(child, lambda: menu() != base or notice() != blank)
+        if menu() != base or notice() == blank:
+            raise AssertionError(f"Stale recent menu after reactivation in {mode}")
+    if settings.stat().st_ino != inode or saved()["recent"]:
+        raise AssertionError("Reading the recent menu changed settings")
+    print(f"Verified {mode} in a reactivated viewer, with an empty notice and no settings write.")
+
+
+def check(screen, binary, fixtures, root, mode, idle):
     album = root / "album"
     album.mkdir()
     for n in range(4):
@@ -86,6 +126,10 @@ def check(screen, binary, fixtures, root, mode):
 
     def saved():
         return tomllib.loads(settings.read_text(encoding="utf-8"))
+
+    if idle:
+        check_reactivation(screen, binary, env, album, settings, saved, mode)
+        return
 
     def verify(paths):
         data = saved()
@@ -148,8 +192,9 @@ def main():
 
     initial = signatures()
     for mode in ("off", "clear", "opt-back-in"):
-        with tempfile.TemporaryDirectory(prefix="lumaview-history-") as temp:
-            check(screen, args.binary.resolve(strict=True), source, Path(temp), mode)
+        for idle in (False, True):
+            with tempfile.TemporaryDirectory(prefix="lumaview-history-") as temp:
+                check(screen, args.binary.resolve(strict=True), source, Path(temp), mode, idle)
     if signatures() != initial:
         raise AssertionError("Input hashes changed")
 

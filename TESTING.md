@@ -18,6 +18,22 @@ The [two-process check](scripts/verify_history_x11.py) runs from `scripts/ci-x11
 
 [双进程检查](scripts/verify_history_x11.py)由 `scripts/ci-x11.sh` 在一次性 Openbox 桌面运行。使用设置文件锁延迟保存，仅暂停自行启动的子进程，核实另一实例已保存后恢复并检查文件确实发生了原子替换。再用两次带不同像素标记的临时副本替换验证自动刷新。另查下一次主动打开、配置权限、未知键、原图散列和正常退出。
 
+### Returning to a viewer · 切回窗口
+
+[Window samples / 窗口实测](docs/validation/1.0.0-beta.1/focus-windows.json) · [Mac and Windows type checks / 两端类型检查](docs/validation/1.0.0-beta.1/focus-cross-checks.json)
+
+The final focus revision passed 99 default and 99 optimized tests. A headless run passed 68 tests. The two optional HEIC integration suites passed 18 tests and Python passed 32. The Rust configurations overlap. The separate X11 native session passed, including mixed detail and verification of all 18 original hashes.
+
+焦点修复的默认和优化构建各通过 99 项测试。无桌面配置通过 68 项，可选 HEIC 两组集成测试通过 18 项，Python 通过 32 项。各 Rust 配置有重叠。独立的 X11 原生流程通过，覆盖混合分辨率细节及 18 份输入散列。
+
+In 5dd0700 an idle viewer still displayed the previous list after a second process cleared it, turned recording off, or turned it off and back on. The file stayed empty in all three cases. After the fix, the returning viewer displayed the empty-list notice and left the settings file untouched. We first verified that the shortcut drew the list in the same screen region. The three independent delayed-save tests also passed.
+
+The first focus fix mistook an immediate keyboard selection for Back during a pending read. A 20-cycle control passed on 5dd0700. The intermediate executable failed on cycle 3 of the instrumented rerun. With the corrected menu, 90 open, select and close cycles passed. All checkpoints had 29 descriptors and 38 threads. RSS went from 149.03 MiB to 218.37 MiB and stayed at 218.37 MiB for the final 30 cycles. Close latency was 5.02 ms at the median and 11.29 ms at P95. A separate 96-step run observed 96 XDamage events in the active window and none in its idle neighbor. The neighbor produced a positive control on demand. The local release executable was checked by digest before and after each run. The diagnostic rerun logged the cycle number and used a shorter four-second wait for the selected file. The workflow now also runs 12 cycles with the standard driver.
+
+在 5dd0700 中，第二个进程清空、关闭或关闭后再开启记录，原先空闲的窗口仍显示旧列表。三次磁盘记录均为空。修复后先确认快捷键能在对应屏幕位置显示菜单，再验证窗口切回时出现空列表提示，配置文件未改动。三项独立的延迟保存测试也均通过。
+
+初版焦点修复在读取期间会把快速键盘选择误当作“返回”。5dd0700 对照通过 20 轮，增加轮次记录的复测在中间版本第 3 轮复现失败。修正后连续开窗、选图和关闭 90 轮均通过。各采样点均为 29 个文件描述符和 38 个线程。RSS 从 149.03 MiB 升至 218.37 MiB，最后 30 轮保持在 218.37 MiB。关闭窗口的中位数为 5.02 毫秒，P95 为 11.29 毫秒。另测双窗口连续切换 96 次，活动窗口收到 96 个 XDamage 事件，静置窗口为零。静置窗口能在主动操作时产生事件。每轮测试前后均核对本地发行程序摘要。诊断复测额外记录轮次，选图等待缩短为四秒。工作流另用常规脚本复测 12 轮。
+
 ### Desktop dependencies · 桌面依赖
 
 [Linux zbus 6 measurements and limits / Linux 更新依赖后实测与限制](docs/validation/1.0.0-beta.1/linux-x86_64/23e9077/README.md)

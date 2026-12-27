@@ -58,6 +58,14 @@ impl Viewer {
             }
             NewWindow => crate::open_window(None, cx),
             Preferences => crate::settings::open(cx),
+            Recent if Prefs::failed(cx) => {
+                let ui = Ui::get(window, cx);
+                self.message(
+                    ui.t("Cannot read recent images", "无法读取最近记录"),
+                    window,
+                    cx,
+                );
+            }
             Recent if Prefs::get(cx).recent.is_empty() => {
                 let ui = Ui::get(window, cx);
                 self.message(ui.t("No recent images", "暂无最近打开的图片"), window, cx);

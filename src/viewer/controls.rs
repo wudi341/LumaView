@@ -183,7 +183,7 @@ impl Viewer {
                     .child(ui.t("Drop an image or folder here", "将图片或文件夹拖到这里")),
             )
             .child(div().mt(px(if compact { 14. } else { 26. })).child(actions));
-        if !Prefs::get(cx).recent.is_empty() {
+        if !Prefs::get(cx).recent.is_empty() && !Prefs::failed(cx) {
             body = body.child(
                 div()
                     .id("history")

@@ -1,0 +1,118 @@
+{
+  "host": "Debian 13 x86_64, Xvfb 2560x1600, Openbox, Mesa llvmpipe",
+  "binary": "Local cargo build --release --locked, no path remapping or packaging",
+  "sources": "focus-cross-checks.json",
+  "inactive_window_after_reset": {
+    "control": "5dd0700",
+    "stale_control_cases": 3,
+    "current_cases": 3,
+    "stale_current_cases": 0,
+    "additional_write_on_read": false
+  },
+  "delayed_writer_cases_passed": 3,
+  "focus_race": {
+    "intermediate_build_failed_on_cycle": 3,
+    "control_cycles_passed": 20,
+    "control": "5dd0700"
+  },
+  "lifecycle": {
+    "binary_sha256": "3ced609eba4fc924639bf1cc8d2ac648707d99877ceb7367c3d87ff9df99bb30",
+    "source_sha256": "8011dc057668ed6db2c784a57f4517252c8d5d3c8563052094e5150dec711197",
+    "initial": {
+      "VmHWM": 149.03,
+      "VmRSS": 149.03,
+      "descriptors": 29,
+      "threads": 38
+    },
+    "samples": [
+      {
+        "step": 10,
+        "VmHWM": 240.64,
+        "VmRSS": 214.08,
+        "descriptors": 29,
+        "threads": 38
+      },
+      {
+        "step": 20,
+        "VmHWM": 244.69,
+        "VmRSS": 218.13,
+        "descriptors": 29,
+        "threads": 38
+      },
+      {
+        "step": 30,
+        "VmHWM": 245.03,
+        "VmRSS": 218.25,
+        "descriptors": 29,
+        "threads": 38
+      },
+      {
+        "step": 40,
+        "VmHWM": 245.06,
+        "VmRSS": 218.41,
+        "descriptors": 29,
+        "threads": 38
+      },
+      {
+        "step": 50,
+        "VmHWM": 245.1,
+        "VmRSS": 218.46,
+        "descriptors": 29,
+        "threads": 38
+      },
+      {
+        "step": 60,
+        "VmHWM": 245.14,
+        "VmRSS": 218.37,
+        "descriptors": 29,
+        "threads": 38
+      },
+      {
+        "step": 70,
+        "VmHWM": 245.15,
+        "VmRSS": 218.37,
+        "descriptors": 29,
+        "threads": 38
+      },
+      {
+        "step": 80,
+        "VmHWM": 245.15,
+        "VmRSS": 218.37,
+        "descriptors": 29,
+        "threads": 38
+      },
+      {
+        "step": 90,
+        "VmHWM": 245.15,
+        "VmRSS": 218.37,
+        "descriptors": 29,
+        "threads": 38
+      }
+    ],
+    "settled": {
+      "VmHWM": 245.15,
+      "VmRSS": 218.37,
+      "descriptors": 29,
+      "threads": 38
+    },
+    "close_ms": {
+      "n": 90,
+      "median": 5.015499999999999,
+      "p95": 11.289,
+      "maximum": 69.476
+    }
+  },
+  "damage": {
+    "steps": 96,
+    "positive_control": 1,
+    "active": 96,
+    "other": 0,
+    "cpu_s": 1.59,
+    "memory": {
+      "VmHWM": 234.2,
+      "VmRSS": 234.2,
+      "descriptors": 32,
+      "threads": 41
+    }
+  }
+}

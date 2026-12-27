@@ -12,6 +12,10 @@ After the [Linux dependency change](../../../platform/linux/README.md), both tar
 
 ## Scope · 范围
 
+The [focus refresh and rapid menu selection changes](focus-cross-checks.json) also passed all fourteen checks. Both headless targets reused the unchanged core from the previous check of the same source files, confirmed in verbose Cargo output. The GUI builds include the new keyboard selection logic. The [six two-process checks and window cycling](focus-windows.json) ran in disposable X11 sessions. Native Mac and Windows runtime results remain pending.
+
+[切回窗口和快速选图修复](focus-cross-checks.json)同样通过 14 项检查。两个无界面目标复用了上一轮已核验且源码未变的核心，已核对 Cargo 详细输出。桌面目标包含新的键盘选择逻辑。[六项双进程检查与重复开关窗口](focus-windows.json)在临时 X11 桌面运行，仍待 macOS 和 Windows 原生环境验证。
+
 The [recent-file privacy change and test driver](history-cross-checks.json) passed all fourteen checks below. We verified both standard library archives, all four Metal inputs and 64 Direct3D shader slots again. The delayed two-process scenario ran only on Linux. The Mac and Windows builds still need native tests on the revised source.
 
 [最近记录修复与测试驱动](history-cross-checks.json)通过下方 14 项检查。再次核对两套标准库归档、四份 Metal 输入和 64 个 Direct3D 着色器位置。双进程延迟保存场景仅在 Linux 实际运行。新版仍需在 macOS 和 Windows 原生环境复测。

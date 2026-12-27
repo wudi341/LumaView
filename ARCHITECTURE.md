@@ -23,7 +23,11 @@ LumaView is a native Rust desktop application. GPUI and gpui_platform 0.3.0 own 
 
 An open or navigation request carries its start time through directory scanning and decoding. A watcher refresh carries no history request. On success the UI submits a settings delta. The writer coalesces changes, takes a separate lock and reloads the settings before atomic replacement. Clearing or toggling history advances a single local `recent_reset_us` value. Earlier requests, ties and previously queued opt-ins cannot cross that boundary. The on-disk list contains only paths. Individual request times remain in memory. Existing files without the key need no migration.
 
-The boundary assumes the same machine clock. Turning history off or clearing still works if the clock moves back. New entries can be skipped until time advances past the last reset. Processes update their own views on a successful merge. Other idle windows can still show their previous in-memory list until their next save or exit. A viewer predating this change does not enforce the boundary.
+The boundary assumes the same machine clock. Turning history off or clearing still works if the clock moves back. New entries can be skipped until time advances past the last reset. A viewer predating this change does not enforce the boundary.
+
+When focus leaves a viewer it closes the popup. On return, the same writer queue handles a read after preceding edits. Recent names are unavailable until the read completes. The reply updates history only if its snapshot is still current. Other settings stay local. The first activation uses the snapshot from startup. No additional watcher or periodic poll is needed. An inactive process may retain an old list in memory until reactivation, a successful merge or exit.
+
+If an immediate shortcut selects a recent row while the read is pending, the popup retains only its index. It can open once the unchanged list is confirmed. A changed list, failed read, dismissal or new selection cancels that action. A clear is never deferred.
 
 ### From a path to a frame
 
@@ -101,7 +105,11 @@ The default desktop build handles AVIF. HEVC is optional for local builds. The p
 
 用户打开或切换图片时记录请求时刻，随目录扫描和解码结果传递。文件监视器刷新不产生历史请求。解码成功后由设置线程合并增量、持有独立文件锁、重读配置并原子替换。清空或切换开关时只更新本机的 `recent_reset_us`。早于或等于边界的路径和旧的开启请求会被过滤。文件列表只保存路径，各次请求的时刻只在内存中使用。旧配置无需迁移。
 
-进程共用本机时钟。系统时间回拨后仍能清空或关闭，但时间超过上次重置前，新的路径可能不会被记录。其他进程在下一次成功合并或退出前，空闲窗口仍可能保留内存里的旧列表。旧版本无法识别这一边界。
+进程共用本机时钟。系统时间回拨后仍能清空或关闭，但时间超过上次重置前，新的路径可能不会被记录。旧版本无法识别这一边界。
+
+窗口失去焦点时收起弹出菜单。再次激活后，在原有写入队列中排入只读请求，先处理此前的修改。读取完成前不显示最近文件名。返回的快照仍与界面对应时才更新记录和历史开关，其他本地设置不受影响。首轮激活使用启动时的配置，不增加监视线程或周期轮询。非活动进程在重新激活、成功合并配置或退出前仍可能持有旧列表的内存副本。
+
+等待核对时，快速键盘选图只在弹出菜单中暂存序号。确认列表未变后才打开。列表改变、读取失败、菜单关闭或重新选择均会取消该动作。清空操作不延迟执行。
 
 ### 减少重复绘制
 

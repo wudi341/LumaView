@@ -165,8 +165,11 @@ impl Viewer {
         let focus = cx.focus_handle();
         focus.focus(window, cx);
         let mut previous = Preferences::snapshot(cx);
+        let mut unavailable = Preferences::history_unavailable(cx);
         cx.observe_global_in::<Preferences>(window, move |this, window, cx| {
             let old = std::mem::replace(&mut previous, Preferences::snapshot(cx));
+            let was_unavailable =
+                std::mem::replace(&mut unavailable, Preferences::history_unavailable(cx));
             if !previous.prefetch {
                 this.jobs.warm = None;
             } else if !old.prefetch
@@ -175,12 +178,21 @@ impl Viewer {
             {
                 this.prefetch(window, cx);
             }
-            if Preferences::redraw_viewer(
-                &old,
-                &previous,
-                this.display.is_none(),
-                this.popup.is_some(),
-            ) {
+            if this.popup.is_some() {
+                this.refresh_recent_menu(
+                    old.history != previous.history || old.recent != previous.recent,
+                    window,
+                    cx,
+                );
+            }
+            if (unavailable != was_unavailable && (this.popup.is_some() || this.display.is_none()))
+                || Preferences::redraw_viewer(
+                    &old,
+                    &previous,
+                    this.display.is_none(),
+                    this.popup.is_some(),
+                )
+            {
                 cx.notify();
             }
         })
@@ -209,8 +221,18 @@ impl Viewer {
             }
         })
         .detach();
-        cx.observe_window_activation(window, |_, _, cx| cx.notify())
-            .detach();
+        // Skip the first activation. Installation already loaded the file.
+        let mut returning = false;
+        cx.observe_window_activation(window, move |this, window, cx| {
+            if !window.is_window_active() {
+                returning = true;
+                this.popup = None;
+            } else if std::mem::take(&mut returning) {
+                Preferences::refresh_history(cx);
+            }
+            cx.notify();
+        })
+        .detach();
         cx.observe_window_appearance(window, |_, _, cx| cx.notify())
             .detach();
         cx.observe_window_bounds(window, |this, window, cx| {

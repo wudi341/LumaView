@@ -59,6 +59,8 @@ target/release/examples/measure "$fixtures"
 /usr/bin/python3 scripts/verify_x11.py --binary "$binary" --fixtures "$fixtures" "${@:2}"
 /usr/bin/python3 scripts/verify_toolbar_x11.py --binary "$binary" --fixtures "$fixtures"
 /usr/bin/python3 scripts/verify_history_x11.py --binary "$binary" --fixtures "$fixtures"
+# Open the recent menu immediately on a new window, including during a focus refresh.
+/usr/bin/python3 scripts/lifecycle_x11.py --binary "$binary" --fixtures "$fixtures" --cycles 12
 /usr/bin/python3 scripts/bench_directory_x11.py --binary "$binary" --cycles 4
 if [[ ${2:-} == --check-dpi ]]; then
     target/release/examples/measure "$XDG_RUNTIME_DIR/bursts" --large 8
