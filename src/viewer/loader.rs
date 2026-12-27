@@ -366,6 +366,11 @@ impl Viewer {
         match result {
             Ok(photo) => {
                 trim_after_browsing(cx.background_executor());
+                // A slow decode isn't time spent looking at the photo.
+                // Held keys use the request time until the new image arrives.
+                if self.last_step.is_some() {
+                    self.last_step = Some(Instant::now());
+                }
                 self.display = Some(Displayed::new(photo));
                 if let Some(path) = &self.path {
                     Preferences::edit(cx, |settings| settings.remember(path));
@@ -462,15 +467,19 @@ impl Viewer {
             self.jobs.warm = None;
         }
         let cancel = request.cancel.clone();
-        let delay = cx
-            .background_executor()
-            .timer(Duration::from_millis(if region.is_some() {
-                95
-            } else if settling {
-                245
-            } else {
-                125
-            }));
+        // Avoid starting another read while a key would still count as
+        // continuous navigation. Keep the ordinary resize debounce floor.
+        let delay = if region.is_some() {
+            Duration::from_millis(95)
+        } else {
+            let remaining = self
+                .last_step
+                .filter(|_| settling)
+                .map(|last| super::PAGING_INTERVAL.saturating_sub(last.elapsed()))
+                .unwrap_or_default();
+            remaining.max(Duration::from_millis(125))
+        };
+        let delay = cx.background_executor().timer(delay);
         let work = cx.background_spawn(async move {
             delay.await;
             if Stamp::read(&path).ok() != Some(stamp) {

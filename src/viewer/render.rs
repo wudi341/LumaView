@@ -5,15 +5,8 @@ use gpui::{
     prelude::*, px, rgb, size,
 };
 
-impl Render for Viewer {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let ui = Ui::get(window, cx);
-        let checker = Preferences::get(cx).checker;
-        let file_error = self
-            .path
-            .as_deref()
-            .zip(self.error.as_deref())
-            .filter(|_| self.display.is_none());
+impl Viewer {
+    pub(super) fn sync_menu(&self, window: &Window, cx: &mut Context<Self>) {
         if cfg!(target_os = "macos") {
             use lumaview::catalog::Step;
             let wrap = Preferences::get(cx).wrap;
@@ -39,6 +32,19 @@ impl Render for Viewer {
                 cx,
             );
         }
+    }
+}
+
+impl Render for Viewer {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let ui = Ui::get(window, cx);
+        let checker = Preferences::get(cx).checker;
+        let file_error = self
+            .path
+            .as_deref()
+            .zip(self.error.as_deref())
+            .filter(|_| self.display.is_none());
+        self.sync_menu(window, cx);
         let mut root = div()
             .id("viewer")
             .role(gpui::Role::Group)

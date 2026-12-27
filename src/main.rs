@@ -129,7 +129,7 @@ fn main() -> std::process::ExitCode {
         }
         if arg == "--help" || arg == "-h" {
             println!(
-                "LumaView {}\nUsage: lumaview [--] [IMAGE | DIRECTORY]...\nOpen up to 16 local paths in separate windows.\nUse --check-window IMAGE to verify a native render and exit.\nUse --check-gallery DELAY_MS DIRECTORY to time a loop through 2 to 128 still images.",
+                "LumaView {}\nUsage: lumaview [--] [IMAGE | DIRECTORY]...\nOpen up to 16 local paths in separate windows.\nUse --check-window IMAGE to verify a native render and exit.\nUse --check-gallery DELAY_MS DIRECTORY to time a loop through 2 to 1024 still images (5 minute limit).",
                 env!("CARGO_PKG_VERSION")
             );
             return ExitCode::SUCCESS;

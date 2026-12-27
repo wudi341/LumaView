@@ -3,11 +3,7 @@
 use gpui::{App, Bounds, Global, Window, WindowBounds, point, px, size};
 use lumaview::config::{Edits, Geometry, Settings};
 use std::{
-    sync::{
-        Arc,
-        atomic::{AtomicBool, Ordering},
-        mpsc,
-    },
+    sync::{Arc, mpsc},
     thread,
     time::{Duration, Instant},
 };
@@ -15,11 +11,16 @@ use std::{
 type Snapshot = Arc<Settings>;
 type Change = (Snapshot, Snapshot);
 
+enum WriteReport {
+    Saved(Option<Change>),
+    Failed,
+}
+
 pub struct Preferences {
     settings: Snapshot,
     writer: Option<mpsc::Sender<Change>>,
     worker: Option<thread::JoinHandle<()>>,
-    failed: Arc<AtomicBool>,
+    failed: bool,
 }
 
 impl Global for Preferences {}
@@ -27,8 +28,7 @@ impl Global for Preferences {}
 fn write_settings(
     path: &std::path::Path,
     edits: mpsc::Receiver<Change>,
-    updates: async_channel::Sender<Change>,
-    failed: &AtomicBool,
+    updates: async_channel::Sender<WriteReport>,
 ) {
     let mut pending = None;
     while let Ok((before, mut after)) = edits.recv() {
@@ -44,16 +44,14 @@ fn write_settings(
             };
             after = next;
         }
-        match changes.save(path) {
+        let report = match changes.save(path) {
             Ok(merged) => {
-                failed.store(false, Ordering::Release);
                 pending = None;
-                if merged != *after {
-                    let _ = updates.try_send((after, Arc::new(merged)));
-                }
+                WriteReport::Saved((merged != *after).then(|| (after, Arc::new(merged))))
             }
-            Err(_) => failed.store(true, Ordering::Release),
-        }
+            Err(_) => WriteReport::Failed,
+        };
+        let _ = updates.try_send(report);
     }
 }
 
@@ -68,26 +66,22 @@ impl Preferences {
             }),
             writer: None,
             worker: None,
-            failed: Arc::new(AtomicBool::new(false)),
+            failed: false,
         });
     }
 
     pub fn install(cx: &mut App) {
         let path = Settings::file();
         let loaded = path.as_ref().and_then(|p| Settings::load(p).ok());
-        let failed = Arc::new(AtomicBool::new(loaded.is_none()));
         let (tx, rx) = mpsc::channel();
-        let (updates, merged) = async_channel::unbounded();
-        let flag = failed.clone();
+        let (updates, reports) = async_channel::unbounded();
         let worker = path.filter(|_| loaded.is_some()).and_then(|path| {
             thread::Builder::new()
                 .name("lumaview-settings".into())
-                .spawn(move || write_settings(&path, rx, updates, &flag))
+                .spawn(move || write_settings(&path, rx, updates))
                 .ok()
         });
-        if worker.is_none() {
-            failed.store(true, Ordering::Release);
-        }
+        let failed = worker.is_none();
         let settings = loaded.unwrap_or_default();
         crate::viewer::cache_budget(settings.cache_mib);
         cx.set_global(Self {
@@ -97,10 +91,18 @@ impl Preferences {
             failed,
         });
         cx.spawn(async move |cx| {
-            while let Ok((original, saved)) = merged.recv().await {
+            while let Ok(report) = reports.recv().await {
                 cx.update(|cx| {
+                    // Notify the open settings panel immediately on failure
+                    // and recovery, even if the values themselves did not change.
+                    let failed = matches!(report, WriteReport::Failed);
+                    if failed != Self::failed(cx) {
+                        cx.global_mut::<Self>().failed = failed;
+                    }
                     // Do not roll back edits made while the disk write was in flight.
-                    if Arc::ptr_eq(&cx.global::<Self>().settings, &original) {
+                    if let WriteReport::Saved(Some((original, saved))) = report
+                        && Arc::ptr_eq(&cx.global::<Self>().settings, &original)
+                    {
                         if saved.cache_mib != original.cache_mib {
                             crate::viewer::cache_budget(saved.cache_mib);
                         }
@@ -122,11 +124,37 @@ impl Preferences {
     }
 
     pub fn failed(cx: &App) -> bool {
-        cx.global::<Self>().failed.load(Ordering::Acquire)
+        cx.global::<Self>().failed
     }
 
     pub fn get(cx: &App) -> &Settings {
         &cx.global::<Self>().settings
+    }
+
+    pub fn snapshot(cx: &App) -> Snapshot {
+        cx.global::<Self>().settings.clone()
+    }
+
+    /// A recent-file or window-bounds update in another viewer must not
+    /// invalidate every other canvas. Only an open menu shows actual paths.
+    pub fn redraw_viewer(old: &Settings, new: &Settings, empty: bool, menu: bool) -> bool {
+        old.theme != new.theme
+            || old.language != new.language
+            || old.wrap != new.wrap
+            || old.checker != new.checker
+            || old.shortcuts != new.shortcuts
+            || (empty && old.recent.is_empty() != new.recent.is_empty())
+            || (menu && old.recent != new.recent)
+    }
+
+    pub fn redraw_settings(old: &Settings, new: &Settings) -> bool {
+        Self::redraw_viewer(old, new, true, false)
+            || old.start_size != new.start_size
+            || old.history != new.history
+            || old.restore_window != new.restore_window
+            || old.prefetch != new.prefetch
+            || old.cache_mib != new.cache_mib
+            || old.slideshow_secs != new.slideshow_secs
     }
 
     pub fn edit(cx: &mut App, edit: impl FnOnce(&mut Settings)) {
@@ -145,7 +173,7 @@ impl Preferences {
         if let Some(tx) = &this.writer
             && tx.send((this.settings.clone(), next.clone())).is_err()
         {
-            this.failed.store(true, Ordering::Release);
+            this.failed = true;
         }
         this.settings = next;
     }
@@ -231,5 +259,76 @@ impl Preferences {
             );
         }
         WindowBounds::Windowed(bounds)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use lumaview::config::Theme;
+
+    #[test]
+    fn writer_reports_failure_preserves_the_file_and_retries_pending_changes() -> anyhow::Result<()>
+    {
+        let directory = tempfile::tempdir()?;
+        let path = directory.path().join("settings.toml");
+        let invalid = "theme = [";
+        std::fs::write(&path, invalid)?;
+        let worker_path = path.clone();
+        let (send, receiver) = mpsc::channel();
+        let (updates, reports) = async_channel::unbounded();
+        let worker = thread::spawn(move || write_settings(&worker_path, receiver, updates));
+        let before = Arc::new(Settings::default());
+        let first = Arc::new(Settings {
+            theme: Theme::Dark,
+            ..Settings::default()
+        });
+        send.send((before, first.clone()))?;
+        assert!(matches!(reports.recv_blocking()?, WriteReport::Failed));
+        assert_eq!(std::fs::read_to_string(&path)?, invalid);
+        std::fs::write(&path, "future=76\n")?;
+        let next = Arc::new(Settings {
+            history: false,
+            ..(*first).clone()
+        });
+        send.send((first, next.clone()))?;
+        drop(send);
+        assert!(matches!(reports.recv_blocking()?, WriteReport::Saved(_)));
+        worker.join().expect("writer finished");
+        assert_eq!(Settings::load(&path)?, *next);
+        assert!(std::fs::read_to_string(path)?.contains("future = 76"));
+        Ok(())
+    }
+
+    #[test]
+    fn recent_order_only_redraws_an_open_menu() {
+        let empty = Settings::default();
+        let mut one = empty.clone();
+        one.recent.push("one.jpg".into());
+        let mut two = one.clone();
+        two.recent.insert(0, "two.jpg".into());
+        assert!(!Preferences::redraw_viewer(&empty, &one, false, false));
+        assert!(Preferences::redraw_viewer(&empty, &one, true, false));
+        assert!(Preferences::redraw_settings(&empty, &one));
+        assert!(Preferences::redraw_viewer(&one, &two, false, true));
+        assert!(!Preferences::redraw_viewer(&one, &two, true, false));
+        assert!(!Preferences::redraw_settings(&one, &two));
+        assert!(Preferences::redraw_viewer(&two, &empty, true, false));
+    }
+
+    #[test]
+    fn visible_preferences_change_the_affected_windows() {
+        let initial = Settings::default();
+        let mut updated = initial.clone();
+        updated.prefetch = false;
+        assert!(Preferences::redraw_settings(&initial, &updated));
+        assert!(!Preferences::redraw_viewer(
+            &initial, &updated, false, false
+        ));
+        updated.theme = Theme::Light;
+        assert!(Preferences::redraw_viewer(&initial, &updated, false, false));
+        updated.theme = initial.theme;
+        updated.shortcuts.insert("open".into(), "f8".into());
+        assert!(Preferences::redraw_viewer(&initial, &updated, false, false));
     }
 }

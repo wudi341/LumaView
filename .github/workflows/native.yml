@@ -144,6 +144,8 @@ jobs:
             --output target/validation/startup.json
           python3 scripts/bench_gallery_native.py --binary "$temp/LumaView.app/Contents/MacOS/LumaView" \
             --output target/validation/gallery.json
+          python3 scripts/bench_gallery_native.py --library --binary "$temp/LumaView.app/Contents/MacOS/LumaView" \
+            --output target/validation/library.json
           volume=$(mktemp -d)
           hdiutil attach -readonly -nobrowse -noautoopen -mountpoint "$volume" dist/*.dmg
           trap 'hdiutil detach "$volume"' EXIT
@@ -162,6 +164,7 @@ jobs:
           python scripts/probe.py --binary dist/LumaView.exe
           python scripts/bench_native.py --binary dist/LumaView.exe --output target/validation/startup.json
           python scripts/bench_gallery_native.py --binary dist/LumaView.exe --output target/validation/gallery.json
+          python scripts/bench_gallery_native.py --library --binary dist/LumaView.exe --output target/validation/library.json
 
       - name: Install, check Open With, and uninstall on the disposable Windows runner
         if: runner.os == 'Windows' && runner.environment == 'github-hosted'

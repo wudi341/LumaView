@@ -10,6 +10,25 @@ import time
 from bench_x11 import CLOCK, Screen, TARGET, elapsed_ms, memory, opened, summary, ticks, until
 
 
+def damage_counter(screen, window):
+    """Count client-area damage notifications, not physical GPU frames."""
+    from Xlib.ext import damage
+    screen.d.damage_query_version()
+    code = screen.d.query_extension("DAMAGE").first_event + damage.DamageNotifyCode
+    token = window.damage_create(damage.DamageReportRawRectangles)
+
+    def collect():
+        number = 0
+        screen.d.sync()
+        while screen.d.pending_events():
+            event = screen.d.next_event()
+            if event.type == code and event.damage == token:
+                number += 1
+        return number
+
+    return collect
+
+
 def run(args, root):
     album = args.fixtures / "browse"
     photos = list(album.glob("photo*.jpg"))
@@ -30,7 +49,11 @@ def run(args, root):
                     and screen.has_photo(win, index))
 
         until(proc, lambda: f"1/{count})" in screen.name(win))
+        count_changes = damage_counter(screen, win) if args.damage else None
         time.sleep(.8)
+        changes = []
+        if count_changes:
+            count_changes()
         initial = memory(proc.pid)
         cpu = ticks(proc.pid)
         durations, samples = [], []
@@ -42,6 +65,8 @@ def run(args, root):
             until(proc, lambda: visible(index))
             durations.append(elapsed_ms(start))
             time.sleep(args.dwell)
+            if count_changes:
+                changes.append(count_changes())
             if len(durations) % 12 == 0:
                 samples.append(dict(step=len(durations), **memory(proc.pid)))
         after = memory(proc.pid)
@@ -71,6 +96,7 @@ def run(args, root):
             raise RuntimeError("A superseded decode changed the final selection")
         size = win.get_geometry()
         return dict(files=count, window_pixels=[size.width, size.height], cache_mib=args.cache_mib,
+                    damage_events=changes if count_changes else None,
                     dwell_s=args.dwell, prefetch=not args.no_prefetch,
                     mapped_ms=mapped, first_ms=first, initial_mib=initial,
                     next_ms=summary(durations), navigation_cpu_s=seconds,
@@ -88,6 +114,7 @@ def main():
     parser.add_argument("--rest", type=float, default=0,
                         help="Measure settled RSS and time to the next photo after pausing")
     parser.add_argument("--no-prefetch", action="store_true")
+    parser.add_argument("--damage", action="store_true", help="Observe XDamage between inputs")
     parser.add_argument("--cache-mib", type=int, default=64)
     args = parser.parse_args()
     if not 32 <= args.cache_mib <= 1024:

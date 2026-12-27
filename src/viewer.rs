@@ -14,6 +14,7 @@ mod watch;
 
 pub(crate) use browse::Opening;
 
+use crate::preferences::Preferences;
 use gpui::{Context, FocusHandle, Image, ImageFormat, RenderImage, Task, Window};
 use lumaview::{
     catalog::Catalog,
@@ -22,6 +23,8 @@ use lumaview::{
     transform::Transform,
 };
 use std::{path::PathBuf, sync::Arc};
+
+const PAGING_INTERVAL: std::time::Duration = std::time::Duration::from_millis(350);
 
 /// Immutable decoded source. Retained while a display transform is active.
 #[derive(Clone)]
@@ -161,11 +164,25 @@ impl Viewer {
     pub fn new(opening: Option<Opening>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let focus = cx.focus_handle();
         focus.focus(window, cx);
-        cx.observe_global_in::<crate::preferences::Preferences>(window, |this, _, cx| {
-            if !crate::preferences::Preferences::get(cx).prefetch {
+        let mut previous = Preferences::snapshot(cx);
+        cx.observe_global_in::<Preferences>(window, move |this, window, cx| {
+            let old = std::mem::replace(&mut previous, Preferences::snapshot(cx));
+            if !previous.prefetch {
                 this.jobs.warm = None;
+            } else if !old.prefetch
+                || old.wrap != previous.wrap
+                || old.cache_mib != previous.cache_mib
+            {
+                this.prefetch(window, cx);
             }
-            cx.notify();
+            if Preferences::redraw_viewer(
+                &old,
+                &previous,
+                this.display.is_none(),
+                this.popup.is_some(),
+            ) {
+                cx.notify();
+            }
         })
         .detach();
         cx.observe_window_visibility(window, |this, visibility, window, cx| {
@@ -199,11 +216,11 @@ impl Viewer {
         cx.observe_window_bounds(window, |this, window, cx| {
             this.refine(window, cx);
             this.refresh_thumbnails(window, cx);
-            crate::preferences::Preferences::remember_bounds(window, cx);
+            Preferences::remember_bounds(window, cx);
         })
         .detach();
         window.on_window_should_close(cx, |window, cx| {
-            crate::preferences::Preferences::remember_bounds(window, cx);
+            Preferences::remember_bounds(window, cx);
             true
         });
         let mut viewer = Self {

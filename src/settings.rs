@@ -45,11 +45,18 @@ pub fn open(cx: &mut App) {
         cx.new(|cx| {
             let focus = cx.focus_handle();
             focus.focus(window, cx);
-            cx.observe_global_in::<Preferences>(window, |_, window, cx| {
-                window.set_window_title(
-                    Command::Preferences.label(Preferences::get(cx).language.chinese()),
-                );
-                cx.notify();
+            let mut previous = Preferences::snapshot(cx);
+            let mut failed = Preferences::failed(cx);
+            cx.observe_global_in::<Preferences>(window, move |_, window, cx| {
+                let old = std::mem::replace(&mut previous, Preferences::snapshot(cx));
+                let was_failed = std::mem::replace(&mut failed, Preferences::failed(cx));
+                if old.language != previous.language {
+                    window
+                        .set_window_title(Command::Preferences.label(previous.language.chinese()));
+                }
+                if was_failed != failed || Preferences::redraw_settings(&old, &previous) {
+                    cx.notify();
+                }
             })
             .detach();
             cx.observe_window_activation(window, |_, _, cx| cx.notify())

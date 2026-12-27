@@ -262,6 +262,51 @@ def settings_window(screen):
     return None
 
 
+def verify_settings_recovery(screen, binary, env, fixtures, root):
+    config = root / "recovery"
+    settings = config / "LumaView/settings.toml"
+    settings.parent.mkdir(parents=True)
+    clean = 'language="english"\nhistory=false\nrestore_window=false\nfuture=27\n'
+    settings.write_text(clean, encoding="utf-8")
+
+    def warning(window):
+        size = window.get_geometry()
+        data = window.get_image(0, size.height - 48, size.width, 48, X.ZPixmap, 0xffffffff)
+        if not data:
+            raise AssertionError("Cannot inspect settings footer")
+        # Both themes use warm red text for the save warning.
+        return sum(r > g + 52 and g >= b for b, g, r in
+                   zip(data.data[::4], data.data[1::4], data.data[2::4])) > 40
+
+    isolated = {**env, "XDG_CONFIG_HOME": str(config)}
+    with opened(screen, binary, fixtures / "browse/photo0.jpg", isolated) as (proc, win, _, _):
+        screen.key(win, "comma", control=True)
+        panel = until(proc, lambda: settings_window(screen))
+        for _ in range(4):
+            screen.key(panel, "Tab")
+            time.sleep(.07)
+        if warning(panel):
+            raise AssertionError("Unexpected settings warning before test")
+        invalid = "theme = ["
+        settings.write_text(invalid, encoding="utf-8")
+        screen.key(panel, "Return")
+        # No further input before the writer reports failure.
+        until(proc, lambda: warning(panel), timeout=6)
+        if settings.read_text(encoding="utf-8") != invalid:
+            raise AssertionError("Invalid user settings were overwritten")
+        settings.write_text(clean, encoding="utf-8")
+        screen.key(panel, "Tab")
+        time.sleep(.08)
+        screen.key(panel, "Return")
+        until(proc, lambda: 'theme = "dark"' in settings.read_text(encoding="utf-8"))
+        until(proc, lambda: not warning(panel), timeout=6)
+        if tomllib.loads(settings.read_text(encoding="utf-8")).get("future") != 27:
+            raise AssertionError("Recovery lost a newer setting")
+        screen.key(panel, "Escape")
+        until(proc, lambda: settings_window(screen) is None)
+    print("Verified save warning appearance, file preservation and recovery without further input.")
+
+
 def run(screen, binary, fixtures, root):
     # Only modify test-owned copies. Nothing here writes to the supplied fixture tree.
     album = root / "album"
@@ -348,6 +393,7 @@ def run(screen, binary, fixtures, root):
     color_env = {**env, "XDG_CONFIG_HOME": str(root / "color-config")}
     verify_bulk_changes(screen, binary, color_env, fixtures, root)
     verify_shared_settings(screen, binary, color_env, fixtures, root)
+    verify_settings_recovery(screen, binary, color_env, fixtures, root)
     with opened(screen, binary, patches / "p3.png", color_env, ready=visible_srgb_patches):
         print("Verified all four Display P3 patches against reference sRGB pixels.")
     verify_transparency(screen, binary, color_env, patches / "alpha.png")

@@ -209,7 +209,7 @@ impl Viewer {
                 && self.backward == backward
                 && self
                     .last_step
-                    .is_some_and(|last| now - last < Duration::from_millis(350));
+                    .is_some_and(|last| now - last < super::PAGING_INTERVAL);
             self.last_step = adjacent.then_some(now);
             self.backward = backward;
             self.load_selection(path, window, cx);
@@ -236,6 +236,15 @@ impl Viewer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // The old texture remains on screen until finish_load. Repaint
+        // immediately only if something else in the client area changes.
+        let refresh = self.display.is_none()
+            || self.controls
+            || self.strip
+            || self.info
+            || self.reference.is_some()
+            || self.error.is_some()
+            || self.drag.is_some();
         self.focus.focus(window, cx);
         self.jobs.slide = None;
         self.jobs.thumbnails = None;
@@ -250,7 +259,13 @@ impl Viewer {
         self.resume_animation = false;
         self.transform = Transform::default();
         self.start_load(photo, window, cx);
-        cx.notify();
+        if self.jobs.load.is_some() {
+            if refresh {
+                cx.notify();
+            } else {
+                self.sync_menu(window, cx);
+            }
+        }
     }
 
     pub(super) fn play(&mut self, window: &mut Window, cx: &mut Context<Self>) {

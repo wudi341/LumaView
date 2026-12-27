@@ -579,3 +579,32 @@ python3 scripts/native_session.py --binary target/debug/lumaview --large-detail
 --large-detail 要求先构建同平台的 Release measure 示例。在独立测试进程中打开有细线标记的 8192×5462 JPEG。macOS 与 Windows 直接读回原生渲染纹理，截取中心偏右的 64×32 条带，检查中行相邻绿色通道的平均绝对差值。适应窗口时要求小于 85，原始尺寸时要求大于 130。之后使用 GPUI 测试接口连续切换比例，检查 2 倍的物理纹理覆盖和恢复。此处是应用层比例模拟，不能覆盖系统更换显示器的事件。测试脚本仅在专用图形会话中使用，会更改测试剪贴板。
 
 本地 v0.9.5 通过默认 70 项和无桌面 57 项测试、三组严格 Clippy、格式、Release 和测试驱动构建。X11 完整回归（重跑的 1.25 倍与 2 倍区域匹配用时为 652 与 511 ms）、Weston 剪贴板、独立原生会话 8K 局部读取与 GPUI 缩放请求均通过。
+
+### v0.9.5 托管原生回读
+
+[ec89ddc 的三平台 CI](https://github.com/wudi341/LumaView/actions/runs/52054281133) 通过。三端均通过 70 项默认、57 项无桌面测试。重新下载 [Apple Silicon](https://github.com/wudi341/LumaView/actions/runs/52054281133/artifacts/17953808134) 和 [Windows](https://github.com/wudi341/LumaView/actions/runs/52054281133/artifacts/17953697851) 的私有验证归档，核对外层 SHA-256，并独立读取两端 Metal 与 Direct3D 渲染结果。
+
+- 原始和顺时针旋转后，两端水平和垂直中线在中心两侧 16 像素处分别读到 RGBA (176,55,36,255) 与 (18,110,157,255)。
+- 8192 JPEG 的适应窗口与原始尺寸条带，相邻绿色通道平均绝对差在两端均为 0.19 与 207.00。两台托管桌面实际比例为 1 倍。强制 GPUI 依次接收 1、1.25、1.5、1.75、2 倍比例后，两端均生成足够覆盖 1960 像素目标的图像，回到原生比例成功。
+
+## v0.9.6
+
+[逐次切换及重绘对照](docs/benchmarks/v0.9.6-navigation.json)保留不同试验阶段的程序散列、顺序与慢样本。下列值来自本地 Release。图形测量同 v0.9.5，双窗口试验另外使用 1440×960 Xfwm4。XDamage 记录 X11 客户区的更新通知，不代表真实屏幕扫描或显示器帧率。
+
+- 双窗口分别显示 1080p 图，客户区均为 680×520。先按 I 开关信息面板以确认能捕获第二扇窗口的变化。主窗切 72 次，每图停留 80 ms。v0.9.5 的另一扇静止窗口两轮分别有 72、72 个更新事件，限制设置通知的候选为 0、0。两轮 CPU 合计从 3.25 s 降至 1.87 s。将位置设置改为 X11 协议后，用仓库脚本各复测 48 次，结果 48 与 0。
+- 2 倍缩放，96 张 8192×5462 JPEG，100 ms 快速切换之外另测 250 ms 停留。单独在测试目录用 Linux inotify 同时订阅打开和关闭，36 次导航中检查第 4 至 26 号文件，避开起始预取与反向连按。原版两轮均有 46 次打开，改为从预览就绪起等待一个连续浏览间隔后分别为 27 和 23 次。慢帧仍可能触发二次读取。
+- 在加入上述间隔及设置处理调整后，按候选、原版、原版、候选的顺序，在相同桌面和 250 ms 停留下各测 192 次。中位数从 24.84 升至 33.32 ms，P95 从 105.18 降至 72.05 ms，导航 CPU 时间 52.44 降至 45.94 s。两轮峰值从 334.90、334.74 降至 307.15、308.67 MiB。此组对照早于下述活动窗口优化。
+- 最后比较跳过旧图重绘的效果，每轮 32 次，停留 100 ms。关闭预取时，调整前两轮 XDamage 更新各 64 次，调整后各 33 次。CPU 时间合计 18.94 降至 16.41 s，P95 从 378.10 降至 332.72 ms。开启预取时，两轮均从 34 次降至 32 次，CPU 合计 15.38 降至 15.04 s，中位数 32.78 与 32.57 ms，P95 从 136.89 降至 94.05 ms。这里的计时包括额外的 X11 同步。
+
+```sh
+python3 scripts/lifecycle_x11.py --binary target/release/lumaview --fixtures /tmp/lv-life --redraws 48
+GPUI_X11_SCALE_FACTOR=2 python3 scripts/bench_large_x11.py --fixtures /tmp/lv-hidpi --steps 32 --dwell .1 --damage --no-prefetch
+GPUI_X11_SCALE_FACTOR=2 python3 scripts/bench_large_x11.py --fixtures /tmp/lv-hidpi --steps 32 --dwell .1 --damage
+python3 scripts/bench_gallery_native.py --library --binary target/release/lumaview --output target/validation/library.json
+```
+
+### 万文件与千图浏览
+
+--library 先用同平台 measure 创建 10000 个有效的小 JPEG 文件，11 次扫描包含目录枚举、过滤、自然排序和索引，不含生成与解码。再单独创建 1000 张编号照片，960 张 640×400、36 张 1920×1080、3 张 3840×2160 和 1 张 8192×5462。用 --check-gallery 0 连续前进到下一帧并回到首图。该诊断接受 2 到 1024 张静态照片，整体限时五分钟。逐项核对索引、尺寸和帧回调，比较浏览前后的源文件散列。约每 100 张取一份工作集或 RSS 和累计 CPU 时间，记录取样时观察到的确切步数。计时和空闲采样同[原生成品测量](#成品连续浏览测量)。检查文件散列会预热文件缓存，不能据此推断冷盘速度。这项检查使用应用回调，独立像素编号验证另见[万图持续浏览](#万图持续浏览)。
+
+[本地 v0.9.6 Linux Release 记录](docs/benchmarks/v0.9.6-linux-library.json)中，万文件扫描中位数 10.33 ms。千图浏览中位 31.94 ms，P95 为 32.32 ms。峰值 236.66 MiB，空闲 207.07 MiB，约五秒内 CPU 折合单核 1.19%。千张原图散列保持不变。默认 73 项、无桌面 57 项测试、格式、三组严格 Clippy、Release、原生输入与缩放会话、X11 像素与设置错误恢复、Weston 剪贴板、两种桌面上的 Portal 选图和 Thunar 定位均通过。1.25 倍和 2 倍连按后区域与直接打开完全匹配，此次分别等待 613 与 578 ms。

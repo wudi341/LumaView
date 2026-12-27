@@ -95,8 +95,8 @@ async fn measure(
     let first = receive.recv().await?;
     let count = first.count;
     anyhow::ensure!(
-        first.index == 0 && (2..=128).contains(&count),
-        "Use a directory of 2 to 128 supported still images"
+        first.index == 0 && (2..=1024).contains(&count),
+        "Use a directory of 2 to 1024 supported still images"
     );
     let next = Keystroke::parse("right").map_err(|_| anyhow::anyhow!("Invalid navigation key"))?;
     println!("LumaView gallery | {count} | {} ms", dwell.as_millis());
@@ -123,6 +123,9 @@ async fn measure(
         let (w, h) = frame.dimensions;
         let ms = (frame.at - start).as_secs_f64() * 1000.;
         println!("LumaView step {step} | {w}x{h} | {ms:.3} ms");
+        if step.is_multiple_of(100) {
+            std::io::stdout().flush()?;
+        }
     }
     cx.background_executor().timer(Duration::from_secs(2)).await;
     println!("LumaView idle start");

@@ -41,7 +41,7 @@ impl Viewer {
 
     pub(super) fn run(&mut self, cmd: Command, window: &mut Window, cx: &mut Context<Self>) {
         use Command::*;
-        self.popup = None;
+        let dismissed = self.popup.take().is_some();
         match cmd {
             ContextMenu => {
                 self.focus.focus(window, cx);
@@ -168,7 +168,9 @@ impl Viewer {
         if matches!(cmd, Original | Fit | Enlarge | Reduce | Escape) {
             self.refine(window, cx);
         }
-        cx.notify();
+        if dismissed || !matches!(cmd, Previous | Next | First | Last) {
+            cx.notify();
+        }
     }
 
     pub(super) fn start_drag(
