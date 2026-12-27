@@ -63,4 +63,10 @@ if [[ ${2:-} == --check-dpi ]]; then
     target/release/examples/measure "$XDG_RUNTIME_DIR/bursts" --large 8
     GPUI_X11_SCALE_FACTOR=2 /usr/bin/python3 scripts/bench_bursts_x11.py \
         --binary "$binary" --fixtures "$XDG_RUNTIME_DIR/bursts" --keys 3 --groups 2 --gap 3
+    compact="$XDG_RUNTIME_DIR/compact"
+    target/release/examples/measure "$compact" --large-4k 8
+    (cd "$compact/browse" && sha256sum photo*.jpg) > "$compact/sources.sha256"
+    GPUI_X11_SCALE_FACTOR=2 /usr/bin/python3 scripts/bench_bursts_x11.py \
+        --binary "$binary" --fixtures "$compact" --keys 3 --groups 2 --dwell .025 --gap 3 --reverse
+    (cd "$compact/browse" && sha256sum --quiet -c ../sources.sha256)
 fi

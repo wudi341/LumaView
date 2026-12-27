@@ -164,7 +164,12 @@ fn main() -> Result<()> {
             }
             return Ok(());
         }
-        Some(flag) if flag == "--large" => {
+        Some(flag) if flag == "--large" || flag == "--large-4k" => {
+            let (width, height) = if flag == "--large-4k" {
+                (3840, 2160)
+            } else {
+                (8192, 5462)
+            };
             let count: u32 = std::env::args()
                 .nth(3)
                 .map(|n| n.parse())
@@ -178,7 +183,7 @@ fn main() -> Result<()> {
             let browse = root.join("browse");
             fs::create_dir(&browse)?;
             for i in 0..count {
-                pattern(&browse.join(format!("photo{i}.jpg")), 8192, 5462, i)?;
+                pattern(&browse.join(format!("photo{i}.jpg")), width, height, i)?;
             }
             return Ok(());
         }
@@ -188,7 +193,7 @@ fn main() -> Result<()> {
         }
         _ => {
             anyhow::bail!(
-                "Expected measure OUTPUT_DIR [--4k | --large [COUNT] | --endurance [COUNT] | --native | --galleries | --formats | --png]"
+                "Expected measure OUTPUT_DIR [--4k | --large [COUNT] | --large-4k [COUNT] | --endurance [COUNT] | --native | --galleries | --formats | --png]"
             )
         }
     };

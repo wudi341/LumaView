@@ -69,12 +69,21 @@ impl Default for Request {
 }
 
 impl Request {
+    fn fit_edge([width, height]: [u32; 2]) -> u32 {
+        width.max(height).clamp(1, 4096)
+    }
+
     pub fn fit(viewport: [u32; 2]) -> Self {
         Self {
-            edge: viewport[0].max(viewport[1]).clamp(1, 4096),
+            edge: Self::fit_edge(viewport),
             viewport: Some(viewport),
             ..Default::default()
         }
+    }
+
+    /// True only when navigation has lowered the normal fit target.
+    pub fn reduced_fit(&self) -> bool {
+        self.viewport.is_some_and(|v| self.edge < Self::fit_edge(v))
     }
 
     fn speculative(&self) -> bool {

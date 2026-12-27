@@ -2,8 +2,35 @@
 //! directory index or image size alone cannot detect a stale same-sized frame.
 use super::Viewer;
 use anyhow::{Context as _, Result, ensure};
-use gpui::{AnyWindowHandle, AsyncApp};
-use std::sync::LazyLock;
+use gpui::{AnyWindowHandle, AsyncApp, RenderImage};
+use std::sync::{Arc, LazyLock, Mutex, Weak};
+
+// Only stable decodes in this numbered still-image test are tracked.
+// A weak reference keeps no pixels alive. Reap it every 100 frames.
+static TRACK: LazyLock<bool> =
+    LazyLock::new(|| std::env::var_os("LUMAVIEW_TEST_ENDURANCE").is_some());
+static OBSERVED: Mutex<Vec<(Weak<RenderImage>, usize)>> = Mutex::new(Vec::new());
+
+pub(in crate::viewer) fn observe_photo(photo: &crate::viewer::Photo) {
+    if *TRACK && let Ok(mut images) = OBSERVED.lock() {
+        images.push((Arc::downgrade(&photo.base), photo.decoded_bytes()));
+    }
+}
+
+pub(crate) fn report_memory(step: usize) -> Result<()> {
+    let (cached, limit) = crate::viewer::loader::cache_usage();
+    ensure!(cached <= limit, "Decoded image cache exceeded its budget");
+    let mut images = OBSERVED
+        .lock()
+        .map_err(|_| anyhow::anyhow!("Unavailable image observations"))?;
+    images.retain(|(weak, _)| weak.strong_count() > 0);
+    let total: usize = images.iter().map(|(_, size)| *size).sum();
+    println!(
+        "LumaView retained | {step} | {cached} | {limit} | {} | {total}",
+        images.len()
+    );
+    Ok(())
+}
 
 // Only this test harness can switch off GPU readback. Keep the same
 // dispatch, rendering, texture checks and frame timing in both trials.

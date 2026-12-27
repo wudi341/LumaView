@@ -1,10 +1,115 @@
 //! Native texture samples and independent scale changes in GPUI's test API.
 use super::{Preferences, Session, Zoom, wait};
 use crate::viewer::{PAGING_INTERVAL, preload::Paging};
-use anyhow::{Result, ensure};
-use std::{path::PathBuf, time::Duration};
+use anyhow::{Context as _, Result, ensure};
+use std::{path::PathBuf, sync::Arc, time::Duration};
 
 impl Session<'_> {
+    /// At 2× verify the actual submitted bytes after a burst. Compare with
+    /// an uncached direct open of the same file at the same physical size.
+    pub(super) async fn compact_fit(&mut self, folder: PathBuf) -> Result<()> {
+        let selected = folder.join("photo2.jpg");
+        let actual = self.handle.update(self.cx, |viewer, window, cx| {
+            let actual = window.scale_factor();
+            window.set_scale_factor(2.);
+            // An already warmed full-fit image would bypass the preview.
+            Preferences::edit(cx, |prefs| prefs.prefetch = false);
+            viewer.open(folder, window, cx);
+            actual
+        })?;
+        self.check("four 4K photos", |v| {
+            v.catalog.len() == 4 && v.catalog.index() == 0 && v.display.is_some()
+        })
+        .await?;
+        let target = self
+            .handle
+            .update(self.cx, |v, w, _| {
+                v.space(w).map(|s| v.view.place(s).physical_edge(s.dpi))
+            })?
+            .context("Missing 4K fit target")?;
+        self.key("right")?;
+        self.check("4K first step at fit", |v| {
+            v.catalog.index() == 1
+                && v.display.as_ref().is_some_and(|d| {
+                    d.dimensions() == (3840, 2160) && u32::from(d.pixels.size(0).width) >= target
+                })
+        })
+        .await?;
+        self.key("right")?;
+        let handle = self.handle;
+        let preview = wait(self.cx, "4K preview", |cx| {
+            let v = handle.read(cx).ok()?;
+            let d = v.display.as_ref()?;
+            (v.path.as_ref() == Some(&selected)
+                && v.jobs.load.is_none()
+                && v.paging == Paging::Rapid)
+                .then_some(u32::from(d.pixels.size(0).width))
+        })
+        .await?;
+        ensure!(
+            preview < target,
+            "Expected reduced 4K preview, got {preview} for {target}"
+        );
+        self.cx
+            .update(|cx| Preferences::edit(cx, |p| p.prefetch = true));
+        self.check("4K fit after a pause", |v| {
+            v.jobs.refine.is_none()
+                && v.display
+                    .as_ref()
+                    .is_some_and(|d| u32::from(d.pixels.size(0).width) >= target)
+                && v.jobs
+                    .warm
+                    .as_ref()
+                    .is_some_and(|warm| v.catalog.at(3).is_some_and(|path| warm.can_resume(path)))
+        })
+        .await?;
+        let settled = handle
+            .read_with(self.cx, |v, _| v.display.as_ref().map(|d| d.pixels.clone()))?
+            .context("Missing settled 4K pixels")?;
+        self.key("right")?;
+        wait(self.cx, "4K resume", |cx| {
+            let v = handle.read(cx).ok()?;
+            let d = v.display.as_ref()?;
+            (v.catalog.index() == 3
+                && v.jobs.load.is_none()
+                && v.paging == Paging::Resumed
+                && u32::from(d.pixels.size(0).width) == preview)
+                .then_some(())
+        })
+        .await?;
+        self.check("4K fit after using a preloaded preview", |v| {
+            v.catalog.index() == 3
+                && v.jobs.refine.is_none()
+                && v.display
+                    .as_ref()
+                    .is_some_and(|d| u32::from(d.pixels.size(0).width) >= target)
+        })
+        .await?;
+        handle.update(self.cx, |v, window, cx| {
+            crate::viewer::loader::invalidate(&selected);
+            v.open(selected.clone(), window, cx);
+        })?;
+        self.check("4K direct open", |v| {
+            v.path.as_ref() == Some(&selected) && v.jobs.refine.is_none() && v.display.is_some()
+        })
+        .await?;
+        let direct = handle
+            .update(self.cx, |v, window, _| {
+                window.set_scale_factor(actual);
+                v.display.as_ref().map(|d| d.pixels.clone())
+            })?
+            .context("Missing direct 4K pixels")?;
+        ensure!(
+            !Arc::ptr_eq(&direct, &settled)
+                && direct.size(0) == settled.size(0)
+                && direct.as_bytes(0).is_some()
+                && direct.as_bytes(0) == settled.as_bytes(0),
+            "Settled 4K fit differs from an independent decode"
+        );
+        println!("Verified 4K fit matches a fresh decode, {preview}px preview, {target}px target");
+        Ok(())
+    }
+
     /// Start with two different sizes. The first 8K file is loaded during a
     /// burst, and the next is an untouched, uniquely marked green-center JPEG.
     pub(super) async fn resume_after_pause(&mut self, folder: PathBuf) -> Result<()> {

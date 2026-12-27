@@ -108,6 +108,12 @@ fn cache() -> std::sync::MutexGuard<'static, Photos> {
         .unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
+#[cfg(feature = "native-session")]
+pub(super) fn cache_usage() -> (usize, usize) {
+    let cache = cache();
+    (cache.used(), cache.budget())
+}
+
 /// Share a single delayed job across windows. No periodic idle timer and
 /// no view invalidation. A new load postpones reclamation in all windows.
 fn trim_after_browsing(executor: &BackgroundExecutor) {
@@ -258,6 +264,8 @@ fn decode_stable(
         if after == stamp {
             let mut photo = Photo::from(result?);
             photo.stamp = Some(stamp);
+            #[cfg(feature = "native-session")]
+            super::acceptance::observe_photo(&photo);
             return Ok(photo);
         }
         if request.preload_budget.is_some() || attempt != 0 {

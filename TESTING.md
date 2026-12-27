@@ -27,6 +27,24 @@ Repeat the idle command three times. The cold script checks residency of file co
 
 On a disposable native desktop use `scripts/bench_native.py` and `scripts/bench_gallery_native.py` with `--binary` and `--output`. The latter accepts `--library` to check a 10,000-entry scan and 1,000 separate image inputs. Timing ends at a native frame callback. It does not measure physical display scanout or a whole-machine cold boot. The sample counts, program hashes and raw JSON appear in the beta report above.
 
+### Rapid 4K navigation
+
+Use an isolated 24-bit X11 desktop with XTEST, XDamage and a window manager. The following commands create 32 different 4K JPEGs in a new directory. They test the distributed binary at 2×. Repeat the first measurement at 1×, then with a 100 ms dwell. Use a fresh viewer process for each trial and avoid concurrent compilation. The timing boundary is the first matching window title and visible color marker. In the burst test each group must settle to the same 192×96 patch as a separate direct open of its last image.
+
+```sh
+target/release/examples/measure target/rapid-4k --large-4k 32
+(cd target/rapid-4k/browse && sha256sum photo*.jpg) > target/rapid-4k.sha256
+GPUI_X11_SCALE_FACTOR=2 python3 scripts/bench_large_x11.py --binary "$BIN" \
+  --fixtures target/rapid-4k --steps 96 --dwell .025 --cache-mib 64 --damage
+GPUI_X11_SCALE_FACTOR=2 python3 scripts/bench_bursts_x11.py --binary "$BIN" \
+  --fixtures target/rapid-4k --groups 5 --keys 6 --dwell .025 --gap .65 --reverse
+(cd target/rapid-4k/browse && sha256sum -c --quiet ../../rapid-4k.sha256)
+```
+
+The native test with `--large-detail` also disables prefetch for one test group, overrides the view scale to 2×, inspects the transient texture and waits for full fit. After invalidating the cache it independently opens the same file. Every byte of the settled texture must match the new decode. The scale override tests application behavior. Actual native display scaling still requires separate device coverage.
+
+在专用的 24 位 X11 桌面生成 32 张不同的 4K 图片。上面的命令使用两倍显示比例。另以一倍比例、100 毫秒停留时间复测。每轮启动独立进程，计时到标题和颜色标记正确。反向连按时，每组末张的 192×96 像素区必须与直接打开的画面一致。独立原生回归另在临时禁用预载、覆盖视图比例的条件下验证预览，再清除该项缓存重新打开同一文件，对比完整像素缓冲。仍需在实体显示器检查真实缩放。
+
 ### GitHub credentials and tests
 
 Separate authenticated metadata or download commands from test commands. The Python testing CLI entry points and shell package scripts remove GitHub access, Actions runtime, OIDC, Git password helper and Cargo registry credential variables before launching a viewer. A test uses inert sentinel values to verify that a subprocess receives none of the eight listed variables while retaining ordinary configuration. This is defense in depth. Use a fresh, credential-free session for custom scripts and native tests.
@@ -34,6 +52,12 @@ Separate authenticated metadata or download commands from test commands. The Pyt
 下载、仓库查询与运行程序分步进行。Python 测试脚本、命令行测试和打包程序在运行查看器前排除八项构建与 GitHub 认证变量。回归测试只传无敏感内容的占位值，验证实际子进程无法读到这些变量且普通配置保留。自定义脚本和原生测试仍应使用无凭据的新会话。
 
 ### GPU readback control
+
+The separate endurance executable tracks stable decodes with weak references. It records the decoded LRU cost and estimated bytes of all still-live base images after every 100 steps and again after the idle interval. The estimates include the frame capacity and the metadata vector charged to each image. Cached images also appear in the live set. Do not add these two values or use them as a measure of GPU allocation. The production executable contains no lifetime probe.
+
+The single macOS endurance run optionally samples the test child with the system `vmmap -summary` tool near steps 500, 5,000 and 9,500. Only numeric aggregates for recognized categories enter the report. Missing or denied access is recorded as unavailable. Inspection can affect timings near the samples. The four-run comparison below omits that extra work.
+
+独立耐久测试程序用弱引用跟踪已确认文件版本的解码结果。每 100 步及空闲期结束后记录一次解码缓存开销和仍存活的原始缓冲估算值，包括帧容量和已计费的元数据。两组数据重叠，不能相加，也不代表显存。分发程序不包含此探针。macOS 单轮耐久任务在约 500、5,000、9,500 步尝试用系统工具对被测子进程分类采样。仅保留识别出的数值汇总，权限不足时报告不可用。采样可能影响附近的计时，四轮对照关闭这项额外采样。
 
 Use only a disposable native desktop. The normal endurance test samples a GPU readback for large images and the following small image. To inspect whether that readback affects memory, run the same optimized test binary four times on one album. The order is on, off, off, on. Each process must still verify every texture and the wraparound frame. The gallery is hashed again after every trial. Review each viewport and DPI before comparing samples.
 
@@ -65,7 +89,7 @@ cargo build --locked --release
 
 [三端 CI 成品与散列](docs/validation/1.0.0-beta.1/README.md) · [仓库审查](docs/SECURITY-REVIEW.md) · [实体设备要求](docs/ACCEPTANCE.md)
 
-Debian 13 云端 x86_64，Rust 1.101.0。默认与 Release 各 78 项测试，无桌面 59 项。覆盖可选 HEIC 的独立解码测试另跑。格式、三个功能组合的严格 Clippy、release 程序与示例构建、许可和来源检查通过。版本及功能由二进制的 `--build-info` 确认。默认依赖图不含 HEVC 解码器。
+Debian 13 云端 x86_64，Rust 1.101.0。首个私有候选包默认与 Release 各 78 项测试，无桌面 59 项。增加快速切换与预取恢复测试后，默认与 Release 各 81 项，无桌面 59 项，Python 检查 20 项。覆盖可选 HEIC 的独立解码测试另跑。格式、三个功能组合的严格 Clippy、release 程序与示例构建、许可和来源检查通过。版本及功能由二进制的 `--build-info` 确认。默认依赖图不含 HEVC 解码器。
 
 从本地归档解压后，在独立的 Xvfb、Openbox、Weston 和软件渲染会话验证 JPEG 与 PNG 在 1、1.25、1.5、1.75 和 2 倍缩放下的适应与原始像素细节。切换、动画、万图目录、损坏恢复、工具栏、文件选择和取消、Thunar 定位、Wayland 剪贴板回读通过。独立 AVIF 窗口的 strace 未观察到 IPv4 或 IPv6 套接字与连接。上述结果未覆盖实体屏幕、无线网络中的其他服务或所有文件类型的系统调用。
 
@@ -545,7 +569,7 @@ macOS 使用 Metal，Windows 使用 Microsoft Basic Render Driver。均为 1 倍
 - 静置 60.05 秒，RSS 从 218.42 到 218.21 MiB，CPU 约占单核 0.383%。XDamage 报告 0 个重绘事件，静置前的信息面板与静置后换图分别触发 2 个与 1 个事件。静置后再次核对目标编号。
 - 这是自动化混合尺寸负载。大型相机照片占比较低，大图密集切换见前一节。尚未覆盖多天运行或实体设备电池消耗。
 
-在专用 24 位 X11 会话中复现，需 XTEST、DAMAGE 与 python-xlib。生成器使用空闲磁盘空间约 1.5 GiB。
+在专用 24 位 X11 会话中复现，需 XTEST、DAMAGE 与 python-xlib。生成器使用空闲磁盘空间约 1.5 GiB。当前版本的脚本还会在启动前与退出后分块计算 SHA-256 并核对整个编号序列。散列检查会预热文件页，以下测试不用于估算冷盘读取。
 
 ```sh
 target/release/examples/measure /tmp/lv-numbered --endurance

@@ -147,6 +147,10 @@ async fn measure(
         }
         println!("LumaView step {step} | {w}x{h} | {ms:.3} ms");
         if step.is_multiple_of(100) {
+            #[cfg(feature = "native-session")]
+            if endurance {
+                crate::viewer::acceptance::report_memory(step)?;
+            }
             std::io::stdout().flush()?;
         }
     }
@@ -154,6 +158,10 @@ async fn measure(
     println!("LumaView idle start");
     std::io::stdout().flush()?;
     cx.background_executor().timer(Duration::from_secs(6)).await;
+    #[cfg(feature = "native-session")]
+    if endurance {
+        crate::viewer::acceptance::report_memory(0)?;
+    }
     println!("LumaView idle end");
     Ok(())
 }

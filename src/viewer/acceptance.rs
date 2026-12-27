@@ -5,7 +5,8 @@ mod endurance;
 use super::Viewer;
 use crate::preferences::Preferences;
 use anyhow::{Context as _, Result, bail, ensure};
-pub(crate) use endurance::verify_number;
+pub(super) use endurance::observe_photo;
+pub(crate) use endurance::{report_memory, verify_number};
 use gpui::{
     AnyWindowHandle, App, AsyncApp, ExternalPaths, FileDropEvent, Keystroke, MouseButton,
     MouseDownEvent, MouseMoveEvent, MouseUpEvent, PinchEvent, PlatformInput, ScrollDelta,
@@ -292,6 +293,9 @@ async fn exercise(cx: &mut AsyncApp) -> Result<()> {
     }
     if let Some(folder) = std::env::var_os("LUMAVIEW_TEST_BURST") {
         s.resume_after_pause(folder.into()).await?;
+    }
+    if let Some(folder) = std::env::var_os("LUMAVIEW_TEST_4K") {
+        s.compact_fit(folder.into()).await?;
     }
     Ok(())
 }

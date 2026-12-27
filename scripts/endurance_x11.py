@@ -12,6 +12,7 @@ import time
 from Xlib import X
 from Xlib.ext import damage
 
+from bench_gallery_native import numbered_hashes
 from bench_x11 import CLOCK, Screen, TARGET, elapsed_ms, memory, opened, summary, ticks, until
 
 
@@ -95,9 +96,8 @@ def stats(samples):
 
 
 def run(args, root):
-    files = len(list(args.album.glob("scene*.jpg")))
-    if not 2 <= files <= 10000:
-        raise ValueError("Prepare a clean directory with measure --endurance")
+    before = numbered_hashes(args.album)
+    files = len(before)
     screen = Screen()
     env = {**os.environ, "XDG_CONFIG_HOME": str(root), "GPUI_X11_SCALE_FACTOR": "1"}
     env.pop("WAYLAND_DISPLAY", None)
@@ -130,7 +130,10 @@ def run(args, root):
         used = (ticks(proc.pid) - cpu) / os.sysconf("SC_CLK_TCK")
         idle = static_view(screen, proc, window, args.idle)
         check((steps + 1) % files)
+    if before != numbered_hashes(args.album):
+        raise RuntimeError("The source gallery changed during the X11 trial")
     return dict(sha256=hashlib.sha256(args.binary.read_bytes()).hexdigest(), files=files,
+                verified_jpeg_hashes=len(before),
                 window_pixels=[geometry.width, geometry.height], dwell_s=args.dwell,
                 map_ms=mapped, first_ms=first, navigation_s=round(duration, 3), cpu_s=round(used, 3),
                 timing_ms=stats(samples), blocks=blocks, idle=idle)

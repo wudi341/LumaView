@@ -2,6 +2,8 @@
 
 ## 1.0.0-beta.1 · Unreleased
 
+- Start preloading the next JPEG sooner during repeated arrow-key navigation. Select smaller temporary previews by image dimensions so compressed 4K photos benefit too. Restore full fit detail when navigation stops.
+- Check the source files before and after numbered X11 runs. Validate archived paths, individual platform checks and the matching repository audit before staging downloads.
 - Adopt MIT for original code and artwork. Include per-platform third-party notices, Rust library copyright information, the unmodified MPL component and a bilingual quick start.
 - Add a portable Windows ZIP. Validate native package versions, prerelease flags and the actual compiled features. Use `--build-info` without starting a window.
 - Keep AVIF enabled by default. Move HEIC to the optional `heic` feature for local source builds and keep file associations consistent with the default codecs.
@@ -12,6 +14,8 @@
 
 ## 1.0.0-beta.1 · 准备中
 
+- 连续同向浏览时提前读取下一张普通 JPEG。按像素尺寸选择临时预览，让体积较小的 4K 照片也能受益。停下后恢复适应窗口的完整细节。
+- X11 编号图库测试内置原图散列验证。准备下载包前逐项核对归档路径、三端实际执行的测试与同一提交的仓库审计。
 - 原创部分采用 MIT。打包同时收录标准库版权、第三方条款、MPL 组件源码和双语指南。缺失声明时停止构建包生成。
 - Windows 增加便携 ZIP，macOS 和 Windows 区分数值版本与预发布标识。Linux 移除随包历史测试数据。运行 `--build-info` 查看平台和功能。
 - 静态 AVIF 保留在默认构建。HEIC 改为可选的 `heic` 功能，默认版本略过 HEIC 目录项并在直接打开时说明限制。三端系统关联与默认解码能力保持一致。

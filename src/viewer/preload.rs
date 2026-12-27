@@ -47,6 +47,16 @@ impl Paging {
     pub(super) fn active(self) -> bool {
         self != Self::Idle
     }
+
+    // When keys repeat faster than the ordinary 65 ms delay, the timer
+    // can be cancelled on every step. Start only the next JPEG early.
+    // Keep the opposite neighbor delayed and use the existing worker.
+    fn eager_neighbor(self, index: usize, format: decode::Format, next: &Path) -> bool {
+        index == 0
+            && self.active()
+            && format == decode::Format::Raster(image::ImageFormat::Jpeg)
+            && lumaview::catalog::jpeg_path(next)
+    }
 }
 
 /// The next request may target a file already being decoded. Hand its
@@ -56,6 +66,7 @@ struct Neighbor {
     job: Job,
     started: Arc<AtomicBool>,
     preview_only: bool,
+    reduced_fit: bool,
 }
 
 #[derive(Default)]
@@ -68,11 +79,13 @@ impl Preload {
     // A matching request can be in flight, completed, or already evicted.
     // The foreground still checks the file stamp and falls back to decoding.
     pub(super) fn can_resume(&self, path: &Path) -> bool {
-        self.directional
-            && self
-                .items
-                .iter()
-                .any(|item| item.path == path && item.started.load(Ordering::Acquire))
+        // A single reduced fit can bridge one pause too. Only two-ahead
+        // batches may carry another job across a step in promote().
+        self.items.iter().any(|item| {
+            (self.directional || item.reduced_fit)
+                && item.path == path
+                && item.started.load(Ordering::Acquire)
+        })
     }
 
     fn take(&mut self, path: &Path) -> Option<Neighbor> {
@@ -137,9 +150,10 @@ fn neighbor_paths(
 
 impl Photo {
     pub(super) fn large_jpeg(&self) -> bool {
+        // Texture size depends on the dimensions, even when a 4K photo
+        // compresses below the separate two-worker threshold.
         self.format == decode::Format::Raster(image::ImageFormat::Jpeg)
-            && self.bytes >= 4 * MIB as u64
-            && self.dimensions.0.max(self.dimensions.1) > 4096
+            && self.dimensions.0.max(self.dimensions.1) > 3072
     }
 }
 
@@ -222,7 +236,10 @@ impl Viewer {
             let started = Arc::new(AtomicBool::new(false));
             let active = started.clone();
             let source = path.clone();
-            let delay = if ahead {
+            let rapid_neighbor =
+                !large && *MULTICORE && self.paging.eager_neighbor(i, display.photo.format, &path);
+            let reduced_fit = i == 0 && request.reduced_fit();
+            let delay = if ahead || rapid_neighbor {
                 0
             } else if large {
                 18
@@ -241,6 +258,7 @@ impl Viewer {
                 path,
                 started,
                 preview_only,
+                reduced_fit,
                 job: Job { task, cancel },
             });
         }
@@ -276,6 +294,43 @@ mod tests {
     }
 
     #[test]
+    fn repeated_keys_advance_only_the_matching_jpeg_neighbor() {
+        let jpeg = decode::Format::Raster(image::ImageFormat::Jpeg);
+        let png = decode::Format::Raster(image::ImageFormat::Png);
+        let next = Path::new("image2.JPEG");
+        let first = Paging::Idle.next(true, false, false);
+        assert!(!first.eager_neighbor(0, jpeg, next));
+        let rapid = first.next(true, true, false);
+        assert!(rapid.eager_neighbor(0, jpeg, next));
+        assert!(!rapid.eager_neighbor(1, jpeg, next));
+        assert!(!rapid.eager_neighbor(0, png, next));
+        assert!(!rapid.eager_neighbor(0, jpeg, Path::new("next.png")));
+        assert!(!rapid.next(false, true, true).eager_neighbor(0, jpeg, next));
+        assert!(!rapid.next(true, false, false).eager_neighbor(0, jpeg, next));
+    }
+
+    #[test]
+    fn a_compressible_4k_jpeg_has_a_smaller_rapid_preview() -> anyhow::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let path = dir.path().join("panorama.jpg");
+        image::RgbImage::new(3840, 64).save(&path)?;
+        let load = |rapid| {
+            let request = navigation_request([1960, 1360], &path, rapid);
+            decode::load_for(&path, &request).map(Photo::from)
+        };
+        let full = load(false)?;
+        assert!(full.bytes < 4 * MIB as u64);
+        assert!(full.large_jpeg());
+        let preview = load(true)?;
+        assert!(preview.large_jpeg());
+        assert_eq!(preview.dimensions, full.dimensions);
+        assert!(preview.decoded_bytes() < full.decoded_bytes());
+        assert!(u32::from(preview.base.size(0).width) < 1960);
+        assert!(u32::from(full.base.size(0).width) >= 1960);
+        Ok(())
+    }
+
+    #[test]
     fn rapid_jpeg_navigation_preserves_fit_bounds_and_other_formats() {
         let file = Path::new("picture.JPG");
         let edge = |size, rapid| navigation_request(size, file, rapid).output_edge(8192, 5462);
@@ -286,6 +341,10 @@ mod tests {
         assert_eq!(edge([1280, 400], true), 600);
         let request = navigation_request([1960, 1360], Path::new("wide.png"), true);
         assert_eq!(request.output_edge(8192, 5462), 1960);
+        assert!(!request.reduced_fit());
+        assert!(!navigation_request([980, 680], file, true).reduced_fit());
+        assert!(!navigation_request([8000, 4000], file, false).reduced_fit());
+        assert!(navigation_request([1960, 1360], file, true).reduced_fit());
     }
 
     #[test]
@@ -301,6 +360,7 @@ mod tests {
                         cancel: cancel.clone(),
                     },
                     preview_only: false,
+                    reduced_fit: false,
                     started: Arc::new(AtomicBool::new(true)),
                 }],
             };
@@ -325,6 +385,7 @@ mod tests {
                 cancel,
             },
             preview_only: false,
+            reduced_fit: false,
             started: Arc::new(AtomicBool::new(started)),
         };
         let mut batch = Preload {
@@ -342,6 +403,36 @@ mod tests {
         assert!(!other.is_cancelled());
         assert!(batch.promote(Path::new("1.jpg"), false).is_none());
         assert!(other.is_cancelled());
+    }
+
+    #[test]
+    fn one_reduced_neighbor_can_resume_without_keeping_the_reverse_job() {
+        let reverse = Cancel::default();
+        let mut batch = Preload::default();
+        for (name, cancel, reduced_fit) in [
+            ("2.jpg", Cancel::default(), true),
+            ("0.jpg", reverse.clone(), false),
+        ] {
+            batch.items.push(Neighbor {
+                path: name.into(),
+                job: Job {
+                    task: Task::ready(()),
+                    cancel,
+                },
+                preview_only: false,
+                reduced_fit,
+                started: Arc::new(AtomicBool::new(false)),
+            });
+        }
+        assert!(!batch.can_resume(Path::new("2.jpg")));
+        for item in &batch.items {
+            item.started.store(true, Ordering::Release);
+        }
+        assert!(batch.can_resume(Path::new("2.jpg")));
+        assert!(!batch.can_resume(Path::new("0.jpg")));
+        assert!(batch.promote(Path::new("2.jpg"), true).is_some());
+        assert!(batch.items.is_empty());
+        assert!(reverse.is_cancelled());
     }
 
     #[test]

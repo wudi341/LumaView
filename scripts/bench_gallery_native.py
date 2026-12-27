@@ -18,6 +18,7 @@ from bench_native import ROOT, OS, posix_peak, windows_peak
 
 STEP = re.compile(r"LumaView step (\d+) \| (\d+x\d+) \| ([\d.]+) ms")
 DEVICE = re.compile(r"LumaView device \| (\d+) \| (\d+x\d+) \| ([\d.]+) \| (.*)")
+RETAINED = re.compile(r"LumaView retained \| (\d+) \| (\d+) \| (\d+) \| (\d+) \| (\d+)")
 
 
 def usage(process, working):
@@ -55,6 +56,24 @@ def scene_size(index):
     return "640x400"
 
 
+def numbered_hashes(album):
+    """Verify the exact generated gallery before timing and again after exit."""
+    paths = list(album.iterdir())
+    if not 2 <= len(paths) <= 10_000 or {p.name for p in paths} != {
+            f"scene{i}.jpg" for i in range(len(paths))}:
+        raise ValueError("Use a fresh directory from measure --endurance")
+    digests = {}
+    for path in paths:
+        if path.is_symlink() or not path.is_file():
+            raise ValueError("Expected regular JPEG fixtures")
+        digest = hashlib.sha256()
+        with path.open("rb") as source:
+            for block in iter(lambda: source.read(256 * 1024), b""):
+                digest.update(block)
+        digests[path.name] = digest.digest()
+    return digests
+
+
 def verify_markers(text, count, native):
     """Check complete sequences, including the first image after wrapping."""
     order = [*range(count), 0]
@@ -64,6 +83,22 @@ def verify_markers(text, count, native):
         if seen != expected:
             raise RuntimeError(f"Incorrect {label} readbacks: {len(seen)} of {len(expected)}")
     return {"texture_checks": len(order), "native_checks": len(native_order)}
+
+
+def retained_memory(text, count):
+    # Cache bytes and live base buffers overlap. Never add them together.
+    rows = []
+    for fields in RETAINED.findall(text):
+        step, cached, limit, images, live = map(int, fields)
+        if cached > limit or not (limit and images and live):
+            raise RuntimeError("Invalid image memory counters")
+        rows.append(dict(step=step, cache_bytes=cached, budget_bytes=limit,
+                         live_images=images, live_photo_bytes=live))
+    if [r["step"] for r in rows] != [*range(100, count + 1, 100), 0]:
+        raise RuntimeError("Incomplete image memory observations")
+    idle = rows.pop()
+    del idle["step"]
+    return {"image_memory": rows, "image_memory_after_idle": idle}
 
 
 def measure(binary, root, album, delay, numbered=False, endurance=False, textures_only=False):
@@ -97,6 +132,11 @@ def measure(binary, root, album, delay, numbered=False, endurance=False, texture
                     cpu, rss = usage(process, working)
                     progress.append(dict(steps=completed, cpu_seconds=round(cpu, 3),
                                          resident_mib=round(rss / 2**20, 2)))
+                    if (endurance and OS == "Darwin" and os.getenv("LUMAVIEW_SAMPLE_VMMAP") == "1"
+                            and len(progress) in (5, 50, 95)):
+                        # Keep the final idle observation free of vmmap work.
+                        from bench_macos_memory import sample as memory_sample
+                        progress[-1]["vmmap"] = memory_sample(process)
                     if endurance and len(progress) % 10 == 0:
                         print(progress[-1], flush=True)
             if b"LumaView idle start" not in content:
@@ -142,6 +182,9 @@ def measure(binary, root, album, delay, numbered=False, endurance=False, texture
     if endurance:
         native = OS in ("Windows", "Darwin") and not textures_only
         result.update(verify_markers(text, count, native))
+        result.update(retained_memory(text, count))
+        print("Decoded bytes at last step and after idle:",
+              result["image_memory"][-1], result["image_memory_after_idle"], flush=True)
         print(f"Verified {count} numbered textures, wrap and {result['native_checks']} native readbacks.",
               flush=True)
     if numbered:
@@ -163,11 +206,8 @@ def library(binary, root, endurance=None, compare_readback=False):
     count = endurance or 1000
     subprocess.run([generator, album, "--endurance", str(count)], timeout=900, check=True)
 
-    def manifest():
-        return {p.name: hashlib.sha256(p.read_bytes()).digest() for p in album.iterdir()}
-
-    before = manifest()
-    if set(before) != {f"scene{i}.jpg" for i in range(count)}:
+    before = numbered_hashes(album)
+    if len(before) != count:
         raise RuntimeError("Missing test images")
     if compare_readback:
         # Let the platform initialize its windows and shaders before the
@@ -177,7 +217,7 @@ def library(binary, root, endurance=None, compare_readback=False):
                                 capture_output=True, timeout=60)
         if warmup.returncode or f"LumaView frame ready | {scene_size(0)} |" not in warmup.stdout:
             raise RuntimeError("Could not establish the initial scene for the readback study")
-        if before != manifest():
+        if before != numbered_hashes(album):
             raise RuntimeError("The initial frame check changed the test album")
     # ABBA keeps the mean position of both modes equal. Use a fresh app
     # process for each trial, the same binary and the same set of files.
@@ -187,7 +227,7 @@ def library(binary, root, endurance=None, compare_readback=False):
         print(f"Trial {index}/{len(order)} textures_only={textures_only}", flush=True)
         run = measure(binary, root, album, 0, numbered=True, endurance=endurance is not None,
                       textures_only=textures_only)
-        if before != manifest():
+        if before != numbered_hashes(album):
             raise RuntimeError("The test album changed during navigation")
         runs.append(run)
     print(f"Verified {count} numbered images and original file hashes.", flush=True)

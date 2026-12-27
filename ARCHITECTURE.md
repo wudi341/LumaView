@@ -26,6 +26,10 @@ LumaView is a native Rust desktop application. GPUI and gpui_platform 0.3.0 own 
 4. Render a BGRA frame through GPUI. At higher zoom, request sharper detail where available. Keep view transforms separate from source bytes and from EXIF orientation.
 5. Release superseded work, trim older cache entries during idle periods and stop drawing when the view is unchanged. The cache limit does not include all active images, GPU allocations, decoders, allocator overhead or OS buffers.
 
+On machines with at least two logical CPUs, a sequence of fast steps in the same direction starts prefetching the next ordinary JPEG immediately. Otherwise a key repeat can cancel every 65 ms timer before it fires. The previous neighbor retains its delay. This path shares the normal decode worker and memory budget. JPEGs of at least 4 MiB can still qualify for the separate bounded two-preview policy. The viewer can promote a running preload, recheck the file and reuse its pixels.
+
+The longest source edge determines when to reduce temporary previews. If the current JPEG exceeds 3,072 pixels and the next path is a JPEG, rapid browsing may use a smaller IDCT step. After 350 ms without another step the viewer requests full fit detail. Direct opens, comparison and actual-size views keep their usual resolution. The compressed file size still limits prefetch concurrency.
+
 The default desktop build handles AVIF. HEVC is optional for local builds. The packaging scripts inspect the compiled feature report, licenses and native resources. See [testing](TESTING.md) for what the measurements establish.
 
 ## 中文设计记录
@@ -60,6 +64,7 @@ The default desktop build handles AVIF. HEVC is optional for local builds. The p
 - 单个进程共享最近使用的解码缓冲。按路径检索，核对文件长度、修改时间、文件标识和所需清晰度。Unix 核对设备号、inode 与状态变化时间，Windows 在可用时核对卷号、文件索引及创建时间。等候解码锁后重新读取标识，在解码完成时再核对。不稳定的前台读取最多重试一次，预取不重试。所有帧的 BGRA 缓冲分配容量和缓存的元数据字段分配容量计入预算，至多 96 项。新配置默认 64 MiB，可在设置中调整。窗口正显示的图像、图形驱动、图集和编解码器临时内存另计。窗口切图释放旧图集引用。
 - 共享异步互斥量串行化常规解码和变换。缓存命中绕过该等待。常规文件选图 65 ms 后按浏览方向预取至多两项。可局部读取且压缩大小至少 4 MiB 的图片等待 18 ms。导航只接手已经启动的预取，不等待预取延时。若其尚未完成则等待该任务后复查缓存。快速同向浏览保留另一张仍相关的预取，跨项跳转和反向时取消无关工作。前台获取解码锁后复查文件版本与缓存。先从预算扣除当前图像所占的像素容量，再按该容量估计能容纳的邻图数量。预取分配受剩余空间和半个缓存上限约束，另设压缩输入、源尺寸与帧上限。超限仅跳过预取，主动打开仍按正常解码上限检查。替换任务会取消回调，并发出取消标志。JPEG 在解码过程中轮询，大 PNG 逐行检查，动画逐帧检查，其他格式在耗时步骤之间检查。静态图空闲时没有主动刷新定时器。
 - 窗口共享一个延迟回收任务。成功载入或整图升级时推后五秒，连续操作不会为每张图重建定时器。到期后在后台按 LRU 顺序回收至配置容量的四分之一或最近四项，先到为止，不改变下次可用的硬上限。当前图像仍由各窗口持有。回收不发起界面刷新，空闲后不再定时轮询。
+- 快速同向浏览普通 JPEG 时，按键可能反复取消尚未到期的 65 ms 定时器。若至少有两个可用逻辑处理器，且下一项为 JPEG 路径，则立即预取前进方向的第一项。反向邻图仍延迟。沿用普通解码任务和内存预算，首次打开、单步浏览、方向改变与已采用独立调度的大图保持原策略。
 - viewer/preload 单独管理调度。同方向快速切换（上一张载入后或尚未载入时从上次选中算起，小于 350 ms），当前为至少 4 MiB 的 JPEG，有至少 2 个可用逻辑处理器，缓存上限至少 64 MiB，且所显示的图不超过 12 MiB 并有两张预取的余量时，预取方向上的两张。此时全进程多一个非阻塞的预览名额，仅允许压缩输入不超过 32 MiB、无需整图系数的顺序 YCbCr JPEG，要求实际 IDCT 输出至多 12 MiB 且不超过预取分配。这个名额忙时跳过。普通解码仍通过原有互斥量。预取失败时用户主动查看走正常解码。
 - 首图在调用 GPUI 创建窗口之前派发。新窗口先根据计划的逻辑尺寸估算视口。macOS 用现有 AppKit 依赖读目标 NSScreen 的比例。X11 优先使用明确指定的 GPUI 缩放值。无直接信息时，恢复窗口可参考上次记录的比例，首次默认一倍。窗口创建后按实际 DPI 补充细节。就绪任务在首帧直接消费，不等待尚未完成的解码。慢文件在 150 ms 后显示提示。后续按物理视口及 EXIF 方向缩小到适应尺寸。JPEG 复用 image 的 zune-jpeg 后端，按原生 IDCT 比例缩小。预览和局部解码都通过 64 KiB 文件缓冲读取。JPEG 适配器记录逻辑位置，用缓冲内的相对移动处理解码器回看，避免逐段向操作系统查询位置和反复丢弃已读数据。渐进和分扫描 JPEG 可能需要整图系数。对必须保留系数的文件，读取采样因子并按 MCU 边界补齐，每个 8×8 块计 128 字节系数与 8 字节掩码。系数加本次输出缓冲或局部图不得超过 384 MiB，投机读取限制为 128 MiB。只有解码器明确不缓冲整图系数的顺序 JPEG 和支持逐行缩小的 PNG 能在预载时沿用前台尺寸上限，预载仍检查实际输出像素、帧数和压缩文件上限。普通压缩输入预取限 32 MiB，逐行 PNG 为 128 MiB。
 - 最长边超过 3072 的非隔行静态 PNG 使用 png 0.18.1 逐行读取。调色板和低位深样本先展开，16 位样本使用双字节舍入。缩小预览按源像素覆盖面积和透明度加权，保留输入行、两行加权累积量与输出图。隔行和动画 PNG 交回 image 的常规解码器。
@@ -83,7 +88,7 @@ The default desktop build handles AVIF. HEVC is optional for local builds. The p
 
 ### 快速浏览时的分辨率
 
-连续同向操作时，若当前 JPEG 至少 4 MiB 且最长边超过 4096，下一张路径也是 JPEG，预取和前台接手使用相同的预览请求。适应窗口模式在常规目标最长边超过 1024 时先取该目标的一半，至少 1024，再按比例和安全限制缩小。保留原图尺寸，像素和变换坐标不变。从预览就绪起预留 350 ms 的连续浏览间隔，过后才提交匹配物理视口的升级请求。后续窗口大小变化仍有至少 125 ms 的等待，以合并多次调整。期间导航会取消它，进入 1∶1 则改为读取原始像素。双图对比、原始尺寸起始设置、缩略图选图和文件替换不沿用按方向连续切换的状态。
+连续同向操作时，若当前 JPEG 最长边超过 3072 像素，下一张路径也是 JPEG，预取和前台接手使用相同的预览请求。压缩文件大小仅影响预取的并发策略。适应窗口模式在常规目标最长边超过 1024 时先取该目标的一半，至少 1024，再按比例和安全限制缩小。保留原图尺寸，像素和变换坐标不变。从预览就绪起预留 350 ms 的连续浏览间隔，过后才提交匹配物理视口的升级请求。后续窗口大小变化仍有至少 125 ms 的等待，以合并多次调整。期间导航会取消它，进入 1∶1 则改为读取原始像素。双图对比、原始尺寸起始设置、缩略图选图和文件替换不沿用按方向连续切换的状态。
 
 连续翻页后停下，已预取的下一张仍可能留在缓存中。再次沿原方向按键且对应的前方预取已经启动时，允许这一步接手之前的小预览。前台按当前文件标识和像素需求重新检查缓存，未命中时正常解码。若下一次仍是慢速单步就退出这一模式，快速连续按键会重新进入。反向操作和不相邻跳转都会结束之前的序列。没有新增缓存项上限、预取工作线程或空闲轮询。详见[暂停与继续浏览实测](TESTING.md#暂停后继续翻看-8k-jpeg)。
 

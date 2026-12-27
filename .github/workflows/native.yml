@@ -224,7 +224,11 @@ jobs:
             python scripts/bench_gallery_native.py --endurance 10000 --binary target/release/lumaview.exe --output target/validation/endurance.json
           else
             options=()
-            if [[ "$MAC_READBACK" = true ]]; then options+=(--compare-readback); fi
+            if [[ "$MAC_READBACK" = true ]]; then
+              options+=(--compare-readback)
+            else
+              export LUMAVIEW_SAMPLE_VMMAP=1
+            fi
             python3 scripts/bench_gallery_native.py --endurance 10000 "${options[@]}" \
               --binary target/release/lumaview --output target/validation/endurance.json
           fi
