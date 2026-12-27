@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="615" viewBox="0 0 1180 615" role="img" aria-labelledby="title desc">
+<title id="title">Resident memory before and after changing small JPEG preloading</title>
+<desc id="desc">Two pairs of local Linux Release runs using the same ten thousand images. The dotted line is the original and the solid one is the new viewer. Peak RSS dropped 26.3 percent in the first pair and 24.4 percent in the second.</desc>
+<rect width="1180" height="615" fill="#f9fbfc" rx="12"/>
+<g font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif">
+<text x="30" y="47" font-size="28" fill="#183145" text-anchor="start" font-weight="700">Memory across 10,000 images   /   万图浏览内存</text>
+<text x="30" y="82" font-size="17" fill="#536a7e" text-anchor="start" font-weight="400">Linux X11   ·   llvmpipe   ·   25 ms dwell   ·   64 MiB cache</text>
+<text x="1144" y="47" font-size="21" fill="#536a7e" text-anchor="end" font-weight="600">RSS   ·   MiB</text>
+<line x1="760" x2="808" y1="76" y2="76" stroke="#6e5679" stroke-width="3" stroke-dasharray="8 5"/>
+<text x="820" y="82" font-size="17" fill="#6e5679" text-anchor="start" font-weight="600">Original  /  旧版</text>
+<line x1="964" x2="1012" y1="76" y2="76" stroke="#007365" stroke-width="3"/>
+<text x="1024" y="82" font-size="17" fill="#007365" text-anchor="start" font-weight="600">Changed  /  新版</text>
+<text x="30" y="130" font-size="20" fill="#183145" text-anchor="start" font-weight="650">Pair 1    /    第 1 组</text>
+<text x="560" y="130" font-size="21" fill="#007365" text-anchor="end" font-weight="700">Peak   /   峰值   −26.3%</text>
+<rect x="76" y="164" width="482" height="242" fill="#fff"/>
+<line x1="76" x2="558" y1="406.0" y2="406.0" stroke="#dfe7ee" stroke-width="1"/>
+<text x="66" y="411.0" font-size="15" fill="#536a7e" text-anchor="end" font-weight="400">0</text>
+<line x1="76" x2="558" y1="352.22" y2="352.22" stroke="#dfe7ee" stroke-width="1"/>
+<text x="66" y="357.22" font-size="15" fill="#536a7e" text-anchor="end" font-weight="400">100</text>
+<line x1="76" x2="558" y1="298.44" y2="298.44" stroke="#dfe7ee" stroke-width="1"/>
+<text x="66" y="303.44" font-size="15" fill="#536a7e" text-anchor="end" font-weight="400">200</text>
+<line x1="76" x2="558" y1="244.67" y2="244.67" stroke="#dfe7ee" stroke-width="1"/>
+<text x="66" y="249.67" font-size="15" fill="#536a7e" text-anchor="end" font-weight="400">300</text>
+<line x1="76" x2="558" y1="190.89" y2="190.89" stroke="#dfe7ee" stroke-width="1"/>
+<text x="66" y="195.89" font-size="15" fill="#536a7e" text-anchor="end" font-weight="400">400</text>
+<line x1="76.0" x2="76.0" y1="164.0" y2="406" stroke="#dfe7ee" stroke-width="1"/>
+<text x="76.0" y="429" font-size="15" fill="#536a7e" text-anchor="middle" font-weight="400">0</text>
+<line x1="196.5" x2="196.5" y1="164.0" y2="406" stroke="#dfe7ee" stroke-width="1"/>
+<text x="196.5" y="429" font-size="15" fill="#536a7e" text-anchor="middle" font-weight="400">2,500</text>
+<line x1="317.0" x2="317.0" y1="164.0" y2="406" stroke="#dfe7ee" stroke-width="1"/>
+<text x="317.0" y="429" font-size="15" fill="#536a7e" text-anchor="middle" font-weight="400">5,000</text>
+<line x1="437.5" x2="437.5" y1="164.0" y2="406" stroke="#dfe7ee" stroke-width="1"/>
+<text x="437.5" y="429" font-size="15" fill="#536a7e" text-anchor="middle" font-weight="400">7,500</text>
+<line x1="558.0" x2="558.0" y1="164.0" y2="406" stroke="#dfe7ee" stroke-width="1"/>
+<text x="558.0" y="429" font-size="15" fill="#536a7e" text-anchor="end" font-weight="400">10,000</text>
+<polyline stroke="#6e5679" stroke-width="3" stroke-linejoin="round" fill="none" points="88.05,280.20 100.10,262.17 112.15,266.71 124.20,268.86 136.25,253.82 148.30,272.29 160.35,266.42 172.40,277.24 184.45,274.10 196.50,278.23 208.55,271.69 220.60,267.67 232.65,269.56 244.70,275.81 256.75,271.19 268.80,276.68 280.85,264.09 292.90,251.66 304.95,266.50 317.00,253.11 329.05,264.64 341.10,261.75 353.15,235.75 365.20,239.13 377.25,218.53 389.30,237.56 401.35,245.57 413.40,245.95 425.45,218.56 437.50,248.62 449.55,272.45 461.60,199.99 473.65,242.11 485.70,207.65 497.75,227.47 509.80,244.38 521.85,202.72 533.90,235.81 545.95,225.71 558.00,239.50" stroke-dasharray="8 5"/>
+<polyline stroke="#007365" stroke-width="3" stroke-linejoin="round" fill="none" points="88.05,269.05 100.10,263.58 112.15,268.99 124.20,268.82 136.25,263.67 148.30,269.70 160.35,260.70 172.40,262.60 184.45,272.67 196.50,272.39 208.55,266.34 220.60,266.56 232.65,259.88 244.70,269.72 256.75,254.03 268.80,267.85 280.85,260.28 292.90,258.17 304.95,265.91 317.00,276.61 329.05,260.02 341.10,249.63 353.15,257.08 365.20,264.49 377.25,262.65 389.30,262.60 401.35,269.43 413.40,268.01 425.45,262.85 437.50,260.44 449.55,268.62 461.60,261.85 473.65,260.93 485.70,274.44 497.75,259.46 509.80,273.23 521.85,258.13 533.90,263.95 545.95,265.30 558.00,271.59"/>
+<text x="30" y="479" font-size="18" fill="#183145" text-anchor="start" font-weight="500">Peak  /  峰值</text>
+<text x="404" y="479" font-size="19" fill="#6e5679" text-anchor="end" font-weight="600">408.89</text>
+<text x="439" y="479" font-size="20" fill="#536a7e" text-anchor="middle" font-weight="500">→</text>
+<text x="558" y="479" font-size="19" fill="#007365" text-anchor="end" font-weight="600">301.20</text>
+<text x="30" y="520" font-size="18" fill="#183145" text-anchor="start" font-weight="500">After 60 s idle  /  静置 60 秒</text>
+<text x="404" y="520" font-size="19" fill="#6e5679" text-anchor="end" font-weight="600">303.87</text>
+<text x="439" y="520" font-size="20" fill="#536a7e" text-anchor="middle" font-weight="500">→</text>
+<text x="558" y="520" font-size="19" fill="#007365" text-anchor="end" font-weight="600">246.89</text>
+<text x="612" y="130" font-size="20" fill="#183145" text-anchor="start" font-weight="650">Pair 2    /    第 2 组</text>
+<text x="1142" y="130" font-size="21" fill="#007365" text-anchor="end" font-weight="700">Peak   /   峰值   −24.4%</text>
+<rect x="658" y="164" width="482" height="242" fill="#fff"/>
+<line x1="658" x2="1140" y1="406.0" y2="406.0" stroke="#dfe7ee" stroke-width="1"/>
+<text x="648" y="411.0" font-size="15" fill="#536a7e" text-anchor="end" font-weight="400">0</text>
+<line x1="658" x2="1140" y1="352.22" y2="352.22" stroke="#dfe7ee" stroke-width="1"/>
+<text x="648" y="357.22" font-size="15" fill="#536a7e" text-anchor="end" font-weight="400">100</text>
+<line x1="658" x2="1140" y1="298.44" y2="298.44" stroke="#dfe7ee" stroke-width="1"/>
+<text x="648" y="303.44" font-size="15" fill="#536a7e" text-anchor="end" font-weight="400">200</text>
+<line x1="658" x2="1140" y1="244.67" y2="244.67" stroke="#dfe7ee" stroke-width="1"/>
+<text x="648" y="249.67" font-size="15" fill="#536a7e" text-anchor="end" font-weight="400">300</text>
+<line x1="658" x2="1140" y1="190.89" y2="190.89" stroke="#dfe7ee" stroke-width="1"/>
+<text x="648" y="195.89" font-size="15" fill="#536a7e" text-anchor="end" font-weight="400">400</text>
+<line x1="658.0" x2="658.0" y1="164.0" y2="406" stroke="#dfe7ee" stroke-width="1"/>
+<text x="658.0" y="429" font-size="15" fill="#536a7e" text-anchor="middle" font-weight="400">0</text>
+<line x1="778.5" x2="778.5" y1="164.0" y2="406" stroke="#dfe7ee" stroke-width="1"/>
+<text x="778.5" y="429" font-size="15" fill="#536a7e" text-anchor="middle" font-weight="400">2,500</text>
+<line x1="899.0" x2="899.0" y1="164.0" y2="406" stroke="#dfe7ee" stroke-width="1"/>
+<text x="899.0" y="429" font-size="15" fill="#536a7e" text-anchor="middle" font-weight="400">5,000</text>
+<line x1="1019.5" x2="1019.5" y1="164.0" y2="406" stroke="#dfe7ee" stroke-width="1"/>
+<text x="1019.5" y="429" font-size="15" fill="#536a7e" text-anchor="middle" font-weight="400">7,500</text>
+<line x1="1140.0" x2="1140.0" y1="164.0" y2="406" stroke="#dfe7ee" stroke-width="1"/>
+<text x="1140.0" y="429" font-size="15" fill="#536a7e" text-anchor="end" font-weight="400">10,000</text>
+<polyline stroke="#6e5679" stroke-width="3" stroke-linejoin="round" fill="none" points="670.05,258.93 682.10,262.25 694.15,276.09 706.20,264.66 718.25,258.69 730.30,261.14 742.35,270.22 754.40,255.62 766.45,256.42 778.50,259.62 790.55,253.93 802.60,264.66 814.65,267.47 826.70,254.32 838.75,260.13 850.80,266.94 862.85,266.08 874.90,276.49 886.95,246.07 899.00,270.96 911.05,263.13 923.10,258.12 935.15,263.36 947.20,252.18 959.25,281.11 971.30,244.77 983.35,276.91 995.40,261.12 1007.45,261.55 1019.50,241.93 1031.55,257.55 1043.60,268.86 1055.65,277.51 1067.70,260.10 1079.75,268.47 1091.80,248.70 1103.85,277.57 1115.90,249.07 1127.95,231.65 1140.00,232.53" stroke-dasharray="8 5"/>
+<polyline stroke="#007365" stroke-width="3" stroke-linejoin="round" fill="none" points="670.05,269.19 682.10,270.07 694.15,268.25 706.20,273.79 718.25,267.59 730.30,271.02 742.35,259.95 754.40,273.52 766.45,259.21 778.50,266.40 790.55,273.26 802.60,268.67 814.65,269.50 826.70,265.52 838.75,271.47 850.80,264.61 862.85,262.24 874.90,268.76 886.95,266.91 899.00,271.01 911.05,271.97 923.10,271.12 935.15,269.58 947.20,260.60 959.25,260.62 971.30,266.85 983.35,272.31 995.40,270.53 1007.45,265.14 1019.50,261.98 1031.55,260.98 1043.60,274.43 1055.65,267.41 1067.70,266.95 1079.75,267.38 1091.80,265.48 1103.85,271.49 1115.90,261.46 1127.95,266.40 1140.00,266.38"/>
+<text x="612" y="479" font-size="18" fill="#183145" text-anchor="start" font-weight="500">Peak  /  峰值</text>
+<text x="986" y="479" font-size="19" fill="#6e5679" text-anchor="end" font-weight="600">374.38</text>
+<text x="1021" y="479" font-size="20" fill="#536a7e" text-anchor="middle" font-weight="500">→</text>
+<text x="1140" y="479" font-size="19" fill="#007365" text-anchor="end" font-weight="600">283.20</text>
+<text x="612" y="520" font-size="18" fill="#183145" text-anchor="start" font-weight="500">After 60 s idle  /  静置 60 秒</text>
+<text x="986" y="520" font-size="19" fill="#6e5679" text-anchor="end" font-weight="600">271.62</text>
+<text x="1021" y="520" font-size="20" fill="#536a7e" text-anchor="middle" font-weight="500">→</text>
+<text x="1140" y="520" font-size="19" fill="#007365" text-anchor="end" font-weight="600">235.28</text>
+<line x1="30" x2="1144" y1="551" y2="551" stroke="#dfe7ee" stroke-width="1"/>
+<text x="30" y="587" font-size="17" fill="#536a7e" text-anchor="start" font-weight="400">One sample per 250 changes   /   每 250 步采样</text>
+<text x="1144" y="587" font-size="17" fill="#536a7e" text-anchor="end" font-weight="400">Peak from kernel high-water mark   /   峰值取内核记录</text>
+</g>
+</svg>

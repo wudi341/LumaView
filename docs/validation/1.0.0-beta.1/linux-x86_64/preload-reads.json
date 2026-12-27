@@ -1,0 +1,397 @@
+{
+  "executables": {
+    "original": "31885b591fb50f7bd7cf593385bd902294d44730b6cfe574c6a2fc48c4594974",
+    "release": "6e802e91e05152dfeda91754c63f66fe73c39d1677e46f8bd00e519e9bfb0c40"
+  },
+  "records": [
+    {
+      "program": "original",
+      "size": "640x400",
+      "scale": 1,
+      "prefetch": true,
+      "bytes": 81707,
+      "reads": [
+        0,
+        81716,
+        0,
+        0
+      ],
+      "metadata_calls": [
+        0,
+        4,
+        0,
+        1
+      ],
+      "selected_sha256": "137c1f7f7c87af92ef6eefcb8066e372e177c2b3aa0b01fc93553f22f3a95199",
+      "matched_patch_sha256": "bc36dc762ea00870e6fbc45a4b2bc2af52037fcb33f884a1e4adcc18245b412f"
+    },
+    {
+      "program": "release",
+      "size": "640x400",
+      "scale": 1,
+      "prefetch": true,
+      "bytes": 81707,
+      "reads": [
+        0,
+        0,
+        81716,
+        0
+      ],
+      "metadata_calls": [
+        0,
+        1,
+        4,
+        1
+      ],
+      "selected_sha256": "137c1f7f7c87af92ef6eefcb8066e372e177c2b3aa0b01fc93553f22f3a95199",
+      "matched_patch_sha256": "bc36dc762ea00870e6fbc45a4b2bc2af52037fcb33f884a1e4adcc18245b412f"
+    },
+    {
+      "program": "original",
+      "size": "640x400",
+      "scale": 2,
+      "prefetch": true,
+      "bytes": 81707,
+      "reads": [
+        0,
+        81716,
+        0,
+        0
+      ],
+      "metadata_calls": [
+        0,
+        4,
+        0,
+        1
+      ],
+      "selected_sha256": "137c1f7f7c87af92ef6eefcb8066e372e177c2b3aa0b01fc93553f22f3a95199",
+      "matched_patch_sha256": "bc36dc762ea00870e6fbc45a4b2bc2af52037fcb33f884a1e4adcc18245b412f"
+    },
+    {
+      "program": "release",
+      "size": "640x400",
+      "scale": 2,
+      "prefetch": true,
+      "bytes": 81707,
+      "reads": [
+        0,
+        0,
+        81716,
+        0
+      ],
+      "metadata_calls": [
+        0,
+        1,
+        4,
+        1
+      ],
+      "selected_sha256": "137c1f7f7c87af92ef6eefcb8066e372e177c2b3aa0b01fc93553f22f3a95199",
+      "matched_patch_sha256": "bc36dc762ea00870e6fbc45a4b2bc2af52037fcb33f884a1e4adcc18245b412f"
+    },
+    {
+      "program": "release",
+      "size": "640x400",
+      "scale": 2,
+      "prefetch": false,
+      "bytes": 81707,
+      "reads": [
+        0,
+        0,
+        0,
+        81716
+      ],
+      "metadata_calls": [
+        0,
+        0,
+        0,
+        4
+      ],
+      "selected_sha256": "137c1f7f7c87af92ef6eefcb8066e372e177c2b3aa0b01fc93553f22f3a95199",
+      "matched_patch_sha256": "bc36dc762ea00870e6fbc45a4b2bc2af52037fcb33f884a1e4adcc18245b412f"
+    },
+    {
+      "program": "original",
+      "size": "1920x1080",
+      "scale": 1,
+      "prefetch": true,
+      "bytes": 821571,
+      "reads": [
+        0,
+        922263,
+        0,
+        0
+      ],
+      "metadata_calls": [
+        0,
+        4,
+        0,
+        1
+      ],
+      "selected_sha256": "825ffe317a92991e27f575211b908204e8616ce3114cb1a488599d435268f77a",
+      "matched_patch_sha256": "9cb73e455de749ead76da0cc537acaa0bfa4767e9aed11137d24ea329233f7dd"
+    },
+    {
+      "program": "release",
+      "size": "1920x1080",
+      "scale": 1,
+      "prefetch": true,
+      "bytes": 821571,
+      "reads": [
+        0,
+        922263,
+        0,
+        0
+      ],
+      "metadata_calls": [
+        0,
+        4,
+        0,
+        1
+      ],
+      "selected_sha256": "825ffe317a92991e27f575211b908204e8616ce3114cb1a488599d435268f77a",
+      "matched_patch_sha256": "9cb73e455de749ead76da0cc537acaa0bfa4767e9aed11137d24ea329233f7dd"
+    },
+    {
+      "program": "original",
+      "size": "1920x1080",
+      "scale": 2,
+      "prefetch": true,
+      "bytes": 821571,
+      "reads": [
+        0,
+        922263,
+        0,
+        0
+      ],
+      "metadata_calls": [
+        0,
+        4,
+        0,
+        1
+      ],
+      "selected_sha256": "825ffe317a92991e27f575211b908204e8616ce3114cb1a488599d435268f77a",
+      "matched_patch_sha256": "e6f11f0025d7b067e96aa4047c66a54bc9cb367f9153f6c4329e510b718dc8cc"
+    },
+    {
+      "program": "release",
+      "size": "1920x1080",
+      "scale": 2,
+      "prefetch": true,
+      "bytes": 821571,
+      "reads": [
+        0,
+        922263,
+        0,
+        0
+      ],
+      "metadata_calls": [
+        0,
+        4,
+        0,
+        1
+      ],
+      "selected_sha256": "825ffe317a92991e27f575211b908204e8616ce3114cb1a488599d435268f77a",
+      "matched_patch_sha256": "e6f11f0025d7b067e96aa4047c66a54bc9cb367f9153f6c4329e510b718dc8cc"
+    },
+    {
+      "program": "original",
+      "size": "3840x2160",
+      "scale": 1,
+      "prefetch": true,
+      "bytes": 3132248,
+      "reads": [
+        0,
+        3394410,
+        0,
+        0
+      ],
+      "metadata_calls": [
+        0,
+        4,
+        0,
+        1
+      ],
+      "selected_sha256": "b31877cf0b9cb0f15c480c4e4c882851d19e417116a165995f2e821540226405",
+      "matched_patch_sha256": "5343c9746be440409687b87754db2db8559ecc505892487dd973f19a8c7bc69e"
+    },
+    {
+      "program": "release",
+      "size": "3840x2160",
+      "scale": 1,
+      "prefetch": true,
+      "bytes": 3132248,
+      "reads": [
+        0,
+        3394410,
+        0,
+        0
+      ],
+      "metadata_calls": [
+        0,
+        4,
+        0,
+        1
+      ],
+      "selected_sha256": "b31877cf0b9cb0f15c480c4e4c882851d19e417116a165995f2e821540226405",
+      "matched_patch_sha256": "5343c9746be440409687b87754db2db8559ecc505892487dd973f19a8c7bc69e"
+    },
+    {
+      "program": "original",
+      "size": "3840x2160",
+      "scale": 2,
+      "prefetch": true,
+      "bytes": 3132248,
+      "reads": [
+        0,
+        3394410,
+        0,
+        3394410
+      ],
+      "metadata_calls": [
+        0,
+        4,
+        0,
+        6
+      ],
+      "selected_sha256": "b31877cf0b9cb0f15c480c4e4c882851d19e417116a165995f2e821540226405",
+      "matched_patch_sha256": "eb794ad52d603925cd1a8c1f9bb1f732b09d51df7cbfc4034bc272d330b6bf24"
+    },
+    {
+      "program": "release",
+      "size": "3840x2160",
+      "scale": 2,
+      "prefetch": true,
+      "bytes": 3132248,
+      "reads": [
+        0,
+        3394410,
+        0,
+        3394410
+      ],
+      "metadata_calls": [
+        0,
+        4,
+        0,
+        6
+      ],
+      "selected_sha256": "b31877cf0b9cb0f15c480c4e4c882851d19e417116a165995f2e821540226405",
+      "matched_patch_sha256": "eb794ad52d603925cd1a8c1f9bb1f732b09d51df7cbfc4034bc272d330b6bf24"
+    },
+    {
+      "program": "original",
+      "size": "8192x5462",
+      "scale": 1,
+      "prefetch": true,
+      "bytes": 17177691,
+      "reads": [
+        0,
+        18554004,
+        0,
+        0
+      ],
+      "metadata_calls": [
+        0,
+        4,
+        0,
+        1
+      ],
+      "selected_sha256": "c9044fe94652ea55432cf34f119c1f23bb449141ed9d2b4ebb11cfa4b599b4a5",
+      "matched_patch_sha256": "6b8f45068f224f548f95bc9ca5729158f8dce6b3b76b1cb69bef50c890529dde"
+    },
+    {
+      "program": "release",
+      "size": "8192x5462",
+      "scale": 1,
+      "prefetch": true,
+      "bytes": 17177691,
+      "reads": [
+        0,
+        18554004,
+        0,
+        0
+      ],
+      "metadata_calls": [
+        0,
+        4,
+        0,
+        1
+      ],
+      "selected_sha256": "c9044fe94652ea55432cf34f119c1f23bb449141ed9d2b4ebb11cfa4b599b4a5",
+      "matched_patch_sha256": "6b8f45068f224f548f95bc9ca5729158f8dce6b3b76b1cb69bef50c890529dde"
+    },
+    {
+      "program": "original",
+      "size": "8192x5462",
+      "scale": 2,
+      "prefetch": true,
+      "bytes": 17177691,
+      "reads": [
+        0,
+        18554004,
+        0,
+        18554004
+      ],
+      "metadata_calls": [
+        0,
+        4,
+        0,
+        6
+      ],
+      "selected_sha256": "c9044fe94652ea55432cf34f119c1f23bb449141ed9d2b4ebb11cfa4b599b4a5",
+      "matched_patch_sha256": "7cd02da5d8af6bf946c25bd5517b1215eaf88e1a7f6dde5badf172a840d7e8d1"
+    },
+    {
+      "program": "release",
+      "size": "8192x5462",
+      "scale": 2,
+      "prefetch": true,
+      "bytes": 17177691,
+      "reads": [
+        0,
+        18554004,
+        0,
+        18554004
+      ],
+      "metadata_calls": [
+        0,
+        4,
+        0,
+        6
+      ],
+      "selected_sha256": "c9044fe94652ea55432cf34f119c1f23bb449141ed9d2b4ebb11cfa4b599b4a5",
+      "matched_patch_sha256": "7cd02da5d8af6bf946c25bd5517b1215eaf88e1a7f6dde5badf172a840d7e8d1"
+    },
+    {
+      "program": "release",
+      "size": "8192x5462",
+      "scale": 2,
+      "prefetch": false,
+      "bytes": 17177691,
+      "reads": [
+        0,
+        0,
+        0,
+        37108008
+      ],
+      "metadata_calls": [
+        0,
+        0,
+        0,
+        9
+      ],
+      "selected_sha256": "c9044fe94652ea55432cf34f119c1f23bb449141ed9d2b4ebb11cfa4b599b4a5",
+      "matched_patch_sha256": "7cd02da5d8af6bf946c25bd5517b1215eaf88e1a7f6dde5badf172a840d7e8d1"
+    }
+  ],
+  "intervals": [
+    "before second key",
+    "after second key",
+    "after third key",
+    "after fourth key through close"
+  ],
+  "metadata_filter": [
+    "statx",
+    "newfstatat",
+    "fstat"
+  ]
+}

@@ -2,6 +2,8 @@
 
 [Older package 5358352 / 上一版](5358352/README.md) · [Package a929dcc / 候选版本](a929dcc/README.md) · [Process samples / 进程采样](linux-x86_64/memory-recheck.json) · [Large-photo comparison / 大图对照](MIXED.md)
 
+[Follow-up change and four paired measurements / 后续预载修正与四轮对照](PREFETCH.md)
+
 **Both default runs of a929dcc reached a higher peak.** In a folder with 9,600 small photos and 400 larger ones, the older package peaked at about 282 MiB twice. The new package reached 402 and 435 MiB. The difference was still visible after a minute at rest. In the second pair both builds reached a median near 7.2 ms, so this workload does not establish a consistent latency advantage.
 
 **a929dcc 在两轮默认设置下都出现了更高的内存峰值。** 图库中有 9,600 张小图和 400 张大图。上版两次约为 282 MiB，新版分别达到 402 和 435 MiB。静置一分钟后仍有明显差距。第二对测试中两版切换中位数均约 7.2 毫秒，这类图库未显示稳定的速度优势。

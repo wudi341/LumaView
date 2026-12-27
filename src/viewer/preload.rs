@@ -2,7 +2,7 @@
 //! slot in the travel direction. A small image can precede a large one.
 use super::{
     Photo, Viewer,
-    loader::{Job, fetch_on, viewport},
+    loader::{Job, Stamp, fetch_on, viewport},
 };
 use crate::preferences::Preferences;
 use gpui::{AppContext, Context, Window};
@@ -21,6 +21,8 @@ use std::{
 };
 
 const MIB: usize = 1024 * 1024;
+const SMALL_JPEG_EDGE: u32 = 1024;
+const SMALL_FILE_BYTES: u64 = 256 * 1024;
 
 static MULTICORE: LazyLock<bool> =
     LazyLock::new(|| std::thread::available_parallelism().is_ok_and(|n| n.get() >= 2));
@@ -93,6 +95,16 @@ impl Preload {
         Some(self.items.swap_remove(index))
     }
 
+    // A skipped second job must not occupy the eager first slot when
+    // the user advances. Let the regular worker start it immediately.
+    fn carry(&mut self, path: &Path) -> Option<Neighbor> {
+        if !self.directional {
+            return None;
+        }
+        self.take(path)
+            .filter(|item| item.started.load(Ordering::Acquire))
+    }
+
     pub(super) fn promote(&mut self, path: &Path, continuous: bool) -> Option<Job> {
         let selected = self.take(path);
         if !self.directional || !continuous || selected.is_none() {
@@ -162,6 +174,14 @@ fn navigation_request(pixels: [u32; 2], path: &Path, rapid: bool) -> Request {
     }
 }
 
+// Compressed length is only a scheduling hint. Never change the decode
+// scale or reject an explicit foreground selection on this basis.
+fn check_second(path: &Path) -> Option<Stamp> {
+    Stamp::read(path)
+        .ok()
+        .filter(|stamp| stamp.size > SMALL_FILE_BYTES)
+}
+
 fn preload_paths(
     catalog: &lumaview::catalog::Catalog,
     backward: bool,
@@ -226,9 +246,8 @@ impl Viewer {
             // The last neighbor can move from second to first even when the
             // next slot disappears at a non-wrapping end of the folder.
             if try_ahead
-                && previous.directional
                 && i == 0
-                && let Some(item) = previous.take(&path)
+                && let Some(item) = previous.carry(&path)
             {
                 warm.items.push(item);
                 continue;
@@ -263,10 +282,23 @@ impl Viewer {
             let timer = cx
                 .background_executor()
                 .timer(Duration::from_millis(delay + if i == 1 { 5 } else { 0 }));
+            let (w, h) = display.photo.dimensions;
+            let check_size = ahead && i == 1 && w.max(h) <= SMALL_JPEG_EDGE;
             let task = cx.background_spawn(async move {
                 timer.await;
+                let stamp = if check_size {
+                    if request.cancel.is_cancelled() {
+                        return;
+                    }
+                    let Some(stamp) = check_second(&source) else {
+                        return;
+                    };
+                    Some(stamp)
+                } else {
+                    None
+                };
                 active.store(true, Ordering::Release);
-                let _ = fetch_on(source, &request, preview_only).await;
+                let _ = fetch_on(source, &request, preview_only, stamp).await;
             });
             warm.items.push(Neighbor {
                 path,
@@ -384,6 +416,49 @@ mod tests {
             assert!(preload.items.is_empty());
             assert_eq!(cancel.is_cancelled(), promoted.is_none());
             drop(promoted);
+            assert!(cancel.is_cancelled());
+        }
+    }
+
+    #[test]
+    fn the_second_file_hint_is_limited_to_regular_files_over_the_cutoff() -> anyhow::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let path = dir.path().join("candidate.jpg");
+        assert!(check_second(dir.path()).is_none());
+        assert!(check_second(&path).is_none());
+        let file = std::fs::File::create(&path)?;
+        file.set_len(SMALL_FILE_BYTES)?;
+        assert!(check_second(&path).is_none());
+        file.set_len(SMALL_FILE_BYTES + 1)?;
+        drop(file);
+        assert!(check_second(&path).is_some_and(|stamp| stamp.size == SMALL_FILE_BYTES + 1));
+        Ok(())
+    }
+
+    #[test]
+    fn a_skipped_second_file_cannot_displace_the_eager_first_job() {
+        for (directional, started) in [(false, true), (true, false), (true, true)] {
+            let cancel = Cancel::default();
+            let path = PathBuf::from("next.jpg");
+            let mut warm = Preload {
+                directional,
+                items: vec![Neighbor {
+                    path: path.clone(),
+                    job: Job {
+                        task: Task::ready(()),
+                        cancel: cancel.clone(),
+                    },
+                    preview_only: true,
+                    reduced_fit: true,
+                    started: Arc::new(AtomicBool::new(started)),
+                }],
+            };
+            let carried = warm.carry(&path);
+            assert_eq!(carried.is_some(), directional && started);
+            assert_eq!(cancel.is_cancelled(), directional && !started);
+            assert_eq!(warm.items.is_empty(), directional);
+            drop(carried);
+            drop(warm);
             assert!(cancel.is_cancelled());
         }
     }

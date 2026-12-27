@@ -1,0 +1,192 @@
+{
+  "platform": "Linux x86_64",
+  "rustc": "rustc 1.101.0 (4fe83d837 2026-12-22)",
+  "scope": "Rust checks and Clippy only. No cross-linked or executed application. No replacement downloads.",
+  "starting_revision": "a929dccfa1f713070a31b1d12f78b1ffdb6033e0",
+  "files_sha256": {
+    "src/viewer/preload.rs": "2956a7737435ee90e9bb8c65b3aea7c7a471d8aad2146f5f5d8cd5e925352714",
+    "src/viewer/loader.rs": "78f0bfc85c24cfe338880766b586ec74075cba3e128d4ca86340a2c3c6adb6da",
+    "build.rs": "fc8f1a3f8875495147314ac87fa1d75b19728870d41c35a4b1fa5813907ac2f5",
+    "Cargo.lock": "3ba1d232af2dd58c821671cea960940a697e262f70f5ef63cad905d651619f31",
+    "Cargo.toml": "2153855ebd25e967ee73cb9f55b6a16672174e77d38d43a6a0d1dab014bef7ba",
+    "packaging/macos/Info.plist": "9fb9bac93e477fc628e7096f95a8621afa08bbadcff6a885327c4e1f70561e29",
+    "packaging/windows/lumaview.rc": "b87661ef72068d2d5c815e9015eb81d7f125cf976d2702e406ee8c3b49c646f0"
+  },
+  "common_flags": [
+    "--target",
+    "TARGET",
+    "--locked",
+    "--offline"
+  ],
+  "commands": {
+    "core": "cargo check --lib --tests --no-default-features",
+    "gui": "cargo check --all-targets",
+    "native": "cargo check --features native-session --bin lumaview",
+    "clippy": "cargo clippy --all-targets -- -D warnings",
+    "native-clippy": "cargo clippy --features native-session --bin lumaview -- -D warnings",
+    "release": "cargo check --release --all-targets",
+    "optimized": "cargo check --release --features native-session --bin lumaview"
+  },
+  "targets": {
+    "x86_64-pc-windows-msvc": {
+      "rust_std_archive_sha256": "449e2e577f4b3418d6e121bd7f17825819ea2c19daae07b8aedfe6ed52d01378",
+      "passed": [
+        "core",
+        "gui",
+        "native",
+        "clippy",
+        "native-clippy",
+        "release",
+        "optimized"
+      ]
+    },
+    "aarch64-apple-darwin": {
+      "rust_std_archive_sha256": "7122678529507c84881fe191fa2be6d28014b9cbf73723853d161680bffe2b0d",
+      "passed": [
+        "core",
+        "gui",
+        "native",
+        "clippy",
+        "native-clippy",
+        "release",
+        "optimized"
+      ]
+    }
+  },
+  "graphics": {
+    "verified_packages": {
+      "5358352": {
+        "macos-arm64": "18f9c7c5b553d789cbfe9328f4aa5a5701eb675fc0e09a4efb5ace7135fe224a",
+        "windows-x86_64": "340353d76cacce743a6df39a5252bd7a853ecbe3094485c255af29a8e7fea704"
+      },
+      "a929dcc": {
+        "macos-arm64": "9b59eef98fb8d53491b75df0b062e00da1ab5162f9e4da0ada1e63cdc09c521a",
+        "windows-x86_64": "efac5b47b2e6c263e3618e8e878477485c006e81f214cb7b9ec751697216376d"
+      }
+    },
+    "metal_functions": 18,
+    "metal_bytes": 160266,
+    "metal_sha256": "a80044d41fcb724a3c14080d93c01c76ee2fcaa8bd75e9920eb4a118398033d1",
+    "gpui_hlsl_sha256": "2ad091dc17a94084f160656f1bedd7fb76dbe0691e6a2908bd952cd94695b8e2",
+    "windows_inputs": {
+      "monochrome_sprite_ps.cso": "4e167bf4b29b43f14313ff68bc1235591f3adc9f86715c44d88675ba78e15d75",
+      "monochrome_sprite_vs.cso": "637793909a5a2dd6825b72b580d86e502ec63a15b6d7a36d9a79664e392257e8",
+      "opaque_quad_ps.cso": "d52a2b66a8c2cfad17289865aa8c65003d76fe32879eb6e557ad65517667190a",
+      "opaque_quad_vs.cso": "1fd22f9436042b8916b38e658c78cc18eaa0ccee5093742659902fe39c4ba752",
+      "path_tile_ps.cso": "12a1012f22b74f2d48e68e74744e5e7672612eb83a61ed6f499192f254e9f249",
+      "path_tile_vs.cso": "79ff904d312ff73a92d0fc7766e607b9ec86b7d04640b4e166400311e7df2336",
+      "polychrome_sprite_ps.cso": "3bc27e4084e69eab2bdb58b020c5114356f842267afcaa260f0bd1f77ca5a42e",
+      "polychrome_sprite_vs.cso": "b0875a62ee246383dc0a40f05a846d6e25575ffa7743092a381ccfb7a7973eab",
+      "quad_ps.cso": "0cc99a25d4e452feaec79258077a7509af22d05526eaeb01ec8ff48164db5c69",
+      "quad_vs.cso": "abe2bf54dc042b53832f43eb5b15823f3d6da8fd7ebed13c3dc8b6beb4810886",
+      "shadow_ps.cso": "60fbcaa3cd056d1a0c1cafc7e84e778c9c39591114ec9ebd0c2015ecc1a00a8b",
+      "shadow_vs.cso": "1732c5fd49234042fd72102eaeb77358f73caa82e4bd50ec662eac2ce87e1bba",
+      "subpixel_sprite_ps.cso": "46ee84ccad77ecd4162371176c369a83792a091d9134c91ba0c5085008c6cef2",
+      "subpixel_sprite_vs.cso": "637793909a5a2dd6825b72b580d86e502ec63a15b6d7a36d9a79664e392257e8",
+      "underline_ps.cso": "3dcd52dfd7758da76d6e09427e884307a30d224958e72162d1f2fefdde5f169d",
+      "underline_vs.cso": "c6af2a765d6b4865424043d862245194369b580afbdf92bf3e9673307dfd7d61"
+    }
+  },
+  "a929dcc_resources": {
+    "windows_res": {
+      "3-1": "293be0aad44327f6dbf8dc886378f4457d8a6ae04bbbc50631a95ef12703063e",
+      "3-2": "e6d6a995989a47cb06784d99cbd384c5190b3a2d8d4b1143c6a43448c593d84f",
+      "3-3": "f94db4f5a5fa4b1e8d63474f1d032d8ca8c5e91da28f18ac5fea5a56e3a39972",
+      "3-4": "c77fefc0a8b2a1804163d08344dcf81301840025507127828d8fcae2e6823e9a",
+      "3-5": "b870412fecb4f17c3846a7eaed3ccc40cc379c7b897a69860212426b8662ddc6",
+      "3-6": "fb8cbe0f8191983f781674225d2f773cb117ac96ae205f2fde3c7ad1c1f49369",
+      "3-7": "5feef674a0d78210e94776854d84ea29afded705e723cc8336335ab8ec7479a2",
+      "3-8": "2ae59000378513c1d7f4497f1ac3ac9635ab5eaf2719679a1daa84cfa49c85dc",
+      "14-1": "c1059043db70520f1a523893bcfded601bccf084e5f6df63706d67040a0cb19f",
+      "16-1": "0ee04e6a9340cb8397531158f17c3d63608005473537d7d455a0b27266cb17cb"
+    },
+    "windows_ico": "9306db585de6888ca6859275927be05fc0a0bb2885f0dc36fef62d6e37a4c454",
+    "macos_icons": {
+      "ic12": {
+        "edge": 64,
+        "rgba_sha256": "d1af1b33a48e632d1435256f589b1d0e49cdf48eb51ac85ba0231c6129361138",
+        "matching_source": true,
+        "byte_differences": 0,
+        "opaque_pixel_differences": 0,
+        "alpha_differences": 0
+      },
+      "ic07": {
+        "edge": 128,
+        "rgba_sha256": "850dd28ce56e8ac06c9881bbc41e34d3e279236b208d107b82d92592feb859b4",
+        "matching_source": true,
+        "byte_differences": 0,
+        "opaque_pixel_differences": 0,
+        "alpha_differences": 0
+      },
+      "ic13": {
+        "edge": 256,
+        "rgba_sha256": "7a08cd58993dee8479da00f915999e2848d5e13d515539797aa6ee9c059fb0bf",
+        "matching_source": true,
+        "byte_differences": 0,
+        "opaque_pixel_differences": 0,
+        "alpha_differences": 0
+      },
+      "ic08": {
+        "edge": 256,
+        "rgba_sha256": "7a08cd58993dee8479da00f915999e2848d5e13d515539797aa6ee9c059fb0bf",
+        "matching_source": true,
+        "byte_differences": 0,
+        "opaque_pixel_differences": 0,
+        "alpha_differences": 0
+      },
+      "ic04": {
+        "edge": 16,
+        "rgba_sha256": "aa7ee8707ab75fbb537365f5dd266c608b3b3802195d04026e13b3b22ff491d7",
+        "matching_source": false,
+        "byte_differences": 129,
+        "opaque_pixel_differences": 0,
+        "alpha_differences": 0,
+        "max_difference_after_premultiplying": 0,
+        "max_difference_against_premultiplied_source": 53
+      },
+      "ic14": {
+        "edge": 512,
+        "rgba_sha256": "b5cf3647ddd68d67a3a873b6cbf325d9125bf132fc697e65cce11cbe92b121bb",
+        "matching_source": true,
+        "byte_differences": 0,
+        "opaque_pixel_differences": 0,
+        "alpha_differences": 0
+      },
+      "ic09": {
+        "edge": 512,
+        "rgba_sha256": "b5cf3647ddd68d67a3a873b6cbf325d9125bf132fc697e65cce11cbe92b121bb",
+        "matching_source": true,
+        "byte_differences": 0,
+        "opaque_pixel_differences": 0,
+        "alpha_differences": 0
+      },
+      "ic05": {
+        "edge": 32,
+        "rgba_sha256": "9355578828b0a420211a4ccf189f794a923b4a5e7e6868f72ebb68df9d5a0ed2",
+        "matching_source": false,
+        "byte_differences": 230,
+        "opaque_pixel_differences": 0,
+        "alpha_differences": 0,
+        "max_difference_after_premultiplying": 0,
+        "max_difference_against_premultiplied_source": 68
+      },
+      "ic10": {
+        "edge": 1024,
+        "rgba_sha256": "1260976a5dc70460c3733364f911cadc4a705fc7587c60f4be69434ab8b511b2",
+        "matching_source": true,
+        "byte_differences": 0,
+        "opaque_pixel_differences": 0,
+        "alpha_differences": 0
+      },
+      "ic11": {
+        "edge": 32,
+        "rgba_sha256": "2fc68fed90a9af3da85f6c8389adea0362478b7ee5e3cb1a759ca50f598adc49",
+        "matching_source": true,
+        "byte_differences": 0,
+        "opaque_pixel_differences": 0,
+        "alpha_differences": 0
+      }
+    },
+    "macos_info_plist_equal": true
+  }
+}

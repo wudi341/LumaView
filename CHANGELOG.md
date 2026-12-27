@@ -2,6 +2,7 @@
 
 ## 1.0.0-beta.1 · Unreleased
 
+- Keep the next JPEG ready during long runs of small images. Skip a second speculative decode for a small file while preserving early reads for larger neighbors. Add optional Linux memory counters to the browsing test.
 - Choose the preview from the incoming JPEG header. Preserve 1080p detail between 4K files. Read up to two upcoming JPEGs during repeated arrow-key navigation within the cache budget, then restore full fit detail when navigation stops.
 - Reuse the buffered header during raster format detection. Avoid a second full read when a large PNG already fits the window exactly.
 - Check the source files before and after numbered X11 runs. Validate archived paths, individual platform checks and the matching repository audit before staging downloads.
@@ -15,6 +16,7 @@
 
 ## 1.0.0-beta.1 · 准备中
 
+- 小图目录中继续预取紧邻的 JPEG，按文件大小减少第二张的提前解码。前方大文件仍可提前准备。连续浏览测试增加可选的 Linux 进程内存分类。
 - 按即将显示的 JPEG 尺寸选择预览，避免在两张 4K 照片之间将 1080p 图片先缩小再重读。同向连续浏览时，在预算允许的范围内预取前方至多两张 JPEG。停下后恢复适应窗口的完整细节。
 - 识别位图格式时复用缓冲区中的文件头。修正适应窗口尺寸的取整误差，避免已经清晰的 4K PNG 再次完整读取。
 - X11 编号图库测试内置原图散列验证。准备下载包前逐项核对归档路径、三端实际执行的测试与同一提交的仓库审计。

@@ -52,12 +52,18 @@ def run(backend, binary, libexec, temp, reveal):
     album.mkdir(parents=True)
     target = album / "图 2 #.avif"
     next_image = album / "图 10 #.gif"
+    other = home / "Pictures/目录 #2"
+    other.mkdir()
+    first_in_folder = other / "图 3 #.png"
+    next_in_folder = other / "图 12 #.avif"
     for src, dest in [("rgb/tiles.png", album / "图 1 #.png"), ("tiles.avif", target),
-                      ("animated/rgb.gif", next_image)]:
+                      ("animated/rgb.gif", next_image), ("rgb/tiles.png", first_in_folder),
+                      ("tiles.avif", next_in_folder)]:
         shutil.copyfile(ROOT / "tests/fixtures" / src, dest)
 
     def hashes():
-        return {p.name: hashlib.sha256(p.read_bytes()).digest() for p in album.iterdir()}
+        return {p.relative_to(home): hashlib.sha256(p.read_bytes()).digest()
+                for folder in (album, other) for p in folder.iterdir()}
 
     before = hashes()
     outer = env.copy()
@@ -99,6 +105,23 @@ def run(backend, binary, libexec, temp, reveal):
             if clipboard(mime) != os.fsencode(expected):
                 raise RuntimeError(f"Unexpected selection. Expected {expected.name}")
 
+        def choose(chord, path):
+            keys(chord)
+            time.sleep(1)
+            directory = path.is_dir()
+            if directory:
+                # The GTK Recent view can keep Select disabled even after
+                # the location has autocompleted. Start in the test home.
+                keys("alt+Home")
+                time.sleep(.45)
+            write(str(path) + "/" if directory else path)
+            keys("ctrl+l")
+            keys("ctrl+a")
+            keys("ctrl+v")
+            time.sleep(.4)
+            keys("Return")
+            time.sleep(1)
+
         start("openbox", "openbox", "--sm-disable")
         time.sleep(.5)
         if backend == "wayland":
@@ -128,15 +151,7 @@ def run(backend, binary, libexec, temp, reveal):
             win = xdo("search", "--sync", "--all", "--onlyvisible", "--pid", str(viewer.pid),
                       "--name", "^LumaView$").splitlines()[0]
             xdo("windowactivate", "--sync", win)
-        keys("ctrl+o")
-        time.sleep(1)
-        write(target)
-        keys("ctrl+l")
-        keys("ctrl+a")
-        keys("ctrl+v")
-        time.sleep(.4)
-        keys("Return")
-        time.sleep(1)
+        choose("ctrl+o", target)
         verify_selection(target)
         if reveal == "thunar":
             keys("ctrl+e")
@@ -162,13 +177,20 @@ def run(backend, binary, libexec, temp, reveal):
         keys("Right")
         time.sleep(.5)
         verify_selection(next_image)
+        # Confirm the catalog changes to a different folder and starts
+        # with the natural first name, even after a cancelled request.
+        choose("ctrl+shift+o", other)
+        verify_selection(first_in_folder)
+        keys("Right")
+        time.sleep(.5)
+        verify_selection(next_in_folder)
         keys("ctrl+w")
         if viewer.wait(timeout=8) != 0 or hashes() != before:
             raise RuntimeError("Viewer shutdown or source integrity check failed")
         log = (root / "xdg-desktop-portal.log").read_text(errors="replace")
-        if log.count("Handling OpenFile") != 2:
-            raise RuntimeError("Expected two actual XDG FileChooser requests")
-        print(f"Verified {backend} portal selection, folder cancellation, navigation and original hashes.")
+        if log.count("Handling OpenFile") != 3:
+            raise RuntimeError("Expected three actual XDG FileChooser requests")
+        print(f"Verified {backend} portal file and folder selection, cancellation, natural order and original hashes.")
 
 
 def main():

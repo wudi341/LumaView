@@ -10,7 +10,9 @@ English · [简体中文](README.zh-CN.md) · [Contributing](CONTRIBUTING.md) ·
 
 ## Beta status
 
-**1.0.0-beta.1 is under review.** Public downloads are on hold pending [repository privacy checks](docs/SECURITY-REVIEW.md). The earlier internal 1.0.0 builds were acceptance baselines. Stable release still requires [physical device testing](docs/ACCEPTANCE.en.md).
+**1.0.0-beta.1 is under review.** Public downloads are on hold pending [security and privacy checks](docs/SECURITY-REVIEW.md). The earlier internal 1.0.0 builds were acceptance baselines. Stable release still requires [physical device testing](docs/ACCEPTANCE.en.md).
+
+**Do not use the earlier Linux archives.** The Linux build at a929dcc and the subsequent local preloading test both include zbus 5.19.0, affected by [RUSTSEC-2026-0724](https://rustsec.org/advisories/RUSTSEC-2026-0724.html). The historical hashes below identify the files tested.
 
 | Platform | Test package | Requirements |
 | --- | --- | --- |
@@ -19,6 +21,8 @@ English · [简体中文](README.zh-CN.md) · [Contributing](CONTRIBUTING.md) ·
 | Linux x86-64 | tar.gz | glibc 2.39 or later, desktop libraries and a supported GPU driver. Extract and run `./bin/lumaview`. |
 
 [Verified build a929dcc and timing data](docs/validation/1.0.0-beta.1/a929dcc/README.md) · [Five matching SHA-256 values](docs/validation/1.0.0-beta.1/a929dcc/SHA256SUMS.txt)
+
+The source tree includes a [small-image preloading fix](docs/validation/1.0.0-beta.1/PREFETCH.md) after this build. The [Windows and macOS cross-checks](docs/validation/1.0.0-beta.1/CROSS-CHECKS.md) cover Rust types and resources. New native packages still require validation.
 
 Check the [package SHA-256](packaging/README.md#verify-downloads) before running a download. Keep OS security protections enabled.
 

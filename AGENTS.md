@@ -8,6 +8,7 @@
 - Run the [contributor checks](CONTRIBUTING.md) and document exact results. Update both languages, testing limits, screenshots and notices where applicable. For benchmarks use identical inputs and timing boundaries. Never flush the host-wide page cache.
 - Use isolated graphical sessions. The native test harness operates the clipboard. GUI automation on Windows must target only the test process on a disposable runner. Never enable the test harness or the optional HEVC decoder in distributed packages.
 - Verify artifact provenance and contents separately from device acceptance. Never pass GitHub credentials to the programs under test. New Python launchers should use tool_env.run_local at their CLI boundary. Keep the authenticated download and verification step separate. A beta is not stable approval. No stable release without explicit authorization and physical-device acceptance.
+- Use separate Cargo target directories for experiments built from different source copies of the same package. Check the generated dependency files for the viewer and measurement tools before attributing results to a revision.
 
 ## 简体中文
 
@@ -24,5 +25,6 @@
 - 持续浏览测试应分别检查窗口标题和画面内容，核对生成的临时图库在运行前后的文件散列。做耗时对照时避免并发编译与其他负载，保留慢样本。区分窗口像素、平台帧回调和物理屏幕。
 - Windows 系统对话框测试必须限于托管临时桌面和刚刚启动的测试进程。只操作经 PID 确认的原生文件选择框，不向其他程序发送输入。
 - 修改快速切图或显示比例时，同时验证预览响应和静止后的完整细节。原生比例的渲染回读与 GPUI 测试接口覆盖的比例要分开报告。
+- 同名包的不同源码副本应隔离 Cargo 构建目录。归档性能与验收结果前，核对查看器、测量程序的依赖文件，确认引用的是受测版本。
 - 对照旧版程序前先核实目标仓库、提交和原始归档 SHA-256。只从可信的本仓库构建取样，下载步骤与执行步骤分开，不将 GitHub 凭据传给被测程序。新增 Python 启动脚本在入口使用 tool_env.run_local 过滤构建、Git 和 Actions 认证变量。
 - 打包前执行 `cargo deny --locked check licenses sources` 和 `python3 -m unittest discover -s scripts`。核对 `--build-info`，分发版不得启用 `heic` 或 `native-session`。变更依赖时复核嵌套许可、随包源码义务、目标平台数量和第三方声明。

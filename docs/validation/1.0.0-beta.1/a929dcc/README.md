@@ -1,5 +1,7 @@
 # LumaView 1.0.0-beta.1 · a929dcc
 
+**Archive only. Do not run or distribute the older Linux builds. / 仅保留历史记录，请勿使用或分发旧 Linux 包。** [RUSTSEC-2026-0724](https://rustsec.org/advisories/RUSTSEC-2026-0724.html)
+
 [Source / 源码](https://github.com/wudi341/LumaView/commit/a929dccfa1f713070a31b1d12f78b1ffdb6033e0) · [Three desktop jobs / 三端构建](https://github.com/wudi341/LumaView/actions/runs/52099199887) · [Repository audit / 仓库审计](https://github.com/wudi341/LumaView/actions/runs/52099200036) · [Builds / 构建清单](builds.json) · [SHA-256](SHA256SUMS.txt)
 
 **Private test build, 2026-12-27.** Both workflows passed on this exact commit. Use only this revision's checksum file. The [earlier build](../5358352/README.md) has the same filenames and different hashes. The [privacy review](../../../SECURITY-REVIEW.md) and [physical acceptance](../../../ACCEPTANCE.en.md) remain open.

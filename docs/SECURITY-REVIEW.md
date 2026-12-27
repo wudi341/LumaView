@@ -45,6 +45,12 @@ Earlier local test processes could inherit GitHub authentication variables from 
 
 ## Dependency review · 依赖审查
 
+**Hold earlier Linux builds.** A [newer RustSec snapshot](https://github.com/RustSec/advisory-db/commit/a2b2d223778c83426a56eee2f20ae3eb3127c50e) with 1,695 advisories supersedes the earlier audit below. It reports [RUSTSEC-2026-0724](https://rustsec.org/advisories/RUSTSEC-2026-0724.html) for zbus 5.19.0. In the Linux desktop graph, GPUI uses this version for the desktop portal and accessibility. A local D-Bus peer could interrupt the connection. The second copy, zbus 6.9.0, does not protect clients linked to 5.x. The default macOS arm64 and Windows x64 graphs do not include zbus 5.19.0. The a929dcc and local preloading Linux archives are historical evidence only. Do not distribute them. A replacement needs a fresh audit and desktop integration tests.
+
+**暂停使用先前的 Linux 构建。** 更新公告库后，1,695 条公告中命中一项。Linux 桌面门户与无障碍功能仍经 GPUI 使用 zbus 5.19.0，本地 D-Bus 通信方可能中断连接。另一条依赖链中的 6.9.0 不能保护旧版本。macOS arm64 与 Windows x64 默认依赖树均不含此旧版。a929dcc 及本地预载版本的 Linux 归档仅用于复核历史记录，禁止分发。替代版本需重新审计并验证桌面集成。
+
+### Original dependency baseline · 原依赖基线
+
 The [lockfile inventory](validation/1.0.0-beta.1/dependencies.csv) contains 709 external packages. All 709 local crates.io archive hashes matched Cargo.lock. All 20 pinned GitHub license sources matched their local texts. The two remaining supplemental sources were checked against the pathfinder_geometry source headers and the Debian seahash package respectively. See [the distribution review](../THIRD_PARTY.md) for license choices, nested notices, source availability and the optional HEVC decoder.
 
 锁文件包含 709 个外部包及 LumaView 本身，外部包全部来自 crates.io。逐一核对了 709 个归档的 SHA-256 及 20 个固定提交上的许可文本。另两处补充来源分别与 pathfinder_geometry 源文件头和 Debian seahash 包核对。[分发审查](../THIRD_PARTY.md)记录许可选择、嵌套版权、源码提供方式与可选 HEVC 解码器。

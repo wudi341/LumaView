@@ -1,0 +1,19 @@
+{
+  "version": "1.0.0-beta.1",
+  "archive": "LumaView-1.0.0-beta.1-linux-x86_64-local-60ddff6e.tar.gz",
+  "bytes": 16438158,
+  "sha256": "60ddff6e08b8503f56fcf34714bb4996fda88a4667aaa78eca7c3a40268388e3",
+  "unstripped_sha256": "c23c1ccb3611b868d136475c12c1e551f83a7265a54722a3097042ab2244d4c3",
+  "files_sha256": {
+    "RUST-COPYRIGHT.html": "6ff267b906703be75054cd9148037ad347f3afa78f189108e60bd9933a0e3766",
+    "THIRD_PARTY.md": "8c8a140f9a9d0a9141b5f2b1c1ca4e5fdd7b842f4cc4d457da0ad8c2b58c8550",
+    "LICENSE": "a7db7a7e5e2f87974b3471e01e6ac9d1cbb896841ce2a8732a573ff2d2f407a7",
+    "README.md": "52245b6e694a011f42f11ca7d45a9032c29d776ede531e75b078f3fe028879f7",
+    "THIRD-PARTY-NOTICES.txt": "66c916f99d2d479d0ebdcdfbf984ec7ff61f5bed17a73adcdbd7f9cf42c2fba6",
+    "share/icons/hicolor/scalable/apps/io.github.wudi341.LumaView.svg": "fbd69ab57763e5547872c6bc757c24237acd1230f20fefdde2e475f333243b0b",
+    "share/applications/io.github.wudi341.LumaView.desktop": "e386a7f4e1f6c5af89bb7e7925bf68f09639256566a46ac1474ccb8ae073c695",
+    "bin/lumaview": "bf865e25f74c96fcb148582454e5adaa6092e9c1a0f2ca27d89e458a25de980e"
+  },
+  "highest_glibc": "2.39",
+  "scope": "Offline, locally compiled Linux test package. No tag or GitHub release."
+}

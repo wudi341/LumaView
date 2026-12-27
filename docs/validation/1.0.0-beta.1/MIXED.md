@@ -84,3 +84,13 @@ The earlier build often delayed the first visible frame until it had full detail
 The native regression reproduced a 1,200-pixel texture with another read pending for a 1,920-pixel JPEG. The candidate showed all 1,920 pixels without queuing a refinement. A file-specific strace with preloading disabled followed the same 753,300-byte input. Two ABBA groups gave 1,637,690 bytes returned per A trial and 753,309 per B trial. An early A observation also returned 818,845 bytes, so the second decode depended on timing. An intermediate local build corrected the fit but still reread the first 64 KiB. The candidate borrows the buffered header for format detection. Nine bytes of read overhead remained. Read-call totals include bytes served from memory.
 
 原生回归复现了 1920 像素宽的 JPEG 先显示宽 1200 的纹理，再排队补读。新版一次显示完整 1920 像素。关闭预载并只跟踪目标文件，实测同一张 753,300 字节的照片。两轮 ABBA 中，A 每次读取 1,637,690 字节，B 每次读取 753,309 字节。早期 A 另有一次仅返回 818,845 字节，说明重复解码与时机有关。中间构建修复了预览尺寸，仍重复读取起始的 64 KiB。新版识别格式时借用已有缓冲区，读取总量仅多 9 字节。读取调用返回值包含从文件页缓存获得的内容。
+
+### Other JPEGs · 其他 JPEG 样本
+
+The nine extra bytes apply to that individual file. In a [separate local experiment](linux-x86_64/jpeg-reads.json), small JPEG decoder rewinds sometimes crossed a 64 KiB buffer boundary and triggered a larger reread. For 32 different 8K files in fit mode, reads returned 589,317,821 bytes for 546,535,820 bytes of input. A prototype retaining eight bytes across refills reduced returned bytes to the input size and positioning calls from 758 to 32. The untraced median rose from 176.71 to 183.21 ms on this group.
+
+That prototype matched the dimensions and aggregate BGRA digests across 448 output frames. The comparison covered fit, double-scale detail, rapid navigation and speculative previews on 32 files each at 1080p, 4K and 8K, plus 805×519 crops from the 4K and 8K sets. In separate runs without strace each decoder ran twice per case in alternating order. Total decode time rose from 70.46 to 72.68 seconds. Three smaller variations also took longer in aggregate. The [prefetch change](PREFETCH.md) keeps the existing reader.
+
+只多读 9 字节是单张样本的结果。另一次本地实验发现，JPEG 解码器的小幅回看有时跨越 64 KiB 缓冲边界，触发较大的重复读取。32 张 8K 适应窗口测试中，输入共 546,535,820 字节，读取调用返回 589,317,821 字节。实验版在填充缓冲时保留前 8 字节，使返回量等于输入总量，定位调用从 758 降到 32 次。关闭跟踪后的解码中位耗时从 176.71 升至 183.21 毫秒。
+
+该实验版共核对 448 张输出，尺寸及分组 BGRA 散列一致。1080p、4K、8K 各 32 张，分别测试普通适应、双倍缩放、连续翻页及额外预取，另对 4K、8K 各做 805×519 像素的局部读取。无跟踪计时按旧、新、新、旧顺序，每种解码器各跑两轮，解码总耗时从 70.46 升至 72.68 秒。另外三种较小规模的变体也出现了累计耗时增加。[本次预载改动](PREFETCH.md)保留现有读取器。

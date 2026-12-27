@@ -4,9 +4,29 @@
 
 ## Reproducing the beta checks
 
+[Windows and macOS cross-checks / Windows 与 macOS 交叉检查](docs/validation/1.0.0-beta.1/CROSS-CHECKS.md)
+
+[Small JPEG preloading and long sessions / 小图预载及万图长测](docs/validation/1.0.0-beta.1/PREFETCH.md)
+
+[Extracted Linux test build, cold starts and 8K trials / Linux 测试包、冷启动和 8K 复测](docs/validation/1.0.0-beta.1/linux-x86_64/local-preload/README.md)
+
+The prefetch revision passed 91 default tests, 63 headless tests, 91 Release tests and 22 Python tests. In the extracted Linux package, the [30,000-step trial](docs/validation/1.0.0-beta.1/linux-x86_64/local-preload/README.md#three-laps-in-one-process--同一进程连续三圈) kept the first lap's 289.45 MiB high-water mark across the next two laps.
+
+预载修正后的默认与 Release 测试各 91 项，无桌面 63 项，Python 22 项。Linux 解压包在同一进程中连续浏览三圈万图，后两圈峰值没有超过首圈的 289.45 MiB。
+
+When comparing local copies of the same Cargo package, give each checkout its own target directory. After switching builds, inspect the generated `.d` files for both the application and the fixture generator. In one local build a shared directory retained a library from a decoder experiment. We discarded that result, cleaned the project's release outputs and checked the source paths again before measuring the new build. The downloaded CI packages were separate.
+
+对照同名 Cargo 包的不同源码副本时，应分开构建目录。切换版本后核对应用和图库生成器的 `.d` 文件。一次本地构建因共享缓存引用了解码实验的库。该轮结果已作废，清理本项目的 Release 生成物后重新构建、核对来源并复测。CI 下载包保存在独立目录。
+
 Run the Rust checks below from the project root. Use `cargo test --locked --no-default-features` for the headless suite and `python3 -m unittest discover -s scripts` for packaging and audit regressions. The [native workflow](.github/workflows/native.yml) builds release binaries and fixtures, verifies the packaged feature set and tests the extracted programs. The [repository workflow](.github/workflows/audit.yml) checks all fetched Git history, credentials, licenses, sources and RustSec advisories.
 
 Use a disposable desktop, a clean data directory, original fixtures and the exact archive being measured. Do not run clipboard, input or installer automation on a personal machine. The Mac and Windows hosted probes use a normal packaged binary first. Texture readback and input injection use a separate build with `native-session`. The latter never enters the distribution binary.
+
+### XDG file and folder selection · 文件与目录选择
+
+Run `python3 scripts/verify_portal.py --binary "$BIN" --thunar` with the path to the extracted viewer in BIN. The script starts its own disposable X11 and Wayland sessions. It needs the desktop tools listed at the top of the script and Thunar for the optional reveal check. The Linux test build passed three real portal requests per backend. It opened a file, cancelled the directory picker without losing the selection and then opened another folder with a Unicode path. Copying the full path after each step verified the natural order of files numbered 3 and 12. The five original file hashes were unchanged on both backends.
+
+将 BIN 指向解压出的程序，按上述命令运行。脚本会创建独立的 X11 和 Wayland 临时会话，依赖列在脚本开头。附加的文件管理器定位需要 Thunar。两种后端分别验证三次实际请求，先选择文件，然后取消目录对话框并确认原选择保留，最后打开另一个中文目录。复制当前路径核对第 3 号先于第 12 号。两轮各五份原图的散列均保持一致。
 
 ### Linux X11 measurements
 
@@ -613,6 +633,25 @@ target/release/examples/measure /tmp/lv-numbered --endurance
 python3 scripts/endurance_x11.py --album /tmp/lv-numbered
 (cd /tmp/lv-numbered && sha256sum -c --quiet /tmp/lv-before.sha256)
 ```
+
+### Linux resident memory · Linux 常驻内存
+
+The [six package sessions](docs/validation/1.0.0-beta.1/MEMORY-RECHECK.md) used the same 10,000-file directory and disposable X11 display. To repeat the measurements, build the `measure` example, generate the directory above and set OLD and NEW to the absolute paths of the two verified Linux executables. Run each command separately on a glibc system with no allocator overrides. Save stdout from each trial to a different JSON file outside the source directory. The parent checks all numbered JPEG hashes before and after each run. The input-set identifier in the report hashes the raw SHA-256 digests in lexicographic filename order.
+
+复测[六轮成品内存](docs/validation/1.0.0-beta.1/MEMORY-RECHECK.md)时，按上文用 `measure` 生成一万个编号文件。OLD 和 NEW 分别指向两版经过核验的 Linux 程序绝对路径。使用独立 X11 桌面和无自定义分配器配置的 glibc 系统，逐条运行，将各轮标准输出分别保存到源码目录外的 JSON 文件。每轮前后均检查所有编号 JPEG 的散列。报告中的图库标识对按文件名字典序拼接的原始 SHA-256 摘要再次计算 SHA-256。
+
+```sh
+python3 scripts/endurance_x11.py --album /tmp/lv-numbered --binary "$OLD" --memory-map
+python3 scripts/endurance_x11.py --album /tmp/lv-numbered --binary "$NEW" --memory-map
+python3 scripts/endurance_x11.py --album /tmp/lv-numbered --binary "$NEW" --memory-map --max-arenas 2
+python3 scripts/endurance_x11.py --album /tmp/lv-numbered --binary "$NEW" --memory-map --no-prefetch
+python3 scripts/endurance_x11.py --album /tmp/lv-numbered --binary "$NEW" --memory-map
+python3 scripts/endurance_x11.py --album /tmp/lv-numbered --binary "$OLD" --memory-map
+```
+
+The optional memory probe gives the viewer fresh state and cache directories. It records only selected numeric `/proc` counters for its direct child. A missing or restricted `smaps` yields `null` for that breakdown. Use the kernel's `VmHWM` for peak RSS. Mapping totals and anonymous memory overlap. The diagnostic arena limit sets `MALLOC_ARENA_MAX` in the viewer child only. The prefetch switch uses a temporary preferences file. Neither option changes system or installed viewer settings.
+
+可选内存测试为查看器临时建立新的状态和缓存目录，只记录本轮直接子进程的部分 `/proc` 数值。若系统缺少 `smaps` 或限制读取，映射分类为 `null`。峰值按内核 `VmHWM` 计算。映射统计与匿名页存在重叠。分配区上限只为子进程设置 `MALLOC_ARENA_MAX`，关闭预载使用临时偏好文件，两者均不改变系统配置或已安装应用的设置。
 
 ## v0.9.1
 

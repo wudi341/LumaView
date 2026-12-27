@@ -35,7 +35,7 @@ impl Drop for Job {
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) struct Stamp {
-    size: u64,
+    pub(super) size: u64,
     modified: Option<SystemTime>,
     #[cfg(unix)]
     identity: (u64, u64, i64, i64),
@@ -206,16 +206,22 @@ fn hit(path: &PathBuf, stamp: Stamp, request: &Request) -> Option<Photo> {
 }
 
 async fn fetch(path: PathBuf, request: &Request) -> Result<Photo> {
-    fetch_on(path, request, false).await
+    fetch_on(path, request, false, None).await
 }
 
 pub(super) async fn fetch_on(
     path: PathBuf,
     request: &Request,
     preview_only: bool,
+    initial: Option<Stamp>,
 ) -> Result<Photo> {
     request.cancel.check()?;
-    let stamp = Stamp::read(&path)?;
+    // The second preload may have just checked the file size. Reuse that
+    // stamp for the first lookup, then recheck after waiting for the gate.
+    let stamp = match initial {
+        Some(stamp) => stamp,
+        None => Stamp::read(&path)?,
+    };
     if let Some(photo) = hit(&path, stamp, request) {
         return Ok(photo);
     }
@@ -728,6 +734,27 @@ mod tests {
     }
 
     #[test]
+    fn the_initial_preload_stamp_is_rechecked_before_a_decode() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let path = dir.path().join("second.jpg");
+        image::RgbImage::new(96, 64).save(&path)?;
+        let initial = Stamp::read(&path)?;
+        image::RgbImage::new(480, 320).save(&path)?;
+        let current = Stamp::read(&path)?;
+        assert_ne!(initial.size, current.size);
+        let request = Request {
+            preload_budget: Some(2 * MIB),
+            ..Request::fit([980, 680])
+        };
+        let loaded =
+            futures_lite::future::block_on(fetch_on(path.clone(), &request, false, Some(initial)))?;
+        assert!(loaded.stamp == Some(current));
+        assert_eq!(loaded.dimensions, (480, 320));
+        invalidate(&path);
+        Ok(())
+    }
+
+    #[test]
     fn jpeg_prefetch_charges_the_idct_size_and_reuses_only_matching_fits() -> Result<()> {
         let dir = tempfile::tempdir()?;
         let path = dir.path().join("wide.jpg");
@@ -744,7 +771,7 @@ mod tests {
         };
         assert!(decode::small_jpeg_preview(&path, &prefetch).is_err());
         prefetch.preload_budget = Some(160 * 1024);
-        let warm = futures_lite::future::block_on(fetch_on(path.clone(), &prefetch, true))?;
+        let warm = futures_lite::future::block_on(fetch_on(path.clone(), &prefetch, true, None))?;
         assert_eq!(u32::from(warm.base.size(0).width), 1440);
         assert!(warm.decoded_bytes() <= 160 * 1024);
         let next = futures_lite::future::block_on(fetch(path.clone(), &rapid))?;

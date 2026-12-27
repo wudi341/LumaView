@@ -1,5 +1,7 @@
 # LumaView 1.0.0-beta.1 · 5358352
 
+**Archive only. Do not run or distribute the older Linux builds. / 仅保留历史记录，请勿使用或分发旧 Linux 包。** [RUSTSEC-2026-0724](https://rustsec.org/advisories/RUSTSEC-2026-0724.html)
+
 [Source / 源码](https://github.com/wudi341/LumaView/commit/535835228decb61bdf87ca4f0e295fd4ef45a956) · [Native desktop](https://github.com/wudi341/LumaView/actions/runs/52092890372) · [Repository audit](https://github.com/wudi341/LumaView/actions/runs/52092890212) · [Builds / 构建清单](builds.json) · [SHA-256](SHA256SUMS.txt)
 
 **Private test build, 2026-12-27.** Both workflows passed for this exact source. These five files share their names with the [earlier private build](../README.md). Use this directory’s checksums only for the revision above. The [server-side privacy review](../../../SECURITY-REVIEW.md) remains open. The [physical device checklist](../../../ACCEPTANCE.en.md) still applies.

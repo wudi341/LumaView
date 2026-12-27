@@ -4,10 +4,34 @@ import tempfile
 import unittest
 
 from bench_gallery_native import numbered_hashes, retained_memory, verify_markers
+from bench_linux_memory import child_counters, mapping_totals
 from bench_macos_memory import totals
 
 
 class ReadbackTests(unittest.TestCase):
+    def test_linux_breakdown_checks_parent_and_filters_fields(self):
+        status = ("Name:\tviewer\nPPid:\t42\nVmRSS:\t  2192 kB\nRssAnon:\t  2048 kB\n"
+                  "RssFile: 128 kB\nRssShmem: 16 kB\nVmSwap: 0 kB\nOther: 100 kB\n")
+        self.assertEqual(child_counters(status, 42), {
+            "VmRSS": 2192, "RssAnon": 2048, "RssFile": 128, "RssShmem": 16, "VmSwap": 0,
+        })
+        for other in (status.replace("42", "43"), "RssAnon: 2048 kB\n"):
+            with self.assertRaises(RuntimeError):
+                child_counters(other, 42)
+
+    def test_linux_maps_keep_only_aggregate_resident_counters(self):
+        header = "1000-2000 rw-p 00000000 00:00 0"
+        maps = [f"{header}  [heap]\n", "Rss: 128 kB\n", "Pss: 75 kB\n",
+                f"{header}   \n", "Size: 4096 kB\n", "Rss: 1024 kB\n",
+                f"{header}\n", "Rss: 12 kB\n",
+                f"{header} /some private path\n", "Rss: 5000 kB\n",
+                f"{header} [stack]\n", "Rss: 75 kB\n"]
+        self.assertEqual(mapping_totals(maps), {
+            "heap_rss_kib": 128, "unnamed_rss_kib": 1036, "unnamed_at_least_1_mib": 1,
+        })
+        self.assertIsNone(mapping_totals([]))
+        self.assertIsNone(mapping_totals([header, "Rss: 1 MB"]))
+
     def test_macos_map_only_keeps_known_aggregate_fields(self):
         data = ("Process: test [321]\nPath: /private/example\n"
                 "Physical footprint: 128.5M\nPhysical footprint (peak): 1.25G\n"

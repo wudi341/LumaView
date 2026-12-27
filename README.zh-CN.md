@@ -14,13 +14,17 @@
 
 ## 测试版本
 
-当前为 v1.0.0-beta.1 候选构建，首次公开预发布仍在准备中。此前的 v1.0.0 为私有验收里程碑。正式稳定版继续等待[实体设备验收](docs/ACCEPTANCE.md)。项目原创部分采用 [MIT](LICENSE)，参见[第三方软件与素材](THIRD_PARTY.md)。
+当前为 v1.0.0-beta.1 候选构建。[安全和隐私复核](docs/SECURITY-REVIEW.md)完成前暂缓公开。此前的 v1.0.0 为私有验收里程碑。正式稳定版继续等待[实体设备验收](docs/ACCEPTANCE.md)。项目原创部分采用 [MIT](LICENSE)，参见[第三方软件与素材](THIRD_PARTY.md)。
+
+**请暂停使用旧 Linux 测试包。** a929dcc 和随后的本地预载测试包均包含受 [RUSTSEC-2026-0724](https://rustsec.org/advisories/RUSTSEC-2026-0724.html) 影响的 zbus 5.19.0。下方保留校验值供核对历史测试文件。
 
 - macOS Apple Silicon 提供 DMG 与应用 ZIP，目标 macOS 12 起。仅有 ad hoc 签名，未经开发者签名和公证。
 - Windows x86_64 提供便携 ZIP 和当前用户安装器。安装器添加“打开方式”，保留默认应用。程序和安装器未签名。
 - Linux x86_64 提供 tar.gz。需要 glibc 2.39 及兼容的桌面库和图形驱动。
 
 [三端候选构建 a929dcc 与性能记录](docs/validation/1.0.0-beta.1/a929dcc/README.md) · [对应五项 SHA-256](docs/validation/1.0.0-beta.1/a929dcc/SHA256SUMS.txt)
+
+源码中已有后续的[小图预载修正](docs/validation/1.0.0-beta.1/PREFETCH.md)。[Windows 与 macOS 交叉检查](docs/validation/1.0.0-beta.1/CROSS-CHECKS.md)覆盖 Rust 类型和资源，更新两端安装包前仍需原生验收。
 
 下载后先[核对 SHA-256](packaging/README.md#校验下载文件)，再按[快速指南](QUICKSTART.md)运行。请保留系统安全策略。可选 HEIC 解码需自行核实适用条件并在源码构建时增加 `--features heic`。
 

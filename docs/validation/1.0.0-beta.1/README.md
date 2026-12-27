@@ -1,8 +1,12 @@
 # 1.0.0-beta.1 · Package verification / 成品验收
 
+**Archive only. Do not run or distribute the older Linux builds. / 仅保留历史记录，请勿使用或分发旧 Linux 包。** [RUSTSEC-2026-0724](https://rustsec.org/advisories/RUSTSEC-2026-0724.html)
+
 **[Verified build a929dcc and measurements / 已验证构建 a929dcc 及实测](a929dcc/README.md)** · [Matching SHA-256 / 对应校验表](a929dcc/SHA256SUMS.txt)
 
 [Earlier build 5358352 / 上次构建](5358352/README.md) · [Mixed JPEG measurements / 混合图库对照](MIXED.md) · [Linux memory / Linux 内存复测](MEMORY-RECHECK.md)
+
+Later source checks / 后续源码验证 · [Small-image preloading / 小图预载](PREFETCH.md) · [Windows and macOS / 两端交叉检查](CROSS-CHECKS.md)
 
 Several private builds use the same beta filename. Check the revision and use its own manifest. The earlier trials below retain their original hashes and timing boundaries.
 
