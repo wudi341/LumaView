@@ -5,6 +5,52 @@ use anyhow::{Context as _, Result, ensure};
 use std::{path::PathBuf, sync::Arc, time::Duration};
 
 impl Session<'_> {
+    /// Row previews are exactly the requested width. With the 2× scale
+    /// override, an exact fit must not schedule another full PNG read.
+    pub(super) async fn stable_png_fit(&mut self, photo: PathBuf) -> Result<()> {
+        let (actual, expected) = self.handle.update(self.cx, |viewer, window, cx| {
+            let actual = window.scale_factor();
+            window.set_scale_factor(2.);
+            let request = lumaview::decode::Request::fit(crate::viewer::loader::viewport(window));
+            viewer.open(photo.clone(), window, cx);
+            (actual, request.output_edge(3840, 2160))
+        })?;
+        self.check("4K PNG initial fit", |v| {
+            v.path.as_ref() == Some(&photo)
+                && v.display
+                    .as_ref()
+                    .is_some_and(|d| d.dimensions() == (3840, 2160))
+        })
+        .await?;
+        let initial = self
+            .handle
+            .read_with(self.cx, |v, _| v.display.as_ref().map(|d| d.pixels.clone()))?
+            .context("Missing PNG fit texture")?;
+        ensure!(
+            u32::from(initial.size(0).width) == expected,
+            "Wrong initial PNG width"
+        );
+        self.cx
+            .background_executor()
+            .timer(Duration::from_millis(500))
+            .await;
+        let unchanged = self.handle.update(self.cx, |viewer, window, _| {
+            let stable = viewer.jobs.refine.is_none()
+                && viewer
+                    .display
+                    .as_ref()
+                    .is_some_and(|d| Arc::ptr_eq(&d.pixels, &initial));
+            window.set_scale_factor(actual);
+            stable
+        })?;
+        ensure!(
+            unchanged,
+            "An exact fit requested a redundant PNG refinement"
+        );
+        println!("Verified stable 4K PNG texture at {expected}px with a 2x view scale");
+        Ok(())
+    }
+
     /// At 2× verify the actual submitted bytes after a burst. Compare with
     /// an uncached direct open of the same file at the same physical size.
     pub(super) async fn compact_fit(&mut self, folder: PathBuf) -> Result<()> {

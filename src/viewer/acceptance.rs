@@ -297,6 +297,9 @@ async fn exercise(cx: &mut AsyncApp) -> Result<()> {
     if let Some(folder) = std::env::var_os("LUMAVIEW_TEST_4K") {
         s.compact_fit(folder.into()).await?;
     }
+    if let Some(photo) = std::env::var_os("LUMAVIEW_TEST_PNG_FIT") {
+        s.stable_png_fit(photo.into()).await?;
+    }
     Ok(())
 }
 

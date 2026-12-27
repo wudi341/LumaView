@@ -43,7 +43,11 @@ GPUI_X11_SCALE_FACTOR=2 python3 scripts/bench_bursts_x11.py --binary "$BIN" \
 
 The native test with `--large-detail` also disables prefetch for one test group, overrides the view scale to 2×, inspects the transient texture and waits for full fit. After invalidating the cache it independently opens the same file. Every byte of the settled texture must match the new decode. The scale override tests application behavior. Actual native display scaling still requires separate device coverage.
 
+To check the 4K PNG rounding case, use `scripts/verify_x11.py --check-dpi` with strace on a disposable X11 display. It generates a local 3840×2160 PNG with `measure --png-4k`. At each of five scales the trace covers only the generated file and counts bytes after allowing time for an unwanted second pass. The native test separately checks that the texture remains identical by reference after the resize delay. See [the two measurements](docs/validation/1.0.0-beta.1/NAVIGATION.md#a-second-read-of-the-same-png--适应窗口时的重复读取).
+
 在专用的 24 位 X11 桌面生成 32 张不同的 4K 图片。上面的命令使用两倍显示比例。另以一倍比例、100 毫秒停留时间复测。每轮启动独立进程，计时到标题和颜色标记正确。反向连按时，每组末张的 192×96 像素区必须与直接打开的画面一致。独立原生回归另在临时禁用预载、覆盖视图比例的条件下验证预览，再清除该项缓存重新打开同一文件，对比完整像素缓冲。仍需在实体显示器检查真实缩放。
+
+使用装有 strace 的独立 X11 桌面复查 4K PNG。开启 `--check-dpi` 后，脚本在五档缩放下只跟踪生成的测试文件，覆盖可能触发二次读取的延迟区间，检查字节数与文件散列。独立原生回归用两倍视图比例检查纹理引用在等待后是否仍相同。
 
 ### GitHub credentials and tests
 
@@ -55,9 +59,9 @@ Separate authenticated metadata or download commands from test commands. The Pyt
 
 The separate endurance executable tracks stable decodes with weak references. It records the decoded LRU cost and estimated bytes of all still-live base images after every 100 steps and again after the idle interval. The estimates include the frame capacity and the metadata vector charged to each image. Cached images also appear in the live set. Do not add these two values or use them as a measure of GPU allocation. The production executable contains no lifetime probe.
 
-The single macOS endurance run optionally samples the test child with the system `vmmap -summary` tool near steps 500, 5,000 and 9,500. Only numeric aggregates for recognized categories enter the report. Missing or denied access is recorded as unavailable. Inspection can affect timings near the samples. The four-run comparison below omits that extra work.
+To investigate process memory, use the `mac_vmmap` workflow input on a disposable hosted Mac. It runs `vmmap -summary` on the test child near steps 500, 5,000 and 9,500. Only numeric aggregates for recognized categories enter the report. Missing or denied access is recorded as unavailable. The profiling trial showed three long stalls near the sampling points. Preserve those samples and compare latency using separate runs. Both the normal endurance job and the four-run comparison below omit this inspection.
 
-独立耐久测试程序用弱引用跟踪已确认文件版本的解码结果。每 100 步及空闲期结束后记录一次解码缓存开销和仍存活的原始缓冲估算值，包括帧容量和已计费的元数据。两组数据重叠，不能相加，也不代表显存。分发程序不包含此探针。macOS 单轮耐久任务在约 500、5,000、9,500 步尝试用系统工具对被测子进程分类采样。仅保留识别出的数值汇总，权限不足时报告不可用。采样可能影响附近的计时，四轮对照关闭这项额外采样。
+独立耐久测试程序用弱引用跟踪已确认文件版本的解码结果。每 100 步及空闲期结束后记录一次解码缓存开销和仍存活的原始缓冲估算值，包括帧容量及元数据。两组数据重叠，不能相加，也不代表显存。分发程序不包含此探针。选择 `mac_vmmap` 时，macOS 单轮耐久任务在约 500、5,000、9,500 步尝试用系统工具对被测子进程分类采样。仅保留识别出的数值汇总，权限不足时报告不可用。分析轮在采样附近出现过三次长延迟，原始样本全部保留。常规测试与四轮对照均不启用这项额外采样。
 
 Use only a disposable native desktop. The normal endurance test samples a GPU readback for large images and the following small image. To inspect whether that readback affects memory, run the same optimized test binary four times on one album. The order is on, off, off, on. Each process must still verify every texture and the wraparound frame. The gallery is hashed again after every trial. Review each viewport and DPI before comparing samples.
 
@@ -89,7 +93,7 @@ cargo build --locked --release
 
 [三端 CI 成品与散列](docs/validation/1.0.0-beta.1/README.md) · [仓库审查](docs/SECURITY-REVIEW.md) · [实体设备要求](docs/ACCEPTANCE.md)
 
-Debian 13 云端 x86_64，Rust 1.101.0。首个私有候选包默认与 Release 各 78 项测试，无桌面 59 项。增加快速切换与预取恢复测试后，默认与 Release 各 81 项，无桌面 59 项，Python 检查 20 项。覆盖可选 HEIC 的独立解码测试另跑。格式、三个功能组合的严格 Clippy、release 程序与示例构建、许可和来源检查通过。版本及功能由二进制的 `--build-info` 确认。默认依赖图不含 HEVC 解码器。
+Debian 13 云端 x86_64，Rust 1.101.0。首个私有候选包默认与 Release 各 78 项测试，无桌面 59 项。增加快速切换、预取恢复与整数像素边界测试后，默认与 Release 各 83 项，无桌面 61 项，Python 检查 20 项。可选 HEIC 的 files 与 modern 两套测试另跑 18 项。格式、三个功能组合的严格 Clippy、release 程序与示例构建、许可和来源检查通过。版本及功能由二进制的 `--build-info` 确认。默认依赖图不含 HEVC 解码器。
 
 从本地归档解压后，在独立的 Xvfb、Openbox、Weston 和软件渲染会话验证 JPEG 与 PNG 在 1、1.25、1.5、1.75 和 2 倍缩放下的适应与原始像素细节。切换、动画、万图目录、损坏恢复、工具栏、文件选择和取消、Thunar 定位、Wayland 剪贴板回读通过。独立 AVIF 窗口的 strace 未观察到 IPv4 或 IPv6 套接字与连接。上述结果未覆盖实体屏幕、无线网络中的其他服务或所有文件类型的系统调用。
 

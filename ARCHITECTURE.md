@@ -30,6 +30,8 @@ On machines with at least two logical CPUs, a sequence of fast steps in the same
 
 The longest source edge determines when to reduce temporary previews. If the current JPEG exceeds 3,072 pixels and the next path is a JPEG, rapid browsing may use a smaller IDCT step. After 350 ms without another step the viewer requests full fit detail. Direct opens, comparison and actual-size views keep their usual resolution. The compressed file size still limits prefetch concurrency.
 
+Fit calculations pass through logical display units. When computing a physical texture target, account for floating-point error at integer boundaries. A target of 980.00006 pixels derived from a 980-pixel viewport must not cause another 4K PNG decode. Genuine partial-pixel coverage still rounds up.
+
 The default desktop build handles AVIF. HEVC is optional for local builds. The packaging scripts inspect the compiled feature report, licenses and native resources. See [testing](TESTING.md) for what the measurements establish.
 
 ## 中文设计记录
@@ -87,6 +89,8 @@ The default desktop build handles AVIF. HEVC is optional for local builds. The p
 每个窗口保存上次收到的共享设置快照，收到变更时只检查会影响该窗口内容的字段。最近记录的具体顺序只影响打开的菜单。欢迎页和设置只在列表从空变为非空或反过来时更新相应入口。后台写入线程通过异步通道报告保存结果。状态变化时更新警告。写入失败保留待保存的更改，后续编辑会重试。
 
 ### 快速浏览时的分辨率
+
+适应窗口时，逻辑尺寸与物理尺寸的浮点换算可能让整数边界略微偏大。计算纹理目标时按运算精度消除这一误差，避免重复解码。确实存在的部分像素仍向上取整。
 
 连续同向操作时，若当前 JPEG 最长边超过 3072 像素，下一张路径也是 JPEG，预取和前台接手使用相同的预览请求。压缩文件大小仅影响预取的并发策略。适应窗口模式在常规目标最长边超过 1024 时先取该目标的一半，至少 1024，再按比例和安全限制缩小。保留原图尺寸，像素和变换坐标不变。从预览就绪起预留 350 ms 的连续浏览间隔，过后才提交匹配物理视口的升级请求。后续窗口大小变化仍有至少 125 ms 的等待，以合并多次调整。期间导航会取消它，进入 1∶1 则改为读取原始像素。双图对比、原始尺寸起始设置、缩略图选图和文件替换不沿用按方向连续切换的状态。
 

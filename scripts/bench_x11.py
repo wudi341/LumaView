@@ -122,9 +122,9 @@ def ticks(pid):
 
 
 @contextmanager
-def opened(screen, binary, path, custom_env, ready=None):
+def opened(screen, binary, path, custom_env, ready=None, *, prefix=()):
     begin = CLOCK()
-    proc = subprocess.Popen([binary, path], env=custom_env)
+    proc = subprocess.Popen([*prefix, binary, path], env=custom_env)
     try:
         window = until(proc, screen.windows)[0]
         mapped = elapsed_ms(begin)

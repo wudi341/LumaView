@@ -187,13 +187,18 @@ fn main() -> Result<()> {
             }
             return Ok(());
         }
-        Some(flag) if flag == "--png" => {
+        Some(flag) if flag == "--png" || flag == "--png-4k" => {
+            let (width, height) = if flag == "--png-4k" {
+                (3840, 2160)
+            } else {
+                (8192, 5462)
+            };
             fs::create_dir(&root)?;
-            return pattern(&root.join("large.png"), 8192, 5462, 0);
+            return pattern(&root.join("large.png"), width, height, 0);
         }
         _ => {
             anyhow::bail!(
-                "Expected measure OUTPUT_DIR [--4k | --large [COUNT] | --large-4k [COUNT] | --endurance [COUNT] | --native | --galleries | --formats | --png]"
+                "Expected measure OUTPUT_DIR [--4k | --large [COUNT] | --large-4k [COUNT] | --endurance [COUNT] | --native | --galleries | --formats | --png | --png-4k]"
             )
         }
     };

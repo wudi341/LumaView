@@ -1,4 +1,4 @@
-# JPEG performance · JPEG 浏览性能
+# Navigation and first display · 切换与首图显示
 
 [English](#english) · [简体中文](#简体中文) · [Raw measurements / 原始数据](linux-x86_64/rapid-navigation.json) · [Test procedure / 复测方法](../../../TESTING.md#rapid-4k-navigation)
 
@@ -53,3 +53,23 @@ Median milliseconds from process creation to the first matching client pixels. V
 Startup varied in both directions. The change targets navigation. An empty Mesa shader cache had a larger effect on this host than switching builds. Results do not represent physical screen scanout, cold boot or battery use.
 
 启动耗时有升有降。此次主要优化连续浏览，云端测试机上 Mesa 着色器缓存状态的影响更明显。未测物理屏幕扫描输出、整机冷启动或电池耗电。
+
+## A second read of the same PNG · 适应窗口时的重复读取
+
+[File access and process samples / 文件访问与进程数据](linux-x86_64/fit-reads.json)
+
+In a **separate** comparison, the control was dd81cad and the only viewer change was fit rounding. The new 4K test generator produced the same 13,929,374-byte non-interlaced PNG for both builds. A 980-pixel fit could round to 980.00006 internally. Rounding that up once more requested an unnecessary 981-pixel refinement. The updated calculation tolerates floating-point noise around an integer while still rounding genuine partial pixels up.
+
+另一组实验以 dd81cad 为基线，仅调整查看器的适应尺寸取整。两版打开同一份 13,929,374 字节的非隔行 4K PNG。980 像素的适应宽度经浮点运算可能变为 980.00006，再向上取整便会多申请一次 981 像素的清晰度升级。修正后只消除整数边界附近的浮点误差，真正的部分像素仍向上取整。
+
+| Scale / 缩放 | Complete reads / 完整读取 | CPU ms | Peak / 峰值 MiB |
+| --- | ---: | ---: | ---: |
+| 1× | 2 → 1 | 410 → 290 | 134.07 → 119.30 |
+| 1.25× | 2 → 1 | 460 → 290 | 149.14 → 123.83 |
+| 1.5× | 1 → 1 | 320 → 305 | 132.25 → 132.00 |
+| 1.75× | 1 → 1 | 410 → 335 | 141.54 → 141.88 |
+| 2× | 2 → 1 | 745 → 355 | 193.56 → 152.68 |
+
+At each scale one path-filtered strace launch per build counted file opens and bytes returned by read and pread64. These are application reads and may be served by the filesystem cache. Separately, two untraced launches per build measured cumulative process CPU and peak RSS at 1.7 seconds after first matching pixels. The small samples permit timing variation, including at the two scales with unchanged file access. Every untraced session also exercised actual-size detail and returned to fit. The input hash stayed unchanged.
+
+每档每版用 strace 跟踪一次指定测试文件的打开次数及读取字节数。读取可能命中文件系统缓存，不能视为实际磁盘流量。另在不跟踪的情况下每版运行两次，在首个正确像素出现 1.7 秒后记录进程累计 CPU 时间与 RSS 峰值，表中为中位数。样本量较小，读取次数未变的两档也有计时波动。每轮另检查原始尺寸细节及返回适应窗口，原图散列未变。

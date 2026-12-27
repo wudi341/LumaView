@@ -16,6 +16,10 @@ on:
         description: On macOS compare four 10000-photo trials with Metal readback on, off, off and on
         type: boolean
         default: false
+      mac_vmmap:
+        description: Profile macOS memory during one long trial. May interrupt timings. The readback comparison takes priority.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -214,8 +218,10 @@ jobs:
           runner.os != 'Linux' && runner.environment == 'github-hosted' &&
           github.repository == 'wudi341/LumaView' &&
           github.ref == 'refs/heads/main' &&
-          (inputs.endurance || env.MAC_READBACK == 'true' ||
+          (inputs.endurance || env.MAC_READBACK == 'true' || (runner.os == 'macOS' && inputs.mac_vmmap) ||
            (github.event_name == 'push' && contains(github.event.head_commit.message, '[endurance]')))
+        env:
+          PROFILE_MEMORY: ${{ inputs.mac_vmmap }}
         run: |
           # All shipping files are already packaged. Only this separate
           # test executable enables GPUI's offscreen readback API.
@@ -226,7 +232,7 @@ jobs:
             options=()
             if [[ "$MAC_READBACK" = true ]]; then
               options+=(--compare-readback)
-            else
+            elif [[ "$PROFILE_MEMORY" = true ]]; then
               export LUMAVIEW_SAMPLE_VMMAP=1
             fi
             python3 scripts/bench_gallery_native.py --endurance 10000 "${options[@]}" \

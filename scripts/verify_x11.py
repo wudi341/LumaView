@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Behavior checks against a built native viewer, on a dedicated X11 display."""
 import argparse
+import hashlib
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -91,6 +93,40 @@ def verify_dpi(screen, binary, fixtures, root):
                 until(proc, lambda: not screen.sharp(win) and screen.has_photo(win, 0))
         print(f"Verified fit, 1:1 fine lines and fit again for JPEG and PNG at {dpi}x {expected}.")
     verify_rapid_fit(screen, binary, root)
+    if shutil.which("strace"):
+        verify_fit_reads(screen, binary, root)
+
+
+def verify_fit_reads(screen, binary, root):
+    """A subpixel fit error used to trigger a second full PNG decode."""
+    folder = root / "png4k"
+    subprocess.run([TARGET / "examples/measure", folder, "--png-4k"], check=True)
+    path = folder / "large.png"
+    size = path.stat().st_size
+    original = hashlib.sha256(path.read_bytes()).digest()
+    for scale in (1, 1.25, 1.5, 1.75, 2):
+        cfg = root / f"fit-{scale}"
+        (cfg / "LumaView").mkdir(parents=True)
+        (cfg / "LumaView/settings.toml").write_text(
+            "prefetch=false\nhistory=false\nrestore_window=false\n", encoding="utf-8")
+        env = {**os.environ, "GPUI_X11_SCALE_FACTOR": str(scale), "XDG_CONFIG_HOME": str(cfg)}
+        env.pop("WAYLAND_DISPLAY", None)
+        trace = cfg / "reads.log"
+        prefix = ["strace", "-qq", "-f", "-P", path, "-s", "0", "-e", "trace=read,pread64", "-o", trace]
+        with opened(screen, binary, path, env, prefix=prefix) as (_, win, _, _):
+            # Wait past resize debounce so an unnecessary refinement is observable.
+            time.sleep(1.7)
+            area = win.get_geometry()
+            if (area.width, area.height) != (round(980 * scale), round(680 * scale)) or not screen.has_photo(win, 0):
+                raise AssertionError(f"Unexpected 4K PNG fit at {scale}x")
+        matches = re.findall(r"\)\s+=\s+(\d+)$", trace.read_text(encoding="utf-8"), re.M)
+        consumed = sum(map(int, matches))
+        # Require a positive control and allow one 64 KiB read of overhead.
+        if abs(consumed - size) > 65536 or not matches:
+            raise AssertionError(f"Read {consumed} bytes for a {size}-byte PNG at {scale}x")
+        if hashlib.sha256(path.read_bytes()).digest() != original:
+            raise AssertionError("The PNG changed while viewing it")
+        print(f"Verified one 4K PNG pass at {scale}x, {consumed} of {size} bytes.")
 
 
 def verify_rapid_fit(screen, binary, root):

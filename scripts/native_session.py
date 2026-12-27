@@ -44,12 +44,14 @@ def main():
             subprocess.run([measure, root / "large", "--native"], check=True, timeout=90)
             subprocess.run([measure, root / "sequence", "--large", "4"], check=True, timeout=90)
             subprocess.run([measure, root / "compact", "--large-4k", "4"], check=True, timeout=90)
+            subprocess.run([measure, root / "png", "--png-4k"], check=True, timeout=90)
             sequence = root / "sequence/browse"
             for photo in ("1920x1080.jpg", "3840x2160.jpg"):
                 shutil.copyfile(root / "large" / photo, sequence / photo)
             extra = list((root / "large").iterdir())
             extra.extend(sequence.iterdir())
             extra.extend((root / "compact/browse").iterdir())
+            extra.append(root / "png/large.png")
 
         def signatures():
             return {p.relative_to(root): hashlib.sha256(p.read_bytes()).digest()
@@ -62,6 +64,7 @@ def main():
             env["LUMAVIEW_TEST_DETAIL"] = str(root / "large/8192x5462.jpg")
             env["LUMAVIEW_TEST_BURST"] = str(sequence)
             env["LUMAVIEW_TEST_4K"] = str(root / "compact/browse")
+            env["LUMAVIEW_TEST_PNG_FIT"] = str(root / "png/large.png")
         if args.frames:
             args.frames.mkdir(parents=True, exist_ok=True)
             env["LUMAVIEW_FRAME_DIR"] = str(args.frames.resolve())
@@ -87,6 +90,8 @@ def main():
                 raise SystemExit("Missing burst navigation checks")
             if "Verified 4K fit matches a fresh decode" not in result.stdout:
                 raise SystemExit("Missing 4K preview recovery")
+            if "Verified stable 4K PNG texture" not in result.stdout:
+                raise SystemExit("Missing single-decode PNG fit check")
             if platform.system() in ("Darwin", "Windows") and not all(
                     f"Verified 8192 JPEG {kind} strip" in result.stdout for kind in ("fit", "detail")):
                 raise SystemExit("Missing fine line measurements")

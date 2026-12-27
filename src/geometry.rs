@@ -103,7 +103,17 @@ impl View {
 
 impl Placement {
     pub fn physical_edge(self, dpi: f32) -> u32 {
-        (self.extent[0].max(self.extent[1]) * dpi).ceil() as u32
+        let pixels = self.extent[0].max(self.extent[1]) * dpi;
+        // Fit and the round trip through logical units can leave an exact
+        // 980 px target at 980.00006. Rounding that to 981 needlessly
+        // decodes the whole image again. Allow for five f32 operations,
+        // each with at most half an epsilon of relative rounding error.
+        let whole = pixels.floor();
+        if pixels - whole <= 3. * f32::EPSILON * pixels {
+            whole as u32
+        } else {
+            pixels.ceil() as u32
+        }
     }
 
     pub fn pixel_at(self, point: [f32; 2], dimensions: [u32; 2]) -> Option<[u32; 2]> {
@@ -135,6 +145,41 @@ mod tests {
         assert_eq!(view.place(SPACE).origin, [0., 100.]);
         view.reset(Zoom::Scale(1.));
         assert_eq!(view.place(SPACE).extent, [1600., 800.]);
+    }
+
+    #[test]
+    fn exact_fit_does_not_request_an_extra_pixel() {
+        for zoom in [Zoom::Auto, Zoom::Fit] {
+            let mut view = View::default();
+            view.reset(zoom);
+            for dpi in [1., 1.25, 1.5, 1.75, 2.] {
+                for (image, viewport) in
+                    [([3840, 2160], [980., 680.]), ([2160, 3840], [680., 980.])]
+                {
+                    let space = Space {
+                        viewport,
+                        image,
+                        dpi,
+                    };
+                    assert_eq!(view.place(space).physical_edge(dpi), (980. * dpi) as u32);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn real_subpixel_coverage_still_rounds_up() {
+        let space = Space {
+            viewport: [980., 680.],
+            image: [4000, 3000],
+            dpi: 2.,
+        };
+        let mut view = View::default();
+        assert_eq!(view.place(space).physical_edge(space.dpi), 1814);
+        view.reset(Zoom::Scale(0.25001));
+        assert_eq!(view.place(space).physical_edge(space.dpi), 1001);
+        view.reset(Zoom::Scale(1.));
+        assert_eq!(view.place(space).physical_edge(space.dpi), 4000);
     }
 
     #[test]
