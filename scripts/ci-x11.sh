@@ -26,19 +26,30 @@ fi
 openbox --sm-disable >"$XDG_RUNTIME_DIR/openbox.log" 2>&1 &
 wm=$!
 for _ in {1..60}; do
-    if xprop -root _NET_SUPPORTING_WM_CHECK | grep -q 'window id'; then break; fi
+    if [[ $(xprop -root _NET_SUPPORTING_WM_CHECK) == *"window id"* ]]; then break; fi
     sleep 0.1
 done
 kill -0 "$wm"
-/usr/bin/python3 scripts/probe.py --binary "$binary" --formats
+if [[ $(xprop -root _NET_SUPPORTING_WM_CHECK) != *"window id"* ]]; then
+    echo 'The isolated window manager was not ready.' >&2
+    exit 1
+fi
+probe=(/usr/bin/python3 scripts/probe.py --binary "$binary" --formats)
 if command -v strace >/dev/null; then
     trace="$XDG_RUNTIME_DIR/network.log"
-    strace -f -qq -e trace=socket,connect -o "$trace" "$binary" --check-window tests/fixtures/tiles.avif
+    strace -f -qq -e trace=socket,connect -o "$trace" "${probe[@]}"
+    # A real X11 run must open local sockets. An empty trace proves nothing.
+    if ! grep -Eq 'socket\(AF_UNIX|connect\(.*sa_family=AF_UNIX' "$trace"; then
+        echo 'Missing local socket control during the offline check' >&2
+        exit 1
+    fi
     if grep -Eq 'socket\(AF_INET|connect\(.*sa_family=AF_INET' "$trace"; then
         echo "Unexpected IP socket or connection during local image opening" >&2
         exit 1
     fi
-    echo 'No IPv4 or IPv6 sockets or connections observed during AVIF rendering.'
+    echo 'Local sockets observed. No IPv4 or IPv6 socket or connection in the complete format probe.'
+else
+    "${probe[@]}"
 fi
 fixtures="$XDG_RUNTIME_DIR/fixtures"
 target/release/examples/measure "$fixtures"

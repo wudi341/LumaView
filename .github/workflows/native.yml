@@ -90,10 +90,10 @@ jobs:
         run: cargo fmt --all --check
 
       - name: Clippy
-        run: cargo clippy --locked --all-targets ${GPUI_FEATURES:-} -- -D warnings
+        run: cargo clippy --locked --all-targets ${GPUI_FEATURES:+"$GPUI_FEATURES"} -- -D warnings
 
       - name: Tests
-        run: cargo test --locked ${GPUI_FEATURES:-}
+        run: cargo test --locked ${GPUI_FEATURES:+"$GPUI_FEATURES"}
 
       - name: Check the library without a desktop
         run: |
@@ -110,14 +110,14 @@ jobs:
           fi
 
       - name: Release build
-        run: cargo build --release --locked --bins --examples ${GPUI_FEATURES:-}
+        run: cargo build --release --locked --bins --examples ${GPUI_FEATURES:+"$GPUI_FEATURES"}
 
       - name: Third-party notices
         run: |
           if [[ "$RUNNER_OS" = Windows ]]; then
             python scripts/notices.py target/THIRD-PARTY-NOTICES.txt
           else
-            python3 scripts/notices.py target/THIRD-PARTY-NOTICES.txt ${GPUI_FEATURES:-}
+            python3 scripts/notices.py target/THIRD-PARTY-NOTICES.txt ${GPUI_FEATURES:+"$GPUI_FEATURES"}
           fi
 
       - name: Package macOS app and disk image
@@ -136,7 +136,7 @@ jobs:
       - name: Check the packaged Linux program in X11 and Wayland
         if: runner.os == 'Linux'
         run: |
-          (cd dist && sha256sum -c *.sha256)
+          (cd dist && sha256sum -c ./*.sha256)
           temp=$(mktemp -d)
           tar -xzf dist/*.tar.gz -C "$temp"
           binaries=("$temp"/LumaView-*/bin/lumaview)
@@ -149,7 +149,7 @@ jobs:
       - name: Check the packaged macOS application
         if: runner.os == 'macOS'
         run: |
-          (cd dist && shasum -a 256 -c *.sha256)
+          (cd dist && shasum -a 256 -c ./*.sha256)
           temp=$(mktemp -d)
           ditto -x -k dist/*.app.zip "$temp"
           codesign --verify --strict "$temp/LumaView.app"
@@ -193,8 +193,8 @@ jobs:
         env:
           LUMAVIEW_RUNNER: ${{ runner.environment }}
         run: |
-          cargo clippy --locked --features native-session ${GPUI_FEATURES:-} --bin lumaview -- -D warnings
-          cargo build --locked --features native-session ${GPUI_FEATURES:-} --bin lumaview
+          cargo clippy --locked --features native-session ${GPUI_FEATURES:+"$GPUI_FEATURES"} --bin lumaview -- -D warnings
+          cargo build --locked --features native-session ${GPUI_FEATURES:+"$GPUI_FEATURES"} --bin lumaview
           if [[ "$RUNNER_OS" = Windows ]]; then
             python scripts/native_session.py --binary target/debug/lumaview.exe --frames target/validation --windows-dialogs --large-detail
           else
@@ -210,7 +210,7 @@ jobs:
         run: |
           # All shipping files are already packaged. Only this separate
           # test executable enables GPUI's offscreen readback API.
-          cargo build --locked --release --features native-session ${GPUI_FEATURES:-} --bin lumaview
+          cargo build --locked --release --features native-session ${GPUI_FEATURES:+"$GPUI_FEATURES"} --bin lumaview
           if [[ "$RUNNER_OS" = Windows ]]; then
             python scripts/bench_gallery_native.py --endurance 10000 --binary target/release/lumaview.exe --output target/validation/endurance.json
           else

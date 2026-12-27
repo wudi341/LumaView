@@ -30,6 +30,9 @@ def confirm_frames(output, sizes):
 
 def formats(binary):
     """Require the packaged application to present each format in a fresh process."""
+    build = subprocess.check_output([binary, "--build-info"], text=True, timeout=15).splitlines()
+    if ("heic=true" in build) == ("heic=false" in build):
+        raise RuntimeError("Missing or inconsistent HEIC build information")
     generator = ROOT / "target/release/examples" / ("measure.exe" if platform.system() == "Windows"
                                                   else "measure")
     fixtures = ROOT / "tests/fixtures"
@@ -45,6 +48,7 @@ def formats(binary):
             (fixtures / "animated/rgb.gif", "64x48"),
             (fixtures / "animated/rgb.webp", "64x48"),
             (fixtures / "rgb/tiles.png", "64x48"),
+            (fixtures / "tiles.heic", "64x48" if "heic=true" in build else None),
             (ROOT / "packaging/windows/lumaview.ico", "256x256"),
         ]
         # The base probe already checks AVIF, PNG and SVG.
