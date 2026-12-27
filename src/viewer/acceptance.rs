@@ -1,9 +1,11 @@
 //! Native integration checks. Compiled only for the separate test binary.
 //! Drive the real view via GPUI input events on a disposable desktop.
 mod detail;
+mod endurance;
 use super::Viewer;
 use crate::preferences::Preferences;
 use anyhow::{Context as _, Result, bail, ensure};
+pub(crate) use endurance::verify_number;
 use gpui::{
     AnyWindowHandle, App, AsyncApp, ExternalPaths, FileDropEvent, Keystroke, MouseButton,
     MouseDownEvent, MouseMoveEvent, MouseUpEvent, PinchEvent, PlatformInput, ScrollDelta,

@@ -27,20 +27,29 @@ impl Global for Gallery {}
 
 impl Gallery {
     pub fn install(dwell: Duration, success: Arc<AtomicBool>, cx: &mut App) {
+        // Only the separate test binary understands numbered fixtures and
+        // can request a longer run. Packaged diagnostics retain their limits.
+        let endurance = cfg!(feature = "native-session")
+            && std::env::var_os("LUMAVIEW_TEST_ENDURANCE").is_some();
         let (frames, receive) = async_channel::bounded(2);
         cx.set_global(Self {
             submitted: None,
             frames,
         });
-        let deadline = cx.background_executor().timer(Duration::from_secs(300));
+        let seconds = if endurance { 1800 } else { 300 };
+        let deadline = cx.background_executor().timer(Duration::from_secs(seconds));
         cx.spawn(async move |cx| {
             deadline.await;
-            eprintln!("Gallery did not finish within five minutes");
+            if endurance {
+                eprintln!("Numbered gallery did not finish within 30 minutes");
+            } else {
+                eprintln!("Gallery did not finish within five minutes");
+            }
             cx.update(|cx| cx.quit());
         })
         .detach();
         cx.spawn(async move |cx| {
-            match measure(receive, dwell, cx).await {
+            match measure(receive, dwell, endurance, cx).await {
                 Ok(()) => success.store(true, Ordering::Release),
                 Err(error) => eprintln!("Gallery measurement stopped: {error:#}"),
             }
@@ -90,14 +99,24 @@ impl Gallery {
 async fn measure(
     receive: async_channel::Receiver<Frame>,
     dwell: Duration,
+    endurance: bool,
     cx: &mut AsyncApp,
 ) -> anyhow::Result<()> {
     let first = receive.recv().await?;
     let count = first.count;
-    anyhow::ensure!(
-        first.index == 0 && (2..=1024).contains(&count),
-        "Use a directory of 2 to 1024 supported still images"
-    );
+    if endurance {
+        anyhow::ensure!(
+            first.index == 0 && (2..=10_000).contains(&count),
+            "Expected a numbered gallery of 2 to 10000 images"
+        );
+        #[cfg(feature = "native-session")]
+        crate::viewer::acceptance::verify_number(first.window, first.index, cx)?;
+    } else {
+        anyhow::ensure!(
+            first.index == 0 && (2..=1024).contains(&count),
+            "Use a directory of 2 to 1024 supported still images"
+        );
+    }
     let next = Keystroke::parse("right").map_err(|_| anyhow::anyhow!("Invalid navigation key"))?;
     println!("LumaView gallery | {count} | {} ms", dwell.as_millis());
     for step in 1..=count {
@@ -122,6 +141,10 @@ async fn measure(
         );
         let (w, h) = frame.dimensions;
         let ms = (frame.at - start).as_secs_f64() * 1000.;
+        #[cfg(feature = "native-session")]
+        if endurance {
+            crate::viewer::acceptance::verify_number(frame.window, frame.index, cx)?;
+        }
         println!("LumaView step {step} | {w}x{h} | {ms:.3} ms");
         if step.is_multiple_of(100) {
             std::io::stdout().flush()?;

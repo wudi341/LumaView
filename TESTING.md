@@ -674,3 +674,17 @@ python3 scripts/bench_directory_x11.py --binary target/release/lumaview --cycles
 在隔离的 24 位 X11 桌面使用当前版本的 Release measure 示例。它生成 10000 个真实小 JPEG。脚本仅在临时目录内换入三张可辨识的高分辨率图片。窗口在每次按 End、右方向键循环后都必须有正确的自然排序序号和中心像素。选到第 2 张后连续加入 800 个文件，确认选中项的序号变为 802/10800，移出后回到 2/10000。检查全部原始输入 SHA-256。增量耗时包含测试脚本的文件复制或移动。scan_us 来自当前构建的示例，仅用于记录生成器运行环境。CI 使用 4 轮首尾切换。
 
 最初复测 v0.5.7 时，测试端 Python Xlib 读取长标题间歇报错。先取 40 字节后补取余下字节时，窗口可能已从第 10000 张回到第 1 张，标题从 44 缩至 36 字节，旧偏移超出长度。改为一次 GetProperty 最多读 4096 字节。失败轮次没有产生完整结果，单独记录，不计入延迟统计。改动后 8 次重复测试均通过，独立脚本的 32 轮也通过。此修复仅作用于测量工具。
+
+### 原生窗口万图压力测试
+
+`native-session` 独立测试程序可用临时图库在同一窗口连续显示 10000 张独立编码的 JPEG，并回到首张。仅在隔离桌面运行。成品程序的诊断命令继续限制为 1024 张和 5 分钟。以下命令先构建正常程序及测试图生成器，再将带有回读功能的程序编译到同一目标目录。重新打包前必须执行常规构建。
+
+```sh
+cargo build --locked --release --bins --examples
+cargo build --locked --release --features native-session --bin lumaview
+python3 scripts/bench_gallery_native.py --endurance 10000 --binary target/release/lumaview --output target/validation/endurance.json
+```
+
+脚本生成并校验全量文件的 SHA-256。连续向应用分发右方向键，验证自然排序序号、图像尺寸、下一帧回调与提交纹理中的 14 位文件编号、两个明暗校验块。macOS 与 Windows 另在每次打开大图和紧接着的小图时回读实际渲染结果。包括回到首图在内，要求 10001 次纹理检查及 801 次原生回读全部按顺序通过。每约 100 次记录累计 CPU 时间和驻留内存。计时到图像提交后的原生帧回调，回读发生在计时之后。回读带来额外开销，本项用于检查长期趋势和画面正确性，不能替代分发包的性能记录。
+
+仅在私有仓库 main 的 Native desktop 手动选择 endurance 或提交消息包含 `[endurance]` 时，macOS 和 Windows 才在打包后另外构建并执行。Linux 的独立 X11 逐图窗口测量不依赖此接口。
