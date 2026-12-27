@@ -1,6 +1,8 @@
 # 1.0.0-beta.1 · Package verification / 成品验收
 
-**Archive only. Do not run or distribute the older Linux builds. / 仅保留历史记录，请勿使用或分发旧 Linux 包。** [RUSTSEC-2026-0724](https://rustsec.org/advisories/RUSTSEC-2026-0724.html)
+**Earlier zbus 5 Linux packages are archived. Do not use or redistribute them. / 含 zbus 5 的旧 Linux 包仅存档，请勿使用或分发。** [RUSTSEC-2026-0724](https://rustsec.org/advisories/RUSTSEC-2026-0724.html)
+
+[8528d7d · 30,000 steps and 90 launches on Linux / Linux 三万次切图与 90 次启动](linux-x86_64/8528d7d/README.md) · [Cross compilation and Wine results / 交叉编译及 Wine 实测](cross-compile/8528d7d/README.md)
 
 **[Verified build a929dcc and measurements / 已验证构建 a929dcc 及实测](a929dcc/README.md)** · [Matching SHA-256 / 对应校验表](a929dcc/SHA256SUMS.txt)
 

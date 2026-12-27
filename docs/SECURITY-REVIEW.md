@@ -1,6 +1,6 @@
-# Publication review · 开源前审查
+# Security review · 安全复核
 
-**2026-12-27 · 1.0.0-beta.1 · Public release on hold / 暂缓公开**
+**2026-12-27 · 1.0.0-beta.1 · Public source, ongoing review / 源码公开，持续复核**
 
 This is a scoped technical review. A clean scan cannot prove that a repository contains no sensitive information or that a decoder has no vulnerabilities. No private addresses, support records or raw account exports belong here.
 
@@ -21,13 +21,13 @@ The artifact review covered ZIP and tar contents, filenames, text and metadata, 
 
 附件复查包括 ZIP、tar 内的文件、名称、文本、元数据和定向字节检查，未反编译或完整解包每个二进制、磁盘映像或安装器。对外分发必须使用全新检出和明确的文件清单。
 
-**Server-side check is still open.** A clean clone does not cover discarded Git objects, cached commit pages or the separate metadata for historical workflow runs. The 26 affected runs and their 101 online attachments were removed after backing up their logs and artifacts privately. All 127 individual API checks returned 404 and the replacement runs were preserved. Direct lookups of all 38 superseded commits still returned the private identity at the last check. Keep the repository private, retain any migration records outside the worktree and repeat access checks after server-side cleanup. Do not include affected IDs, original addresses or support correspondence in public reports. See [GitHub's removal guidance](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository).
+**The current branch passed the identity audit. Hosting-service cleanup remains open.** A fresh mirror of the initial public revision contained 62 commits, 466 trees and 1,208 reachable blobs. All 124 author and committer fields used GitHub noreply addresses. Git integrity, full-diff and object scans passed. Rewriting a branch cannot guarantee erasure of previous metadata on a hosting service or in existing copies. See [GitHub’s guidance](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository).
 
-**服务端检查尚未通过。** 干净克隆无法反映不可达对象、缓存提交页及历史工作流的独立元数据。26 次受影响的工作流及其 101 份在线附件已在私密备份后清理。逐个查询均返回 404，替换后的新运行已保留。上次检查时，直接访问 38 个旧提交仍能看到私人信息。继续保持私有，迁移资料留在工作树外，待服务端清理后重新核验。公开报告不附受影响 ID、原地址或支持工单内容。
+**当前分支已通过身份检查，托管端清理仍在跟进。** 首次公开时，独立镜像包含 62 次提交、466 棵树和 1,208 个可达文件对象。124 个作者与提交者邮箱字段均为 GitHub noreply。Git 完整性、历史差异及原始对象扫描通过。改写分支无法保证清除托管服务或既有副本中的历史元数据。
 
-The authenticated repository events and archived benchmark reports still reference old object IDs. A separate private check queried both Git commit objects and repository commits for every retired ID. Each route also resolved three current noreply commits as positive controls. All 38 retired IDs still returned non-noreply identity fields on both routes. A confidential removal request has been submitted. Repeat the checks after the service responds. Authentication errors, rate limits and timeouts leave the result unresolved.
+Prior identity metadata is still accessible outside the current branch. We are tracking it privately with the hosting provider. The 26 affected workflow runs and their 101 online attachments were removed after a private backup. Each of those 127 endpoints then returned 404. Replacement builds were preserved. Do not post personal data, affected identifiers, raw logs or private support correspondence. Report problems via the [security policy](../SECURITY.md).
 
-有权限的账户仍能在仓库事件及历史基准记录中看到部分旧提交编号。分别在 Git 对象与仓库提交接口核对全部旧编号，每个接口另用三个已脱敏提交验证访问权限。两个接口均能读取 38 条旧身份信息。已私下申请服务端清理，收到答复后需复查。鉴权失败、限流或超时均不能作为已清除的证据。
+当前分支之外仍有历史身份元数据可被访问，已通过托管平台的私密渠道跟进。受影响的 26 次工作流及 101 个在线附件经私密备份后已删除，127 个接口逐一复查均返回 404。保留了替代构建。请勿公开个人信息、相关对象编号、日志原文或私密工单内容。发现问题请按[安全政策](../SECURITY.md)报告。
 
 ### Retained artifacts · 保留的构建附件
 
@@ -103,6 +103,6 @@ cargo deny --locked check licenses sources
 cargo audit --file Cargo.lock
 ```
 
-Do not print scan matches to shared CI logs, upload working directories or reuse build credentials in program tests. A prerelease requires a clean server-side review, passing native jobs and verified package hashes. Stable additionally requires [physical device acceptance](ACCEPTANCE.md).
+Do not print scan matches to shared CI logs, upload working directories or reuse build credentials in program tests. Prereleases require a reviewed source tree, passing native jobs, verified packages and explicit release authorization. Stable additionally requires [physical device acceptance](ACCEPTANCE.en.md).
 
-扫描命中内容不写入共享日志。禁止上传整个工作目录或把构建凭据传给被测程序。预发布前需完成服务端隐私复查、原生构建和散列核验。正式版还需完成[实体设备验收](ACCEPTANCE.md)。
+扫描命中内容不写入共享日志。禁止上传整个工作目录或把构建凭据传给被测程序。预发布前须审查源码、通过原生作业、核验成品并确认发布授权。正式版还需完成[实体设备验收](ACCEPTANCE.md)。

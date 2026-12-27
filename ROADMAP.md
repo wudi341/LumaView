@@ -2,16 +2,16 @@
 
 ## English
 
-The earlier internal 1.0.0 build established a reproducible acceptance baseline. The first public test milestone is **1.0.0-beta.1**. It remains private while server-side identity checks are unresolved. The MIT license covers the original project.
+The earlier internal 1.0.0 build established a reproducible acceptance baseline. The first public test milestone is **1.0.0-beta.1**. The repository is public. The MIT license covers original project code and assets. See the [security review](docs/SECURITY-REVIEW.md) for the scope of the history audit.
 
-The [latest three-platform build](docs/validation/1.0.0-beta.1/a929dcc/README.md) has a known memory regression in some Linux folders. A [subsequent preload change](docs/validation/1.0.0-beta.1/PREFETCH.md) reduced the peak in both local pairs. Recheck long sessions and mixed small and large photos on both native desktop runners before updating the candidate.
+The [earlier internal build](docs/validation/1.0.0-beta.1/a929dcc/README.md) has a known memory regression in some Linux folders. A [subsequent preload change](docs/validation/1.0.0-beta.1/PREFETCH.md) reduced the peak in both local pairs. Recheck long sessions and mixed small and large photos on both native desktop runners before updating the candidate.
 
 The earlier Linux archives are on hold for RUSTSEC-2026-0724. The [zbus 6 retest](docs/validation/1.0.0-beta.1/linux-x86_64/23e9077/README.md) covered the extracted Linux package. Remove the [adapters](platform/linux/README.md) when the released GPUI dependency tree supports the fixed transport directly. Rebuild all three platforms with the delayed recent-file fix and verify history after clearing and restarting.
 
 | Stage | Exit criteria |
 | --- | --- |
 | Beta candidate | Locked native builds for three desktops, privacy and distribution reviews, bilingual guides, community policies, real package tests and per-file hashes. |
-| Public beta | Close the server-side privacy checks, confirm the tested source, verify the five assets and checksum list, and label the release as a prerelease. |
+| Public beta | Confirm the tested source, verify the five assets and checksum list, and label the release as a prerelease. |
 | Hardware evaluation | Record representative Apple Silicon, Windows x64 and Linux results using the [device checklist](docs/ACCEPTANCE.en.md). Verify startup, switching latency, resource use, high DPI, input, secure installation and original file integrity. |
 | Stable | Resolve blocking regressions, review transitive dependencies and platform distribution constraints, then obtain separate stable release approval. |
 
@@ -46,7 +46,7 @@ The earlier Linux archives are on hold for RUSTSEC-2026-0724. The [zbus 6 retest
 
 ### v1.0.0-beta.1 · 预发布准备
 
-此前的 v1.0.0 是内部验收版本号。首个公开测试版使用 SemVer 预发布标识，正式版继续暂缓。完成仓库隐私复核、随包许可、双语社区文档、三端构建与下载文件校验后方可公开。
+仓库已公开，原创代码与素材采用 MIT。此前的 v1.0.0 是内部验收版本号。首个公开测试版使用 SemVer 预发布标识。发布须核对分发许可、三端原生实测结果与下载校验清单。[历史审计](docs/SECURITY-REVIEW.md)单独记录范围和局限。正式版继续暂缓。
 
 [三端候选构建](docs/validation/1.0.0-beta.1/a929dcc/README.md)在部分 Linux 图库中出现内存回归。[后续预载修正](docs/validation/1.0.0-beta.1/PREFETCH.md)在本地两对万图测试中都降低了峰值。更新候选构建前，仍需分别在 macOS、Windows 原生运行器上复查长时间浏览和大小图混排。
 

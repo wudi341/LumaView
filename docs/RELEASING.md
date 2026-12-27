@@ -1,17 +1,17 @@
 # Release checklist · 发布清单
 
-**Publication is on hold.** This document describes a manual process. Normal pushes and pull requests can build packages and run checks. Neither workflow changes repository visibility, creates a tag or publishes a release.
+**A maintainer publishes each release manually.** Normal pushes and pull requests can build packages and run checks. Neither workflow changes repository visibility, creates a tag or publishes a release.
 
-**当前暂缓公开。** 本文记录人工发布流程。普通推送和拉取请求可以构建及测试，不会切换仓库可见性、创建标签或上传 Release。
+**版本由维护者人工发布。**普通推送和拉取请求可以构建及测试，不会切换仓库可见性、创建标签或上传 Release。
 
 ## 1. Confirm the source · 确认源码
 
 - Require a clean, full checkout from `wudi341/LumaView`. Verify repository ID 1512732662, remote URLs, `main`, the reviewed SHA, branches, tags, open and closed pull requests, forks and recent activity.
-- Follow the [security review](SECURITY-REVIEW.md). A clean clone and a green Actions badge do not test cached commit pages or deleted workflow metadata. Recheck previously affected server records privately, using their actual identifiers from the restricted migration inventory. If private data remains readable or the result is ambiguous, keep the repository private.
+- Follow the [security review](SECURITY-REVIEW.md). Check the release tree, identities and package contents again. Handle reports involving personal information and hosting-provider records privately. Never put raw exports in release assets.
 - Verify current disclosure and contact routes. Recheck dependency advisories, supported platforms, [third-party notices](../THIRD_PARTY.md), fixture rights and the license in every package. Keep physical-device acceptance open until testing is recorded.
 - Use the authorized prerelease identifier only. Do not tag a private acceptance build as stable. Do not rewrite a published tag or replace assets under a published version.
 
-检查完整克隆、仓库编号、远端地址、分支与标签、评审提交及协作记录。按照安全审查在私密环境中逐项复查已知服务端记录，不在仓库或 CI 日志中存放敏感清单。只要仍能读取私人数据或检查结果不明确，就继续保持私有。复查披露渠道、依赖公告、图片来源及随包许可。仅使用已授权的预发布编号，不覆盖已发布标签和附件。
+检查完整克隆、仓库编号、远端地址、分支与标签、评审提交和协作记录。按[安全复核](SECURITY-REVIEW.md)核对预发布源码、提交身份与成品。涉及隐私和托管平台记录的操作在私密环境中处理。复查披露渠道、依赖公告、图片来源与随包许可。仅使用已授权的预发布编号，不覆盖已发布标签和附件。
 
 ## 2. Verify the actual artifacts · 核对成品
 
@@ -33,9 +33,9 @@ The [original private candidate](validation/1.0.0-beta.1/README.md) predates the
 
 ## 3. Prerelease only · 仅限预发布
 
-When all privacy gates and the owner's authorization are satisfied, verify repository visibility through an anonymous read. Point an annotated prerelease tag at the exact tested revision. Prepare a draft GitHub prerelease with the [bilingual release notes](releases/v1.0.0-beta.1.md). Attach only these files for the first beta.
+After the artifact, privacy and authorization checks, verify access with a signed-out request to the public repository. Point an annotated prerelease tag at the exact tested revision. Prepare a draft GitHub prerelease with the [bilingual release notes](releases/v1.0.0-beta.1.md). Attach only these files for the first beta.
 
-当隐私检查通过且具备仓库所有者授权时，先以未登录方式核对公开状态。带注释的测试版标签必须指向实际验收提交。使用双语说明创建预发布草稿。首次测试版只附下列文件。
+完成成品与隐私核验并确认授权范围后，以未登录方式核对公开状态。带注释的测试版标签必须指向实际验收提交。使用双语说明创建预发布草稿。首次测试版只附下列文件。
 
 - `LumaView-1.0.0-beta.1-macos-arm64.app.zip`
 - `LumaView-1.0.0-beta.1-macos-arm64.dmg`

@@ -1,0 +1,313 @@
+{
+  "scan": {
+    "scan_us": [10482, 9955, 9782, 12077, 11534, 10808, 10793, 10869, 11594, 12012, 10198]
+  },
+  "smoke": {
+    "map_ms": {
+      "n": 1,
+      "median": 221.823,
+      "p95": 221.823,
+      "samples": [
+        221.823
+      ]
+    },
+    "first_pixels_ms": {
+      "n": 1,
+      "median": 1010.884,
+      "p95": 1010.884,
+      "samples": [
+        1010.884
+      ]
+    },
+    "next_pixels_ms": {
+      "n": 24,
+      "median": 16.0205,
+      "p95": 32.632,
+      "samples": [32.632, 21.243, 31.736, 32.296, 33.499, 25.881, 10.498, 14.989, 16.081, 15.606, 16.817, 14.624, 15.18, 16.665, 15.312, 28.039, 28.069, 9.658, 14.794, 14.601, 15.377, 15.753, 16.058, 15.983]
+    },
+    "dwell_seconds": 0.08,
+    "before_idle_mib": {
+      "VmHWM": 210.01,
+      "VmRSS": 201.25
+    },
+    "idle_mib": {
+      "VmHWM": 210.01,
+      "VmRSS": 201.25
+    },
+    "idle_one_core_pct": 0.0,
+    "idle_seconds": 1.0013619999999999,
+    "large_first_pixels_ms": 268.038,
+    "large_1to1_sharp_ms": 289.073,
+    "large_fit_mib": {
+      "VmHWM": 121.07,
+      "VmRSS": 121.07
+    },
+    "large_detail_mib": {
+      "VmHWM": 139.05,
+      "VmRSS": 137.04
+    }
+  },
+  "directory": {
+    "binary_sha256": "c09842439bae4dc182ab9f2c47ff51321052eb05831bb8ec67b3b638cce41638",
+    "initial_images": 10000,
+    "burst": 800,
+    "scan_us": [11839, 10643, 10405, 10222, 10196, 10000, 11594, 10374, 10572, 10565, 10053],
+    "map_ms": 161.705,
+    "first_pixels_ms": 190.961,
+    "end_ms": {
+      "n": 4,
+      "median": 22.9435,
+      "p95": 30.525,
+      "samples": [
+        30.525,
+        16.361,
+        23.832,
+        22.055
+      ]
+    },
+    "wrap_ms": {
+      "n": 4,
+      "median": 26.817500000000003,
+      "p95": 119.771,
+      "samples": [
+        28.192,
+        119.771,
+        20.791,
+        25.443
+      ]
+    },
+    "second_ms": 22.476,
+    "insert_ms": 245.362,
+    "move_out_ms": 139.631,
+    "resident_mib": {
+      "VmHWM": 145.74,
+      "VmRSS": 137.29
+    },
+    "final_selection": "image2.jpg  (2/10000)  —  LumaView",
+    "verified_inputs": 10000
+  },
+  "burst8k": {
+    "sha256": "c09842439bae4dc182ab9f2c47ff51321052eb05831bb8ec67b3b638cce41638",
+    "viewport": [
+      1960,
+      1360
+    ],
+    "files": 8,
+    "groups": 2,
+    "keys": 3,
+    "dwell_s": 0.1,
+    "gap_s": 3.0,
+    "reverse": false,
+    "by_position_ms": [
+      {
+        "n": 2,
+        "median": 129.262,
+        "p95": 164.531,
+        "samples": [
+          164.531,
+          93.993
+        ]
+      },
+      {
+        "n": 2,
+        "median": 128.601,
+        "p95": 219.55,
+        "samples": [
+          219.55,
+          37.652
+        ]
+      },
+      {
+        "n": 2,
+        "median": 90.50699999999999,
+        "p95": 157.188,
+        "samples": [
+          157.188,
+          23.826
+        ]
+      }
+    ],
+    "overall_ms": {
+      "n": 6,
+      "median": 125.59049999999999,
+      "p95": 219.55,
+      "samples": [164.531, 219.55, 157.188, 93.993, 37.652, 23.826]
+    },
+    "settle_after_last_ms": {
+      "n": 2,
+      "median": 646.0025,
+      "p95": 659.813,
+      "samples": [
+        632.192,
+        659.813
+      ]
+    },
+    "cpu_s": 2.63,
+    "memory": {
+      "VmHWM": 289.36,
+      "VmRSS": 276.46
+    }
+  },
+  "burst4k_reverse": {
+    "sha256": "c09842439bae4dc182ab9f2c47ff51321052eb05831bb8ec67b3b638cce41638",
+    "viewport": [
+      1960,
+      1360
+    ],
+    "files": 8,
+    "groups": 2,
+    "keys": 3,
+    "dwell_s": 0.025,
+    "gap_s": 3.0,
+    "reverse": true,
+    "by_position_ms": [
+      {
+        "n": 2,
+        "median": 81.4985,
+        "p95": 105.953,
+        "samples": [
+          105.953,
+          57.044
+        ]
+      },
+      {
+        "n": 2,
+        "median": 65.246,
+        "p95": 99.819,
+        "samples": [
+          99.819,
+          30.673
+        ]
+      },
+      {
+        "n": 2,
+        "median": 40.3305,
+        "p95": 42.849,
+        "samples": [
+          42.849,
+          37.812
+        ]
+      }
+    ],
+    "overall_ms": {
+      "n": 6,
+      "median": 49.9465,
+      "p95": 105.953,
+      "samples": [105.953, 99.819, 42.849, 57.044, 30.673, 37.812]
+    },
+    "settle_after_last_ms": {
+      "n": 2,
+      "median": 421.64549999999997,
+      "p95": 424.339,
+      "samples": [
+        418.952,
+        424.339
+      ]
+    },
+    "cpu_s": 1.16,
+    "memory": {
+      "VmHWM": 338.06,
+      "VmRSS": 326.14
+    }
+  },
+  "burst_mixed": {
+    "sha256": "c09842439bae4dc182ab9f2c47ff51321052eb05831bb8ec67b3b638cce41638",
+    "viewport": [
+      1960,
+      1360
+    ],
+    "files": 8,
+    "groups": 2,
+    "keys": 3,
+    "dwell_s": 0.025,
+    "gap_s": 3.0,
+    "reverse": false,
+    "by_position_ms": [
+      {
+        "n": 2,
+        "median": 118.276,
+        "p95": 128.021,
+        "samples": [
+          128.021,
+          108.531
+        ]
+      },
+      {
+        "n": 2,
+        "median": 57.281000000000006,
+        "p95": 77.186,
+        "samples": [
+          77.186,
+          37.376
+        ]
+      },
+      {
+        "n": 2,
+        "median": 122.32749999999999,
+        "p95": 207.188,
+        "samples": [
+          207.188,
+          37.467
+        ]
+      }
+    ],
+    "overall_ms": {
+      "n": 6,
+      "median": 92.8585,
+      "p95": 207.188,
+      "samples": [128.021, 77.186, 207.188, 108.531, 37.376, 37.467]
+    },
+    "settle_after_last_ms": {
+      "n": 2,
+      "median": 321.8075,
+      "p95": 643.196,
+      "samples": [
+        643.196,
+        0.419
+      ]
+    },
+    "cpu_s": 1.55,
+    "memory": {
+      "VmHWM": 285.96,
+      "VmRSS": 273.32
+    }
+  },
+  "lifecycle": {
+    "binary_sha256": "c09842439bae4dc182ab9f2c47ff51321052eb05831bb8ec67b3b638cce41638",
+    "source_sha256": "8011dc057668ed6db2c784a57f4517252c8d5d3c8563052094e5150dec711197",
+    "initial": {
+      "VmHWM": 123.1,
+      "VmRSS": 123.1,
+      "descriptors": 29,
+      "threads": 38
+    },
+    "samples": [
+      {
+        "step": 10,
+        "VmHWM": 213.47,
+        "VmRSS": 186.98,
+        "descriptors": 29,
+        "threads": 38
+      },
+      {
+        "step": 12,
+        "VmHWM": 213.47,
+        "VmRSS": 187.64,
+        "descriptors": 29,
+        "threads": 38
+      }
+    ],
+    "settled": {
+      "VmHWM": 213.47,
+      "VmRSS": 187.64,
+      "descriptors": 29,
+      "threads": 38
+    },
+    "close_ms": {
+      "n": 12,
+      "median": 4.987,
+      "p95": 19.811,
+      "maximum": 19.811
+    }
+  }
+}

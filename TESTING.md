@@ -1,6 +1,6 @@
 # Testing and acceptance · 构建和验收记录
 
-[Beta verification / Beta 验收](docs/validation/1.0.0-beta.1/a929dcc/README.md) · [Earlier trials / 早期记录](docs/validation/1.0.0-beta.1/README.md) · [Physical devices / 实体设备](docs/ACCEPTANCE.en.md) · [中文预检](#100-beta1-本地预检)
+[Beta verification / Beta 验收](docs/validation/1.0.0-beta.1/README.md) · [Linux 30,000 steps / 三万次切图](docs/validation/1.0.0-beta.1/linux-x86_64/8528d7d/README.md) · [Cross compilation / 交叉编译](docs/validation/1.0.0-beta.1/cross-compile/8528d7d/README.md) · [Physical devices / 实体设备](docs/ACCEPTANCE.en.md)
 
 ## Reproducing the beta checks
 

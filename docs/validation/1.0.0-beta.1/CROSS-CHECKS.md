@@ -1,5 +1,7 @@
 # Desktop cross-checks · 跨平台复核
 
+[8528d7d · Compiled objects and Windows GNU tests / 目标文件与 Windows GNU 测试](cross-compile/8528d7d/README.md)
+
 [Checks and hashes / 检查与散列](cross-checks.json) · [Earlier native runs / 之前的原生运行](a929dcc/README.md) · [Device acceptance / 实体验收](../../ACCEPTANCE.md)
 
 **The prefetch change passed seven Rust checks for each target on a Linux host.** The source file hashes in the JSON identify the exact code checked. No new Mac or Windows application was linked, installed or executed. The five [previously tested downloads](a929dcc/SHA256SUMS.txt) still correspond to a929dcc.
