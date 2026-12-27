@@ -3,7 +3,7 @@ use super::{
     loader::{PendingPhoto, viewport},
     watch::Watch,
 };
-use gpui::{Context, PathPromptOptions, Window, prelude::*};
+use gpui::{Context, PathPromptOptions, Window};
 
 use lumaview::{
     catalog::{Catalog, Step},
@@ -256,6 +256,8 @@ impl Viewer {
         }
     }
     pub(super) fn pick(&mut self, directory: bool, window: &mut Window, cx: &mut Context<Self>) {
+        #[cfg(target_os = "linux")]
+        use gpui::AppContext;
         let selection = cx.prompt_for_paths(PathPromptOptions {
             files: !directory,
             directories: directory,
