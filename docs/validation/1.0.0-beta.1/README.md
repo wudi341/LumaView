@@ -6,9 +6,9 @@
 
 **私有候选构建，2026-12-27。** 三端托管任务均通过。下列结果只对应清单中的五个文件。即使版本号相同，重新构建也须单独核验。暂缓公开，正式版仍待实体设备验收。
 
-For a later comparison of the navigation changes see [JPEG performance and 120 launch controls](NAVIGATION.md). Its local builds have separate executable hashes.
+Subsequent measurements include [JPEG navigation, 120 launch controls and 4K PNG reads](NAVIGATION.md) and [memory during 10,000 image changes](LIFETIME.md). Each report identifies the tested binaries.
 
-后续优化的独立对照见 [JPEG 切换与 120 次启动测试](NAVIGATION.md)，其中的本地构建另有程序散列。
+后续独立对照包括 [JPEG 切换、120 次启动与 4K PNG 读取](NAVIGATION.md)及[万图浏览内存分析](LIFETIME.md)。各报告分别记录程序散列。
 
 ## Package evidence · 成品检查
 
@@ -154,6 +154,10 @@ Mean peak differed by 3.52 MiB. RSS rose another 18.48 MiB on average between st
 After checking the second run's outer archives, inner manifests and five assets independently, we compared the extracted payloads against the original beta candidate. The nine files in the macOS application ZIP and the eight files in the Linux tarball matched byte for byte. The Windows portable ZIP contained five identical documents and a 22,994,432-byte executable. All 24 differing bytes fell in the COFF timestamp, three debug directory timestamps and the CodeView GUID. An independent read of the new installer matched all six files in the new portable package. The archive and installer hashes are specific to each build.
 
 独立检查第二次构建的 GitHub 归档、内部清单和五个文件后，对照最初候选包。macOS 应用包内 9 个文件和 Linux 包内 8 个文件内容一致。Windows 便携版中 5 份文档相同，22,994,432 字节的 EXE 仅 24 字节不同，全部位于 COFF 时间戳、三项调试目录时间戳和 CodeView GUID。独立解出新安装器，6 个文件与该轮便携版一致。外层归档和安装器按各自构建的摘要校验。
+
+An additional Linux verification used Debian's 7-Zip 25.01 to read the APFS contents of the 9ebe495, 1df4b90 and dd81cad disk images. Each had five directories, the expected Applications link and exactly nine files. Per build, every file and its executable flag matched the corresponding application ZIP. The check streamed each file with `7z x -so` without mounting the image.
+
+另在 Linux 用 Debian 提供的 7-Zip 25.01 读取上述三次构建的 APFS 磁盘映像。每个映像含 5 个目录、预期的 Applications 链接和 9 个文件。逐文件读取到标准输出，各自与同轮应用 ZIP 的内容和执行权限相符，未挂载映像。
 
 ## Reproduction and gaps · 复现与边界
 
