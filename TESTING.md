@@ -538,3 +538,44 @@ python3 scripts/verify_portal.py --binary target/release/lumaview --thunar
 ```
 
 Weston 的 kiosk 模式会令 GTK 对话框全屏并截掉控件，因此选择器测试使用桌面模式。该合成器没有给 Portal 提供可关联的父窗口标识，文件返回成功，窗口层级仍需真实桌面验证。独立剪贴板回归沿用 kiosk 模式。
+
+### v0.9.4 托管平台复测
+
+[三平台构建 7e038ef](https://github.com/wudi341/LumaView/actions/runs/52052750476) 通过。macOS 以 NSOpenPanel 自身的取消方法测试选文件和目录两种模式，两次都保留了原图。Windows 安装、打开方式、卸载、选文件和取消选目录通过。两端的旋转前后 RGBA 像素位置、系统剪贴板、全屏与设置键盘回归通过。Linux 通过 X11 和原生 Wayland 测试。
+
+- [Windows 启动](docs/benchmarks/v0.9.4-windows-x86_64-startup.json)和[浏览](docs/benchmarks/v0.9.4-windows-x86_64-gallery.json)仍使用两个逻辑处理器和 Microsoft Basic Render Driver。32 张 8192×5462 每张停留 100 ms，中位数从 v0.9.3 的 157.08 降至 84.24 ms，P95 从 202.78 降至 178.93 ms。峰值工作集从 123.96 升至 134.95 MiB，空闲从 67.29 降至 66.50 MiB。450 ms 停留时中位 48.39 ms。不同运行器实例可能影响数据。
+- [Mac 启动](docs/benchmarks/v0.9.4-macos-arm64-startup.json)和[浏览](docs/benchmarks/v0.9.4-macos-arm64-gallery.json)使用五个逻辑处理器。8192×5462 首图帧回调中位数 255.9 ms，100 ms 停留切图中位数 27.55 ms，P95 为 65.96 ms。两端均为 1 倍系统缩放。
+
+## v0.9.5
+
+[高 DPI 连看 JPEG 原始对照](docs/benchmarks/v0.9.5-hidpi.json)在独立 3440×2080 Xvfb、Openbox、Mesa llvmpipe 和四个可用逻辑处理器下完成。比较本地 v0.9.4 Release 与加入快速预览、尚未更新版本号的候选。使用 96 张独立编码的 8192×5462 JPEG，每张显示后停留 100 ms。计时从方向键到标题和目标中心颜色都已匹配，包含临时预览。计算全部样本的最近名次 P95。每轮还要在反向连按后核对最终画面。
+
+| 物理客户区 | 每版样本 | 中位数 ms | P95 ms | 各轮进程峰值 MiB | 合计导航 CPU 秒 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1960×1360 | 192 | 44.07 → 32.39 | 83.24 → 62.67 | 349.72–350.29 → 297.57–316.73 | 54.58 → 43.09 |
+| 1225×850 | 384 | 27.94 → 22.91 | 76.52 → 71.14 | 329.33–343.68 → 262.55–303.74 | 102.85 → 78.58 |
+
+先按候选、原版、原版、候选交替，各跑 2 倍和 1.25 倍。1.25 倍候选第二次出现连续七次超过 150 ms 的样本，该轮 P95 为 189.80 ms。再按原版、候选、候选、原版各跑一轮 1.25 倍，未重复该现象，原因未确认。表中保留了全部样本。每轮在专用桌面重复以下命令。
+
+```sh
+target/release/examples/measure /tmp/lv-hidpi --large 96
+GPUI_X11_SCALE_FACTOR=2 python3 scripts/bench_large_x11.py --fixtures /tmp/lv-hidpi --dwell .1 --steps 96
+GPUI_X11_SCALE_FACTOR=1.25 python3 scripts/bench_large_x11.py --fixtures /tmp/lv-hidpi --dwell .1 --steps 96
+```
+
+画质回归另用 scripts/verify_x11.py --check-dpi。在独立进程直接打开目标图，读取一块 192×96 纹理区域。关闭预取后重开，连续按两次右方向键，检查文件名与最后一张独有的绿色标记。1.25 倍和 2 倍均先看到预览，再过 484、454 ms，采样区域与直接打开完全相同。进入原图模式后能辨认单像素细线，恢复适应窗口后再次逐像素匹配。以上为单次观察，非响应时间保证。
+
+### 窗口寿命与原生细节测试
+
+在隔离的 1440×960 Xvfb 和 Xfwm4 中，使用 scripts/lifecycle_x11.py 对[本地 v0.9.4 Release](docs/benchmarks/v0.9.4-lifecycle.json) 进行 90 轮操作。保持一个主窗口，逐次新建窗口，用最近记录打开同一张 8192×5462 图片。三种情况轮流执行，分别在显示 1∶1 细线后、按旋转键 100 ms 后、按 F5 看到旧图消失后关闭新窗。后两种情况无法断言关闭事件抵达时工作线程是否仍在运行。窗口关闭到确认主窗口的文件标记可见，中位数 4.09 ms，P95 为 11.02 ms。第 30 和 90 轮进程常驻集为 189.55 和 189.79 MiB，均为 39 线程、25 文件描述符。最后再次进入和退出原始尺寸，正常退出并核对输入散列。
+
+```sh
+target/release/examples/measure /tmp/lv-life
+python3 scripts/lifecycle_x11.py --binary target/release/lumaview --fixtures /tmp/lv-life --cycles 90
+cargo build --locked --features native-session --bin lumaview
+python3 scripts/native_session.py --binary target/debug/lumaview --large-detail
+```
+
+--large-detail 要求先构建同平台的 Release measure 示例。在独立测试进程中打开有细线标记的 8192×5462 JPEG。macOS 与 Windows 直接读回原生渲染纹理，截取中心偏右的 64×32 条带，检查中行相邻绿色通道的平均绝对差值。适应窗口时要求小于 85，原始尺寸时要求大于 130。之后使用 GPUI 测试接口连续切换比例，检查 2 倍的物理纹理覆盖和恢复。此处是应用层比例模拟，不能覆盖系统更换显示器的事件。测试脚本仅在专用图形会话中使用，会更改测试剪贴板。
+
+本地 v0.9.5 通过默认 70 项和无桌面 57 项测试、三组严格 Clippy、格式、Release 和测试驱动构建。X11 完整回归（重跑的 1.25 倍与 2 倍区域匹配用时为 652 与 511 ms）、Weston 剪贴板、独立原生会话 8K 局部读取与 GPUI 缩放请求均通过。

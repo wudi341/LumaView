@@ -90,6 +90,51 @@ def verify_dpi(screen, binary, fixtures, root):
                 screen.key(win, "0")
                 until(proc, lambda: not screen.sharp(win) and screen.has_photo(win, 0))
         print(f"Verified fit, 1:1 fine lines and fit again for JPEG and PNG at {dpi}x {expected}.")
+    verify_rapid_fit(screen, binary, root)
+
+
+def verify_rapid_fit(screen, binary, root):
+    """Compare a settled burst with an independent direct open, including high frequencies."""
+    album = root / "burst"
+    subprocess.run([TARGET / "examples/measure", album, "--large", "4"], check=True)
+    source = album / "browse"
+    # Both the initial and intermediate images have red centers. Green can
+    # only be the last file. Disable speculative hits for this exercise.
+    shutil.copyfile(source / "photo0.jpg", source / "photo1.jpg")
+    (source / "photo3.jpg").replace(source / "photo2.jpg")
+
+    def patch(win):
+        size = win.get_geometry()
+        raw = win.get_image(size.width // 5, size.height // 4, 192, 96, X.ZPixmap, 0xffffffff)
+        if not raw:
+            raise AssertionError("Could not sample the image texture")
+        return raw.data
+
+    for dpi in (1.25, 2):
+        config = root / f"burst-{dpi}"
+        (config / "LumaView").mkdir(parents=True)
+        (config / "LumaView/settings.toml").write_text(
+            "prefetch=false\nhistory=false\nrestore_window=false\n", encoding="utf-8")
+        env = {**os.environ, "GPUI_X11_SCALE_FACTOR": str(dpi), "XDG_CONFIG_HOME": str(config)}
+        env.pop("WAYLAND_DISPLAY", None)
+        with opened(screen, binary, source / "photo2.jpg", env,
+                    ready=lambda w: screen.has_photo(w, 1)) as (_, win, _, _):
+            expected = patch(win)
+        with opened(screen, binary, source / "photo0.jpg", env) as (proc, win, _, _):
+            until(proc, lambda: "(1/3)" in screen.name(win))
+            screen.key(win, "Right")
+            screen.key(win, "Right")
+            until(proc, lambda: "photo2.jpg" in screen.name(win) and screen.has_photo(win, 1))
+            first = patch(win)
+            start = time.monotonic()
+            until(proc, lambda: patch(win) == expected)
+            delay = time.monotonic() - start
+            screen.key(win, "1")
+            until(proc, lambda: screen.sharp(win))
+            screen.key(win, "0")
+            until(proc, lambda: patch(win) == expected)
+        print(f"Verified 192x96 fit patch after paging and 1:1 at {dpi}x, "
+              f"intermediate preview seen={first != expected}, settled after {delay:.3f} s.")
 
 
 def animation_channel(window):

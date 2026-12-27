@@ -1,0 +1,113 @@
+{
+  "system": "Darwin",
+  "machine": "arm64",
+  "sha256": "61f9e0c8a33739a84f72ee14227c932603ac4edaf17a60b9a32821fd681536df",
+  "revision": "7e038ef9dcb6b06101a99ebbf7febae16ee0b69d",
+  "samples": {
+    "1920x1080": [
+      {
+        "frame_ms": 101.3,
+        "process_ms": 130.06,
+        "initial_texture": "1200x675",
+        "viewport_pixels": "980x653",
+        "scale": 1.0,
+        "peak_mib": 69.84,
+        "device": "unspecified"
+      },
+      {
+        "frame_ms": 117.1,
+        "process_ms": 180.77,
+        "initial_texture": "1200x675",
+        "viewport_pixels": "980x653",
+        "scale": 1.0,
+        "peak_mib": 73.25,
+        "device": "unspecified"
+      },
+      {
+        "frame_ms": 118.4,
+        "process_ms": 156.35,
+        "initial_texture": "1200x675",
+        "viewport_pixels": "980x653",
+        "scale": 1.0,
+        "peak_mib": 69.67,
+        "device": "unspecified"
+      },
+      {
+        "frame_ms": 104.3,
+        "process_ms": 139.79,
+        "initial_texture": "1200x675",
+        "viewport_pixels": "980x653",
+        "scale": 1.0,
+        "peak_mib": 69.97,
+        "device": "unspecified"
+      },
+      {
+        "frame_ms": 107.7,
+        "process_ms": 141.53,
+        "initial_texture": "1200x675",
+        "viewport_pixels": "980x653",
+        "scale": 1.0,
+        "peak_mib": 69.94,
+        "device": "unspecified"
+      }
+    ],
+    "3840x2160": [
+      {
+        "frame_ms": 124.4,
+        "process_ms": 178.15,
+        "initial_texture": "1440x810",
+        "viewport_pixels": "980x653",
+        "scale": 1.0,
+        "peak_mib": 78.83,
+        "device": "unspecified"
+      },
+      {
+        "frame_ms": 126.6,
+        "process_ms": 152.91,
+        "initial_texture": "1440x810",
+        "viewport_pixels": "980x653",
+        "scale": 1.0,
+        "peak_mib": 74.66,
+        "device": "unspecified"
+      },
+      {
+        "frame_ms": 138.9,
+        "process_ms": 185.56,
+        "initial_texture": "1440x810",
+        "viewport_pixels": "980x653",
+        "scale": 1.0,
+        "peak_mib": 78.89,
+        "device": "unspecified"
+      }
+    ],
+    "8192x5462": [
+      {
+        "frame_ms": 260.1,
+        "process_ms": 300.41,
+        "initial_texture": "1024x683",
+        "viewport_pixels": "980x653",
+        "scale": 1.0,
+        "peak_mib": 74.3,
+        "device": "unspecified"
+      },
+      {
+        "frame_ms": 255.9,
+        "process_ms": 288.87,
+        "initial_texture": "1024x683",
+        "viewport_pixels": "980x653",
+        "scale": 1.0,
+        "peak_mib": 74.09,
+        "device": "unspecified"
+      },
+      {
+        "frame_ms": 227.2,
+        "process_ms": 242.58,
+        "initial_texture": "1024x683",
+        "viewport_pixels": "980x653",
+        "scale": 1.0,
+        "peak_mib": 74.28,
+        "device": "unspecified"
+      }
+    ]
+  }
+}

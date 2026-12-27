@@ -212,11 +212,19 @@ impl Viewer {
                     .is_some_and(|last| now - last < Duration::from_millis(350));
             self.last_step = adjacent.then_some(now);
             self.backward = backward;
-            self.load(path, window, cx);
+            self.load_selection(path, window, cx);
         }
     }
 
     pub(super) fn load(&mut self, path: PathBuf, window: &mut Window, cx: &mut Context<Self>) {
+        // A thumbnail click, file replacement or comparison starts a new
+        // sequence even if the previous input came from held arrow keys.
+        self.continuous = false;
+        self.last_step = None;
+        self.load_selection(path, window, cx);
+    }
+
+    fn load_selection(&mut self, path: PathBuf, window: &mut Window, cx: &mut Context<Self>) {
         let photo = self.prioritize(&path, window, cx);
         self.select_file(path, photo, window, cx);
     }

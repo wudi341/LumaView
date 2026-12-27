@@ -282,16 +282,15 @@ pub(super) struct PendingPhoto {
 
 impl PendingPhoto {
     pub(super) fn start(path: PathBuf, pixels: [u32; 2], executor: &BackgroundExecutor) -> Self {
-        Self::after(path, pixels, executor, None)
+        Self::after(path, Request::fit(pixels), executor, None)
     }
 
     fn after(
         path: PathBuf,
-        pixels: [u32; 2],
+        request: Request,
         executor: &BackgroundExecutor,
         prior: Option<Job>,
     ) -> Self {
-        let request = Request::fit(pixels);
         Self {
             cancel: request.cancel.clone(),
             work: executor.spawn(async move {
@@ -324,7 +323,7 @@ impl Viewer {
             .and_then(|warm| warm.promote(path, self.continuous));
         PendingPhoto::after(
             path.to_owned(),
-            viewport(window),
+            self.request_for_step(path, window, cx),
             cx.background_executor(),
             prior,
         )
@@ -415,6 +414,9 @@ impl Viewer {
             Pane::Reference => self.reference.as_ref().map(|r| r.path.clone()),
         };
         let placement = self.view.place(space);
+        let paging = self.continuous
+            && self.reference.is_none()
+            && !matches!(self.view.zoom, lumaview::geometry::Zoom::Scale(_));
         let (Some(path), Some(display)) = (path, pane.display(self)) else {
             return;
         };
@@ -432,6 +434,7 @@ impl Viewer {
         };
         let base = display.photo.base.size(0);
         let decoded_edge = u32::from(base.width).max(base.height.into());
+        let settling = paging && display.photo.large_jpeg();
         let region = if display.photo.scaling == Scaling::Regions
             && let Some((visible, region)) = Region::detail(placement, space, decoded_edge)
         {
@@ -450,15 +453,21 @@ impl Viewer {
             if display.photo.covers(&request) {
                 return;
             }
-            request.edge = target.saturating_mul(3) / 2;
+            if !settling {
+                request.edge = target.saturating_mul(3) / 2;
+            }
             None
         };
-        self.jobs.warm = None;
+        if !settling {
+            self.jobs.warm = None;
+        }
         let cancel = request.cancel.clone();
         let delay = cx
             .background_executor()
             .timer(Duration::from_millis(if region.is_some() {
                 95
+            } else if settling {
+                245
             } else {
                 125
             }));

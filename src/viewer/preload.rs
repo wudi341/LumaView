@@ -1,13 +1,14 @@
 //! At rest, preload both neighbors. When fast paging through large JPEGs,
 //! keep two in the travel direction with an independent, restricted slot.
 use super::{
-    Viewer,
+    Photo, Viewer,
     loader::{Job, fetch_on, viewport},
 };
 use crate::preferences::Preferences;
 use gpui::{AppContext, Context, Window};
 use lumaview::{
     catalog::Step,
+    config::StartSize,
     decode::{self, MAX_PARALLEL_PREVIEW_BYTES, Request, Scaling},
 };
 use std::{
@@ -100,7 +101,38 @@ fn neighbor_paths(
         .collect()
 }
 
+impl Photo {
+    pub(super) fn large_jpeg(&self) -> bool {
+        self.format == decode::Format::Raster(image::ImageFormat::Jpeg)
+            && self.bytes >= 4 * MIB as u64
+            && self.dimensions.0.max(self.dimensions.1) > 4096
+    }
+}
+
+fn navigation_request(pixels: [u32; 2], path: &Path, rapid: bool) -> Request {
+    let mut request = Request::fit(pixels);
+    // Limit only transient images while paging. The current image returns
+    // to the native fit resolution after the last navigation event.
+    if rapid && image::ImageFormat::from_path(path).ok() == Some(image::ImageFormat::Jpeg) {
+        request.edge = request.edge.min(request.edge.div_ceil(2).max(1024));
+    }
+    request
+}
+
 impl Viewer {
+    pub(super) fn request_for_step(
+        &self,
+        path: &Path,
+        window: &Window,
+        cx: &Context<Self>,
+    ) -> Request {
+        let rapid = self.continuous
+            && self.reference.is_none()
+            && Preferences::get(cx).start_size != StartSize::Original
+            && self.display.as_ref().is_some_and(|d| d.photo.large_jpeg());
+        navigation_request(viewport(window), path, rapid)
+    }
+
     pub(super) fn prefetch(&mut self, window: &Window, cx: &mut Context<Self>) {
         let mut previous = self.jobs.warm.take().unwrap_or_default();
         let Some(display) = &self.display else { return };
@@ -150,7 +182,7 @@ impl Viewer {
             };
             let request = Request {
                 preload_budget: Some(allowance),
-                ..Request::fit(viewport(window))
+                ..self.request_for_step(&path, window, cx)
             };
             let cancel = request.cancel.clone();
             let started = Arc::new(AtomicBool::new(false));
@@ -187,6 +219,19 @@ mod tests {
     use super::*;
     use gpui::Task;
     use lumaview::decode::Cancel;
+    #[test]
+    fn rapid_jpeg_navigation_preserves_fit_bounds_and_other_formats() {
+        let file = Path::new("picture.JPG");
+        let edge = |size, rapid| navigation_request(size, file, rapid).output_edge(8192, 5462);
+        assert_eq!(edge([980, 680], true), 980);
+        assert_eq!(edge([1960, 1360], false), 1960);
+        assert_eq!(edge([1960, 1360], true), 1024);
+        assert_eq!(edge([3840, 2160], true), 1920);
+        assert_eq!(edge([1280, 400], true), 600);
+        let request = navigation_request([1960, 1360], Path::new("wide.png"), true);
+        assert_eq!(request.output_edge(8192, 5462), 1960);
+    }
+
     #[test]
     fn only_the_selected_preload_survives_navigation() {
         for selected in ["next.jpg", "other.jpg"] {

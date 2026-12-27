@@ -2,7 +2,7 @@
 
 A lightweight, native cross-platform image viewer built with Rust and GPUI.
 
-本地、离线、只读的桌面图片查看器。v0.9.4 支持命令行、文件和目录选择、拖放、自然排序与循环浏览。读图在后台进行，损坏或超限文件显示错误。可查看 JPEG、PNG、WebP、BMP、GIF、TIFF、ICO、AVIF、HEIC、HEIF 和 SVG，支持 GIF、动画 WebP 与 8 位 APNG 的播放、暂停和逐帧查看。
+本地、离线、只读的桌面图片查看器。v0.9.5 支持命令行、文件和目录选择、拖放、自然排序与循环浏览。读图在后台进行，损坏或超限文件显示错误。可查看 JPEG、PNG、WebP、BMP、GIF、TIFF、ICO、AVIF、HEIC、HEIF 和 SVG，支持 GIF、动画 WebP 与 8 位 APNG 的播放、暂停和逐帧查看。
 
 ![LumaView 查看照片与像素信息](docs/screenshots/viewer.png)
 
@@ -62,6 +62,8 @@ cargo run --locked --release -- "/path/to/photo.jpg"
 [架构](ARCHITECTURE.md) · [路线](ROADMAP.md) · [验收](TESTING.md) · [变更](CHANGELOG.md)
 
 ## 性能和边界
+
+连续快速翻看大 JPEG 时，大窗口会先显示较小的预览，停下后自动补足适应窗口所需的清晰度。直接打开、原始尺寸起始模式和双图对比不采用此优化。详见[高 DPI 连续切换对照](TESTING.md#v095)。
 
 按窗口物理像素生成预览。已有像素不足时，缩放停止后再补充细节。大 JPEG 和非隔行静态 PNG 可按视口读取原始像素，缩放和平移时保留低分辨率预览。大 JPEG 采用流式读取，快速同向浏览时根据可用处理器、图像类型和缓存上限预取前方两张。目录变更使用文件系统通知。新配置默认解码缓存 64 MiB，按所有帧的像素字节计费。暂停浏览约五秒后，保留最近四项并释放超过容量四分之一的较早缓存。恢复切图时仍可使用全部预算。进程另有当前图像、解码器和图形驱动开销。超出安全范围的文件会提示错误。[可复现的 Linux 数据](TESTING.md#下载包实测) · [设备验收清单](docs/ACCEPTANCE.md)
 

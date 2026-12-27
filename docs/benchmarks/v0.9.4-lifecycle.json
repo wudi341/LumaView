@@ -1,0 +1,87 @@
+{
+  "binary_sha256": "ca2bbb9783d4ae026d8c2cade4119b4d29c5b5ad23f3b67343ba4b92c3bdbde9",
+  "source_sha256": "8011dc057668ed6db2c784a57f4517252c8d5d3c8563052094e5150dec711197",
+  "initial": {
+    "VmHWM": 115.11,
+    "VmRSS": 115.11,
+    "descriptors": 25,
+    "threads": 39
+  },
+  "samples": [
+    {
+      "step": 10,
+      "VmHWM": 206.7,
+      "VmRSS": 180.34,
+      "descriptors": 25,
+      "threads": 39
+    },
+    {
+      "step": 20,
+      "VmHWM": 215.85,
+      "VmRSS": 189.35,
+      "descriptors": 25,
+      "threads": 39
+    },
+    {
+      "step": 30,
+      "VmHWM": 216.29,
+      "VmRSS": 189.55,
+      "descriptors": 25,
+      "threads": 39
+    },
+    {
+      "step": 40,
+      "VmHWM": 216.41,
+      "VmRSS": 189.63,
+      "descriptors": 25,
+      "threads": 39
+    },
+    {
+      "step": 50,
+      "VmHWM": 216.41,
+      "VmRSS": 189.64,
+      "descriptors": 25,
+      "threads": 39
+    },
+    {
+      "step": 60,
+      "VmHWM": 216.41,
+      "VmRSS": 189.73,
+      "descriptors": 25,
+      "threads": 39
+    },
+    {
+      "step": 70,
+      "VmHWM": 216.41,
+      "VmRSS": 189.76,
+      "descriptors": 25,
+      "threads": 39
+    },
+    {
+      "step": 80,
+      "VmHWM": 216.48,
+      "VmRSS": 189.78,
+      "descriptors": 25,
+      "threads": 39
+    },
+    {
+      "step": 90,
+      "VmHWM": 216.48,
+      "VmRSS": 189.79,
+      "descriptors": 25,
+      "threads": 39
+    }
+  ],
+  "settled": {
+    "VmHWM": 216.48,
+    "VmRSS": 189.79,
+    "descriptors": 25,
+    "threads": 39
+  },
+  "close_ms": {
+    "n": 90,
+    "median": 4.086,
+    "p95": 11.018,
+    "maximum": 52.318
+  }
+}

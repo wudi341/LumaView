@@ -90,6 +90,11 @@ jobs:
       - name: Tests
         run: cargo test --locked ${GPUI_FEATURES:-}
 
+      - name: Check the library without a desktop
+        run: |
+          cargo clippy --locked --no-default-features --all-targets -- -D warnings
+          cargo test --locked --no-default-features
+
       - name: Release build
         run: cargo build --release --locked --bins --examples ${GPUI_FEATURES:-}
 
@@ -173,9 +178,9 @@ jobs:
           cargo clippy --locked --features native-session ${GPUI_FEATURES:-} --bin lumaview -- -D warnings
           cargo build --locked --features native-session ${GPUI_FEATURES:-} --bin lumaview
           if [[ "$RUNNER_OS" = Windows ]]; then
-            python scripts/native_session.py --binary target/debug/lumaview.exe --frames target/validation --windows-dialogs
+            python scripts/native_session.py --binary target/debug/lumaview.exe --frames target/validation --windows-dialogs --large-detail
           else
-            python3 scripts/native_session.py --binary target/debug/lumaview --frames target/validation
+            python3 scripts/native_session.py --binary target/debug/lumaview --frames target/validation --large-detail
           fi
 
       - name: Keep private measurements and test-fixture readbacks

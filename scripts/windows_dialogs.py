@@ -96,7 +96,7 @@ def check_dialogs(command, root, env, photo):
         try:
             interact("select")
             interact("cancel")
-            code = child.wait(timeout=30)
+            code = child.wait(timeout=90)
         finally:
             if child.poll() is None:
                 child.terminate()

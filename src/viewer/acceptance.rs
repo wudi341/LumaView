@@ -1,5 +1,6 @@
 //! Native integration checks. Compiled only for the separate test binary.
 //! Drive the real view via GPUI input events on a disposable desktop.
+mod detail;
 use super::Viewer;
 use crate::preferences::Preferences;
 use anyhow::{Context as _, Result, bail, ensure};
@@ -19,7 +20,9 @@ use std::{
     time::{Duration, Instant},
 };
 
-const TIMEOUT: Duration = Duration::from_secs(10);
+// Debug builds on small hosted machines may need several seconds for
+// each 45 MP JPEG, even with only a small crop retained.
+const TIMEOUT: Duration = Duration::from_secs(30);
 
 pub(crate) fn run(folder: PathBuf) -> ExitCode {
     let passed = Arc::new(AtomicBool::new(false));
@@ -280,6 +283,9 @@ async fn exercise(cx: &mut AsyncApp) -> Result<()> {
     s.open_panels().await?;
     if std::env::var_os("LUMAVIEW_TEST_PICKER").is_some() {
         s.dialogs().await?;
+    }
+    if let Some(photo) = std::env::var_os("LUMAVIEW_TEST_DETAIL") {
+        s.large_detail(photo.into()).await?;
     }
     Ok(())
 }
