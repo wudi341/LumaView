@@ -20,7 +20,7 @@
 - Windows x86_64 提供便携 ZIP 和当前用户安装器。安装器添加“打开方式”，保留默认应用。程序和安装器未签名。
 - Linux x86_64 提供 tar.gz。需要 glibc 2.39 及兼容的桌面库和图形驱动。
 
-[三端候选构建 5358352 与性能记录](docs/validation/1.0.0-beta.1/5358352/README.md) · [对应五项 SHA-256](docs/validation/1.0.0-beta.1/5358352/SHA256SUMS.txt)
+[三端候选构建 a929dcc 与性能记录](docs/validation/1.0.0-beta.1/a929dcc/README.md) · [对应五项 SHA-256](docs/validation/1.0.0-beta.1/a929dcc/SHA256SUMS.txt)
 
 下载后先[核对 SHA-256](packaging/README.md#校验下载文件)，再按[快速指南](QUICKSTART.md)运行。请保留系统安全策略。可选 HEIC 解码需自行核实适用条件并在源码构建时增加 `--features heic`。
 

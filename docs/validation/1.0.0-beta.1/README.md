@@ -1,6 +1,8 @@
 # 1.0.0-beta.1 · Package verification / 成品验收
 
-**[Verified build 5358352 and measurements / 已验证构建 5358352 及实测](5358352/README.md)** · [Matching SHA-256 / 对应校验表](5358352/SHA256SUMS.txt)
+**[Verified build a929dcc and measurements / 已验证构建 a929dcc 及实测](a929dcc/README.md)** · [Matching SHA-256 / 对应校验表](a929dcc/SHA256SUMS.txt)
+
+[Earlier build 5358352 / 上次构建](5358352/README.md) · [Mixed JPEG measurements / 混合图库对照](MIXED.md) · [Linux memory / Linux 内存复测](MEMORY-RECHECK.md)
 
 Several private builds use the same beta filename. Check the revision and use its own manifest. The earlier trials below retain their original hashes and timing boundaries.
 

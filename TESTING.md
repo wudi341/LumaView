@@ -1,6 +1,6 @@
 # Testing and acceptance · 构建和验收记录
 
-[Beta verification / Beta 验收](docs/validation/1.0.0-beta.1/5358352/README.md) · [Earlier trials / 早期记录](docs/validation/1.0.0-beta.1/README.md) · [Physical devices / 实体设备](docs/ACCEPTANCE.en.md) · [中文预检](#100-beta1-本地预检)
+[Beta verification / Beta 验收](docs/validation/1.0.0-beta.1/a929dcc/README.md) · [Earlier trials / 早期记录](docs/validation/1.0.0-beta.1/README.md) · [Physical devices / 实体设备](docs/ACCEPTANCE.en.md) · [中文预检](#100-beta1-本地预检)
 
 ## Reproducing the beta checks
 
@@ -46,6 +46,10 @@ The native test with `--large-detail` also disables prefetch for one test group,
 在专用的 24 位 X11 桌面生成 32 张不同的 4K 图片。上面的命令使用两倍显示比例。另以一倍比例、100 毫秒停留时间复测。每轮启动独立进程，计时到标题和颜色标记正确。反向连按时，每组末张的 192×96 像素区必须与直接打开的画面一致。独立原生回归另在临时禁用预载、覆盖视图比例的条件下验证预览，再清除该项缓存重新打开同一文件，对比完整像素缓冲。仍需在实体显示器检查真实缩放。
 
 ### Mixed-resolution navigation · 混合分辨率切换
+
+[6,656 timed steps and recovery after a burst / 6,656 次切换及暂停后细节恢复](docs/validation/1.0.0-beta.1/MIXED.md)
+
+[60,000 numbered transitions and Linux process memory / 60,000 次编号切换和 Linux 进程内存](docs/validation/1.0.0-beta.1/MEMORY-RECHECK.md)
 
 Generate 32 distinct JPEGs in repeated groups of four. Each group contains 1080p, 4K, 1080p and 8K in that order. The generator uses the same pixel pattern and seed as the corresponding index in `measure --galleries`. Use an empty, isolated X11 display with a window manager and Python Xlib. Set BIN to an absolute path. For a comparison use the same files and run the original, changed, changed and original executable in that order. Run one process at a time. Repeat with scale 1 and retain individual samples, including outliers.
 
@@ -117,7 +121,7 @@ cargo build --locked --release
 
 ## 1.0.0-beta.1 本地预检
 
-[三端 CI 成品与散列](docs/validation/1.0.0-beta.1/5358352/README.md) · [仓库审查](docs/SECURITY-REVIEW.md) · [实体设备要求](docs/ACCEPTANCE.md)
+[三端 CI 成品与散列](docs/validation/1.0.0-beta.1/a929dcc/README.md) · [仓库审查](docs/SECURITY-REVIEW.md) · [实体设备要求](docs/ACCEPTANCE.md)
 
 混合分辨率与文件头缓冲修正后，默认和 Release 各 88 项测试，无桌面 63 项，可选 HEIC 另测 18 项，Python 20 项。使用新的 `--mixed 32` 生成图库，与 `--galleries` 对应尺寸和编号的 32 张 JPEG 逐字节一致。混排要求四张一组，数量不完整时拒绝生成。独立原生优化构建验证了 18 张原图与暂停后的像素。
 

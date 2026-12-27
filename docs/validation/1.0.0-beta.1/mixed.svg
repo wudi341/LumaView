@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1190" height="679" viewBox="0 0 1190 679" role="img" aria-labelledby="title desc">
+<title id="title">95th percentile JPEG navigation times at double scale</title>
+<desc id="desc">Time to a matching title and first visible marker on a Linux X11 software renderer. Gray is the earlier version and green is the new one. Lower is faster. The last two rows restrict CPU affinity.</desc>
+<rect width="1190" height="679" rx="12" fill="#f9fbfc"/>
+<g font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif">
+<text x="32.0" y="46.0" fill="#1b334b" font-size="29" font-weight="700" text-anchor="start">JPEG switching at 2×   /   双倍缩放切图</text>
+<text x="1156.0" y="46.0" fill="#465e76" font-size="19" font-weight="600" text-anchor="end">P95   ·   milliseconds   /   毫秒</text>
+<text x="32.0" y="80.0" fill="#465e76" font-size="18" font-weight="400" text-anchor="start">Linux X11   ·   llvmpipe   ·   25 ms dwell   ·   64 MiB cache</text>
+<text x="1156.0" y="80.0" fill="#465e76" font-size="16" font-weight="400" text-anchor="end">Lower is faster   /   越短越快</text>
+<text x="32.0" y="118.0" fill="#465e76" font-size="17" font-weight="500" text-anchor="start">Photos   /   图库</text>
+<text x="258.0" y="118.0" fill="#465e76" font-size="17" font-weight="500" text-anchor="end">n</text>
+<text x="308.0" y="118.0" fill="#465e76" font-size="16" font-weight="400" text-anchor="middle">0</text>
+<line x1="308.0" y1="132.0" x2="308.0" y2="580.0" stroke="#dbe3e9" stroke-width="1"/>
+<text x="458.5" y="118.0" fill="#465e76" font-size="16" font-weight="400" text-anchor="middle">100</text>
+<line x1="458.5" y1="132.0" x2="458.5" y2="580.0" stroke="#dbe3e9" stroke-width="1"/>
+<text x="609.0" y="118.0" fill="#465e76" font-size="16" font-weight="400" text-anchor="middle">200</text>
+<line x1="609.0" y1="132.0" x2="609.0" y2="580.0" stroke="#dbe3e9" stroke-width="1"/>
+<text x="759.5" y="118.0" fill="#465e76" font-size="16" font-weight="400" text-anchor="middle">300</text>
+<line x1="759.5" y1="132.0" x2="759.5" y2="580.0" stroke="#dbe3e9" stroke-width="1"/>
+<text x="910.0" y="118.0" fill="#465e76" font-size="16" font-weight="400" text-anchor="middle">400</text>
+<line x1="910.0" y1="132.0" x2="910.0" y2="580.0" stroke="#dbe3e9" stroke-width="1"/>
+<text x="1038.0" y="118.0" fill="#61718a" font-size="18" font-weight="700" text-anchor="end">5358352</text>
+<text x="1156.0" y="118.0" fill="#087666" font-size="18" font-weight="700" text-anchor="end">a929dcc</text>
+<line x1="32.0" y1="132.0" x2="1156.0" y2="132.0" stroke="#dbe3e9" stroke-width="1"/>
+<text x="32.0" y="171.0" fill="#1b334b" font-size="18" font-weight="600" text-anchor="start">Mixed  ·  混排</text>
+<text x="258.0" y="171.0" fill="#465e76" font-size="17" font-weight="400" text-anchor="end">192</text>
+<rect x="308.0" y="148.0" width="337.8" height="14.0" fill="#61718a" rx="1.6"/>
+<text x="1038.0" y="171.0" fill="#61718a" font-size="19" font-weight="600" text-anchor="end">224.44</text>
+<rect x="308.0" y="166.0" width="230.1" height="14.0" fill="#087666" rx="1.6"/>
+<text x="1156.0" y="171.0" fill="#087666" font-size="19" font-weight="600" text-anchor="end">152.88</text>
+<line x1="32.0" y1="196.0" x2="1156.0" y2="196.0" stroke="#dbe3e9" stroke-width="1"/>
+<text x="32.0" y="235.0" fill="#1b334b" font-size="18" font-weight="600" text-anchor="start">Paired  ·  成对</text>
+<text x="258.0" y="235.0" fill="#465e76" font-size="17" font-weight="400" text-anchor="end">192</text>
+<rect x="308.0" y="212.0" width="408.1" height="14.0" fill="#61718a" rx="1.6"/>
+<text x="1038.0" y="235.0" fill="#61718a" font-size="19" font-weight="600" text-anchor="end">271.19</text>
+<rect x="308.0" y="230.0" width="238.4" height="14.0" fill="#087666" rx="1.6"/>
+<text x="1156.0" y="235.0" fill="#087666" font-size="19" font-weight="600" text-anchor="end">158.43</text>
+<line x1="32.0" y1="260.0" x2="1156.0" y2="260.0" stroke="#dbe3e9" stroke-width="1"/>
+<text x="32.0" y="299.0" fill="#1b334b" font-size="18" font-weight="600" text-anchor="start">1080p</text>
+<text x="258.0" y="299.0" fill="#465e76" font-size="17" font-weight="400" text-anchor="end">192</text>
+<rect x="308.0" y="276.0" width="67.0" height="14.0" fill="#61718a" rx="1.6"/>
+<text x="1038.0" y="299.0" fill="#61718a" font-size="19" font-weight="600" text-anchor="end">44.50</text>
+<rect x="308.0" y="294.0" width="71.3" height="14.0" fill="#087666" rx="1.6"/>
+<text x="1156.0" y="299.0" fill="#087666" font-size="19" font-weight="600" text-anchor="end">47.38</text>
+<line x1="32.0" y1="324.0" x2="1156.0" y2="324.0" stroke="#dbe3e9" stroke-width="1"/>
+<text x="32.0" y="363.0" fill="#1b334b" font-size="18" font-weight="600" text-anchor="start">4K</text>
+<text x="258.0" y="363.0" fill="#465e76" font-size="17" font-weight="400" text-anchor="end">960</text>
+<rect x="308.0" y="340.0" width="97.5" height="14.0" fill="#61718a" rx="1.6"/>
+<text x="1038.0" y="363.0" fill="#61718a" font-size="19" font-weight="600" text-anchor="end">64.81</text>
+<rect x="308.0" y="358.0" width="88.2" height="14.0" fill="#087666" rx="1.6"/>
+<text x="1156.0" y="363.0" fill="#087666" font-size="19" font-weight="600" text-anchor="end">58.63</text>
+<line x1="32.0" y1="388.0" x2="1156.0" y2="388.0" stroke="#dbe3e9" stroke-width="1"/>
+<text x="32.0" y="427.0" fill="#1b334b" font-size="18" font-weight="600" text-anchor="start">8K</text>
+<text x="258.0" y="427.0" fill="#465e76" font-size="17" font-weight="400" text-anchor="end">192</text>
+<rect x="308.0" y="404.0" width="234.5" height="14.0" fill="#61718a" rx="1.6"/>
+<text x="1038.0" y="427.0" fill="#61718a" font-size="19" font-weight="600" text-anchor="end">155.81</text>
+<rect x="308.0" y="422.0" width="258.6" height="14.0" fill="#087666" rx="1.6"/>
+<text x="1156.0" y="427.0" fill="#087666" font-size="19" font-weight="600" text-anchor="end">171.81</text>
+<line x1="32.0" y1="452.0" x2="1156.0" y2="452.0" stroke="#b6c4d1" stroke-width="1.8"/>
+<text x="32.0" y="491.0" fill="#1b334b" font-size="18" font-weight="600" text-anchor="start">Mixed  ·  双核限制</text>
+<text x="258.0" y="491.0" fill="#465e76" font-size="17" font-weight="400" text-anchor="end">128</text>
+<rect x="308.0" y="468.0" width="387.9" height="14.0" fill="#61718a" rx="1.6"/>
+<text x="1038.0" y="491.0" fill="#61718a" font-size="19" font-weight="600" text-anchor="end">257.74</text>
+<rect x="308.0" y="486.0" width="221.0" height="14.0" fill="#087666" rx="1.6"/>
+<text x="1156.0" y="491.0" fill="#087666" font-size="19" font-weight="600" text-anchor="end">146.81</text>
+<line x1="32.0" y1="516.0" x2="1156.0" y2="516.0" stroke="#dbe3e9" stroke-width="1"/>
+<text x="32.0" y="555.0" fill="#1b334b" font-size="18" font-weight="600" text-anchor="start">Mixed  ·  单核限制</text>
+<text x="258.0" y="555.0" fill="#465e76" font-size="17" font-weight="400" text-anchor="end">128</text>
+<rect x="308.0" y="532.0" width="557.3" height="14.0" fill="#61718a" rx="1.6"/>
+<text x="1038.0" y="555.0" fill="#61718a" font-size="19" font-weight="600" text-anchor="end">370.28</text>
+<rect x="308.0" y="550.0" width="462.0" height="14.0" fill="#087666" rx="1.6"/>
+<text x="1156.0" y="555.0" fill="#087666" font-size="19" font-weight="600" text-anchor="end">306.96</text>
+<line x1="32.0" y1="580.0" x2="1156.0" y2="580.0" stroke="#dbe3e9" stroke-width="1"/>
+<text x="32.0" y="618.0" fill="#465e76" font-size="17" font-weight="500" text-anchor="start">n = switches per version   ·   每版切换次数</text>
+<text x="1156.0" y="618.0" fill="#465e76" font-size="17" font-weight="500" text-anchor="end">Time to visible preview   ·   计到可见预览</text>
+<text x="32.0" y="653.0" fill="#465e76" font-size="16" font-weight="400" text-anchor="start">The 4K row includes the repeat trials.   /   4K 一行合并初测与追加测试，末两行限制了应用和测试进程可用的逻辑核。</text>
+</g></svg>

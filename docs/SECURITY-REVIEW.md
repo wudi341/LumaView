@@ -35,6 +35,10 @@ At the [5358352 verification](validation/1.0.0-beta.1/5358352/README.md), all 35
 
 验收构建 5358352 时，保留的 35 份工作流附件均与 GitHub 的 SHA-256 一致。检查了文件名、ZIP 与 tar 成员，并定向搜索原地址的多种编码和常见凭据特征，未报告命中。另将本次候选包的安装器、磁盘镜像与对应 ZIP 内的文件逐项比对。附件数量为检查时的记录，会随上传与到期而变化。
 
+After the [a929dcc build](validation/1.0.0-beta.1/a929dcc/README.md), the same check covered all 40 retained artifacts. All 40 digests matched. The scan inspected 585 items including the outer archives, nested ZIP and tar files, package contents and measurements. It found no matches for ten representations of the address, the selected credential signatures or private workspace paths. A separate check of 165 files from 18 workflow log archives found no matching addresses or retired commit IDs. These checks leave the server-side review open.
+
+[a929dcc 构建](validation/1.0.0-beta.1/a929dcc/README.md)后再次核验当时保留的全部 40 份附件，摘要均匹配。扫描覆盖 585 项，含外层归档、嵌套 ZIP 与 tar、包内文件和测量记录。原地址的十种表示形式、指定凭据特征以及私密工作区路径均未命中。另查 18 份工作流日志归档中的 165 个文件，未发现匹配的地址或旧提交编号。服务端清理仍待复查。
+
 Earlier local test processes could inherit GitHub authentication variables from the developer shell. No use or transmission by the viewer was observed. The verification procedures now remove eight GitHub, Actions and build authentication variables before running local programs. Authenticated downloads remain separate. The isolated X11 format check observed local sockets and no IPv4 or IPv6 socket activity. This check covers the exercised paths only.
 
 早期本地测试进程可能继承开发终端的 GitHub 认证变量，未发现查看器使用或传输这些变量。现将认证下载与程序运行分开，测试前清除八项相关认证变量。独立 X11 格式测试观察到本地套接字，未见 IPv4 或 IPv6 活动。此结论仅限实际运行过的路径。

@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1192" height="654" viewBox="0 0 1192 654" role="img" aria-labelledby="title note">
+<title id="title">Native frame latency by photo size · 按图片尺寸分组的切换耗时</title>
+<desc id="note">Median and nearest rank 95th percentile in milliseconds from two distinct 10,000-image runs. At 8K the ten-image P95 is the maximum. These are hosted runners.</desc>
+<rect width="1192" height="654" fill="#f8fafc" rx="14"/>
+<g font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif">
+<text x="32.0" y="47.0" font-size="29" font-weight="700" fill="#20344a" text-anchor="start">10,000 JPEGs   /   万图切换耗时</text>
+<text x="1158.0" y="46.0" font-size="18" font-weight="500" fill="#506780" text-anchor="end">Hosted desktops   ·   原生帧回调   ·   ms</text>
+<text x="32.0" y="86.0" font-size="17" font-weight="600" fill="#506780" text-anchor="start">Input  /  尺寸</text>
+<text x="216.0" y="86.0" font-size="17" font-weight="600" fill="#506780" text-anchor="start">OS  /  平台</text>
+<text x="1032.0" y="86.0" font-size="16" font-weight="600" fill="#506780" text-anchor="end">Median  中位</text>
+<text x="1154.0" y="86.0" font-size="17" font-weight="600" fill="#506780" text-anchor="end">P95</text>
+<line x1="350.0" x2="350.0" y1="101.0" y2="541.0" stroke="#d9e2ec" stroke-width="1"/>
+<text x="350.0" y="86.0" font-size="16" font-weight="400" fill="#506780" text-anchor="middle">0</text>
+<line x1="491.2" x2="491.2" y1="101.0" y2="541.0" stroke="#d9e2ec" stroke-width="1"/>
+<text x="491.2" y="86.0" font-size="16" font-weight="400" fill="#506780" text-anchor="middle">50</text>
+<line x1="632.5" x2="632.5" y1="101.0" y2="541.0" stroke="#d9e2ec" stroke-width="1"/>
+<text x="632.5" y="86.0" font-size="16" font-weight="400" fill="#506780" text-anchor="middle">100</text>
+<line x1="773.8" x2="773.8" y1="101.0" y2="541.0" stroke="#d9e2ec" stroke-width="1"/>
+<text x="773.8" y="86.0" font-size="16" font-weight="400" fill="#506780" text-anchor="middle">150</text>
+<line x1="915.0" x2="915.0" y1="101.0" y2="541.0" stroke="#d9e2ec" stroke-width="1"/>
+<text x="915.0" y="86.0" font-size="16" font-weight="400" fill="#506780" text-anchor="middle">200</text>
+<text x="32.0" y="148.0" font-size="20" font-weight="600" fill="#20344a" text-anchor="start">640 × 400</text>
+<text x="32.0" y="177.0" font-size="16" font-weight="400" fill="#506780" text-anchor="start">n = 9,600</text>
+<text x="216.0" y="141.0" font-size="17" font-weight="600" fill="#086B66" text-anchor="start">macOS</text>
+<rect x="350.0" y="128.0" width="93.45" height="14" fill="#086B66"/>
+<line x1="443.5" x2="452.6" y1="135.0" y2="135.0" stroke="#086B66" stroke-width="2"/>
+<line x1="452.6" x2="452.6" y1="126.0" y2="144.0" stroke="#086B66" stroke-width="3"/>
+<text x="1032.0" y="141.0" font-size="18" font-weight="600" fill="#086B66" text-anchor="end">33.08</text>
+<text x="1154.0" y="141.0" font-size="18" font-weight="600" fill="#086B66" text-anchor="end">36.31</text>
+<text x="216.0" y="183.0" font-size="17" font-weight="600" fill="#355aa1" text-anchor="start">Windows</text>
+<rect x="350.0" y="170.0" width="219.99" height="14" fill="#355aa1"/>
+<line x1="570.0" x2="615.7" y1="177.0" y2="177.0" stroke="#355aa1" stroke-width="2"/>
+<line x1="615.7" x2="615.7" y1="168.0" y2="186.0" stroke="#355aa1" stroke-width="3"/>
+<text x="1032.0" y="183.0" font-size="18" font-weight="600" fill="#355aa1" text-anchor="end">77.87</text>
+<text x="1154.0" y="183.0" font-size="18" font-weight="600" fill="#355aa1" text-anchor="end">94.07</text>
+<line x1="32.0" x2="1158.0" y1="211.0" y2="211.0" stroke="#d9e2ec" stroke-width="1"/>
+<text x="32.0" y="258.0" font-size="20" font-weight="600" fill="#20344a" text-anchor="start">1920 × 1080</text>
+<text x="32.0" y="287.0" font-size="16" font-weight="400" fill="#506780" text-anchor="start">n = 360</text>
+<text x="216.0" y="251.0" font-size="17" font-weight="600" fill="#086B66" text-anchor="start">macOS</text>
+<rect x="350.0" y="238.0" width="94.36" height="14" fill="#086B66"/>
+<line x1="444.4" x2="452.9" y1="245.0" y2="245.0" stroke="#086B66" stroke-width="2"/>
+<line x1="452.9" x2="452.9" y1="236.0" y2="254.0" stroke="#086B66" stroke-width="3"/>
+<text x="1032.0" y="251.0" font-size="18" font-weight="600" fill="#086B66" text-anchor="end">33.40</text>
+<text x="1154.0" y="251.0" font-size="18" font-weight="600" fill="#086B66" text-anchor="end">36.44</text>
+<text x="216.0" y="293.0" font-size="17" font-weight="600" fill="#355aa1" text-anchor="start">Windows</text>
+<rect x="350.0" y="280.0" width="221.06" height="14" fill="#355aa1"/>
+<line x1="571.1" x2="616.9" y1="287.0" y2="287.0" stroke="#355aa1" stroke-width="2"/>
+<line x1="616.9" x2="616.9" y1="278.0" y2="296.0" stroke="#355aa1" stroke-width="3"/>
+<text x="1032.0" y="293.0" font-size="18" font-weight="600" fill="#355aa1" text-anchor="end">78.25</text>
+<text x="1154.0" y="293.0" font-size="18" font-weight="600" fill="#355aa1" text-anchor="end">94.48</text>
+<line x1="32.0" x2="1158.0" y1="321.0" y2="321.0" stroke="#d9e2ec" stroke-width="1"/>
+<text x="32.0" y="368.0" font-size="20" font-weight="600" fill="#20344a" text-anchor="start">3840 × 2160</text>
+<text x="32.0" y="397.0" font-size="16" font-weight="400" fill="#506780" text-anchor="start">n = 30</text>
+<text x="216.0" y="361.0" font-size="17" font-weight="600" fill="#086B66" text-anchor="start">macOS</text>
+<rect x="350.0" y="348.0" width="95.17" height="14" fill="#086B66"/>
+<line x1="445.2" x2="493.3" y1="355.0" y2="355.0" stroke="#086B66" stroke-width="2"/>
+<line x1="493.3" x2="493.3" y1="346.0" y2="364.0" stroke="#086B66" stroke-width="3"/>
+<text x="1032.0" y="361.0" font-size="18" font-weight="600" fill="#086B66" text-anchor="end">33.69</text>
+<text x="1154.0" y="361.0" font-size="18" font-weight="600" fill="#086B66" text-anchor="end">50.71</text>
+<text x="216.0" y="403.0" font-size="17" font-weight="600" fill="#355aa1" text-anchor="start">Windows</text>
+<rect x="350.0" y="390.0" width="221.66" height="14" fill="#355aa1"/>
+<line x1="571.7" x2="655.0" y1="397.0" y2="397.0" stroke="#355aa1" stroke-width="2"/>
+<line x1="655.0" x2="655.0" y1="388.0" y2="406.0" stroke="#355aa1" stroke-width="3"/>
+<text x="1032.0" y="403.0" font-size="18" font-weight="600" fill="#355aa1" text-anchor="end">78.46</text>
+<text x="1154.0" y="403.0" font-size="18" font-weight="600" fill="#355aa1" text-anchor="end">107.96</text>
+<line x1="32.0" x2="1158.0" y1="431.0" y2="431.0" stroke="#d9e2ec" stroke-width="1"/>
+<text x="32.0" y="478.0" font-size="20" font-weight="600" fill="#20344a" text-anchor="start">8192 × 5462</text>
+<text x="32.0" y="507.0" font-size="16" font-weight="400" fill="#506780" text-anchor="start">n = 10</text>
+<text x="216.0" y="471.0" font-size="17" font-weight="600" fill="#086B66" text-anchor="start">macOS</text>
+<rect x="350.0" y="458.0" width="396.14" height="14" fill="#086B66"/>
+<line x1="746.1" x2="812.2" y1="465.0" y2="465.0" stroke="#086B66" stroke-width="2"/>
+<line x1="812.2" x2="812.2" y1="456.0" y2="474.0" stroke="#086B66" stroke-width="3"/>
+<text x="1032.0" y="471.0" font-size="18" font-weight="600" fill="#086B66" text-anchor="end">140.23</text>
+<text x="1154.0" y="471.0" font-size="18" font-weight="600" fill="#086B66" text-anchor="end">163.62</text>
+<text x="216.0" y="513.0" font-size="17" font-weight="600" fill="#355aa1" text-anchor="start">Windows</text>
+<rect x="350.0" y="500.0" width="266.24" height="14" fill="#355aa1"/>
+<line x1="616.2" x2="707.3" y1="507.0" y2="507.0" stroke="#355aa1" stroke-width="2"/>
+<line x1="707.3" x2="707.3" y1="498.0" y2="516.0" stroke="#355aa1" stroke-width="3"/>
+<text x="1032.0" y="513.0" font-size="18" font-weight="600" fill="#355aa1" text-anchor="end">94.24</text>
+<text x="1154.0" y="513.0" font-size="18" font-weight="600" fill="#355aa1" text-anchor="end">126.48</text>
+<line x1="32.0" x2="1158.0" y1="541.0" y2="541.0" stroke="#d9e2ec" stroke-width="1"/>
+<rect x="32.0" y="569.0" width="34.00" height="12" fill="#41536e"/>
+<text x="80.0" y="581.0" font-size="17" font-weight="500" fill="#506780" text-anchor="start">Median  中位数</text>
+<line x1="274.0" x2="309.0" y1="575.0" y2="575.0" stroke="#41536e" stroke-width="2"/>
+<line x1="309.0" x2="309.0" y1="566.0" y2="584.0" stroke="#41536e" stroke-width="3"/>
+<text x="324.0" y="581.0" font-size="17" font-weight="500" fill="#506780" text-anchor="start">95th percentile  第 95 百分位</text>
+<text x="1156.0" y="581.0" font-size="17" font-weight="500" fill="#506780" text-anchor="end">a929dcc   ·   1×   ·   no added dwell  无额外停留</text>
+<text x="32.0" y="622.0" font-size="17" font-weight="400" fill="#506780" text-anchor="start">With ten 8K photos, P95 is the slowest sample.     8K 组仅 10 张，P95 为最慢一次。</text>
+</g></svg>

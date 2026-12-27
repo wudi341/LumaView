@@ -27,9 +27,9 @@ The script uses the GitHub CLI for read-only queries. It checks both workflows a
 
 同一提交应通过 Native desktop 三端构建与 Repository audit。脚本只读 GitHub，逐项确认三端测试与仓库扫描确实执行并通过。保留 GitHub 外层 ZIP 的原始字节供校验。脚本验证来源、摘要、许可、可执行权限与归档结构，仅向新目录输出。另对照测量程序的散列，实际运行下载文件。不同构建各自计算摘要，禁止套用旧校验表。
 
-The [original private candidate](validation/1.0.0-beta.1/README.md) predates the separate audit workflow. Keep its original manifest for comparison. [Build 5358352](validation/1.0.0-beta.1/5358352/README.md) has both workflow results and a separate manifest. A successful repository audit still leaves the server-side privacy check open.
+The [original private candidate](validation/1.0.0-beta.1/README.md) predates the separate audit workflow. Keep its original manifest for comparison. [Build a929dcc](validation/1.0.0-beta.1/a929dcc/README.md) has both workflow results and a separate manifest. A successful repository audit still leaves the server-side privacy check open.
 
-[最初的私有候选包](validation/1.0.0-beta.1/README.md)早于独立审计工作流。保留原清单用于对照。[构建 5358352](validation/1.0.0-beta.1/5358352/README.md) 已通过两项工作流，并有独立清单。服务端隐私检查仍需单独完成。
+[最初的私有候选包](validation/1.0.0-beta.1/README.md)早于独立审计工作流。保留原清单用于对照。[构建 a929dcc](validation/1.0.0-beta.1/a929dcc/README.md) 已通过两项工作流，并有独立清单。服务端隐私检查仍需单独完成。
 
 ## 3. Prerelease only · 仅限预发布
 
