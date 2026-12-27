@@ -8,6 +8,10 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
+      compare_beta:
+        description: Compare the packaged viewer with the published beta on each hosted Mac and Windows desktop
+        type: boolean
+        default: false
       endurance:
         description: Verify 10000 numbered photos in one optimized native test session on macOS and Windows
         type: boolean
@@ -39,6 +43,10 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 75
     env:
+      COMPARE_BETA: >-
+        ${{ matrix.arch != 'linux-x86_64' && github.repository == 'wudi341/LumaView' &&
+            github.ref == 'refs/heads/main' &&
+            (inputs.compare_beta || (github.event_name == 'push' && contains(github.event.head_commit.message, '[compare-beta]'))) }}
       MAC_READBACK: >-
         ${{ matrix.arch == 'macos-arm64' &&
             (inputs.mac_readback || (github.event_name == 'push' && contains(github.event.head_commit.message, '[mac-readback]'))) }}
@@ -250,6 +258,33 @@ jobs:
             python3 scripts/bench_gallery_native.py --endurance 10000 "${options[@]}" \
               --binary target/release/lumaview --output target/validation/endurance.json
           fi
+
+      - name: Verify the public beta reference package
+        if: env.COMPARE_BETA == 'true' && runner.environment == 'github-hosted'
+        run: |
+          if [[ "$RUNNER_OS" = Windows ]]; then
+            python scripts/bench_beta_native.py fetch "$RUNNER_TEMP/lumaview-beta-1"
+          else
+            python3 scripts/bench_beta_native.py fetch "$RUNNER_TEMP/lumaview-beta-1"
+          fi
+
+      - name: Compare packaged startup and navigation on the same desktop
+        if: env.COMPARE_BETA == 'true' && runner.environment == 'github-hosted'
+        timeout-minutes: 20
+        run: |
+          if [[ "$RUNNER_OS" = Windows ]]; then
+            interpreter=python
+            candidate=dist/LumaView.exe
+          else
+            interpreter=python3
+            folder=$(mktemp -d)
+            ditto -x -k dist/*.app.zip "$folder"
+            codesign --verify --strict "$folder/LumaView.app"
+            candidate="$folder/LumaView.app/Contents/MacOS/LumaView"
+          fi
+          "$interpreter" scripts/bench_beta_native.py run "$RUNNER_TEMP/lumaview-beta-1" \
+            --binary "$candidate" --startup target/validation/startup.json \
+            --output target/validation/beta-comparison.json
 
       - name: Keep generated measurements and test-fixture readbacks
         if: always() && runner.os != 'Linux' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

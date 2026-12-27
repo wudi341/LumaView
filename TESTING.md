@@ -28,6 +28,53 @@ The native library and endurance reports also include `by_resolution` in their n
 
 原生千图与万图报告的导航结果也提供 `by_resolution`，计时到程序的帧回调，万图专用构建另做回读检查。首帧不计入切换，循环回到第 0 张算一次 8K。P95 取排序后第 ⌈0.95 × 样本数⌉ 项。这些时钟无法测得物理屏幕的显示延迟。
 
+## Startup and orientation · 启动与自动方向
+
+### Same-host comparison · 同机交错测试
+
+The [comparison script](scripts/bench_beta_native.py) checks the repository's annotated Beta 1 tag and its target, then downloads the corresponding archive from the public release. It verifies the recorded archive size, SHA-256 and executable digest. On macOS it also checks the bundle signature. The viewer performs no download. The run command works offline, with GitHub credentials removed, and checks the candidate against the earlier packaged startup report.
+
+[对照脚本](scripts/bench_beta_native.py)先检查本仓库 Beta 1 的带注释标签和目标提交，再从公开发布页下载对应归档。按留存的大小、SHA-256 和可执行文件摘要核验。macOS 另验应用签名。查看器不下载文件。执行步骤离线运行，移除 GitHub 认证变量，并以此前成品启动报告的散列核对候选程序。
+
+In Native desktop, select **compare_beta** on main or include `[compare-beta]` in a main push. The comparison runs on GitHub-hosted Mac and Windows machines only. A separate `[endurance]` selection adds the longer numbered texture tests. To reproduce locally, set BIN to the absolute path of an independently verified executable in the extracted candidate package. Build the release examples first. Use a fresh, disposable desktop and output directory. The first command below is the only one of the three that needs a network connection.
+
+在 Native desktop 的 main 分支选择 **compare_beta**，或在推送到 main 的提交说明中加入 `[compare-beta]`，可在 GitHub 托管的 Mac 和 Windows 运行器上启用对照。`[endurance]` 另行开启万图纹理检查。本地复测先编译优化版示例，将 BIN 设为已独立验证、从候选包解出的程序绝对路径，使用一次性图形桌面和全新输出目录。下方三条命令仅第一条需要联网。
+
+```bash
+python3 scripts/bench_beta_native.py fetch target/verified-beta-1
+python3 scripts/bench_native.py --binary "$BIN" --output target/packaged-startup.json
+python3 scripts/bench_beta_native.py run target/verified-beta-1 --binary "$BIN" \
+  --startup target/packaged-startup.json --output target/paired-startup-and-gallery.json
+```
+
+A is the published beta. B is the new package. Each image runs in 16 fresh processes in four blocks alternating ABBA and BAAB. The trial stores the two programs' executable digests and input hashes. It checks the initial texture dimensions, device, viewport and scale. Compare distributions within each host. The test does not control file or shader caches.
+
+A 为公开测试版，B 为候选包。每张启动图片共开 16 个独立进程，分四组交替执行 ABBA 和 BAAB。记录程序与输入散列，核对初始纹理尺寸、设备、视口与缩放。只在同一台机器内比较分布。文件和着色器缓存未受控制。
+
+The `--check-window` timestamps start at entry to main. The application records GPUI platform creation, the launch callback, first successful image paint and the next frame callback. Decoding overlaps window creation. The boundaries are cumulative. The timer for the whole process also includes launch and shutdown. On older builds, individual startup phases are absent.
+
+`--check-window` 从 main 入口计时。记录 GPUI 平台创建、启动回调、首次成功绘制图片和下一次帧回调。解码与建窗可以重叠，各时刻都是从同一起点累计的耗时。进程总时间还包括进程创建和退出。旧版本没有分段记录。
+
+Each gallery runs in two blocks. The numbered one has 300 JPEGs with no added dwell. The second has 32 consecutive 8K JPEGs with 100 ms between display and the next request. The two cases have different sample counts and pacing. Never pool their results. These package checks use the frame callback. Native texture readback uses the separate test build.
+
+每组图库按两组顺序交错运行。第一组为 300 张编号 JPEG，显示后不另加停留。第二组为 32 张连续 8K JPEG，显示后额外停留 100 毫秒。两者的样本量和节奏不同，不能混合汇总。成品检查计时至帧回调，原生纹理回读使用独立的测试构建。
+
+### Portrait cold starts on Linux · Linux 竖图冷启动
+
+`measure --portraits` writes a generated 6000 × 4000 RGB raster to uncompressed TIFF and lossless WebP, both tagged for a clockwise quarter-turn. In a 1× X11 session, the cold test waits for both color marks in the expected positions on the 4000 × 6000 portrait. It samples the child process high-water mark immediately after detecting those pixels. Only temporary file copies receive the page-cache advice. Verify zero resident pages for both files in the cold trials.
+
+`measure --portraits` 将同一张 6000 × 4000 RGB 测试图写为未压缩 TIFF 和无损 WebP，两者均标记顺时针旋转 90 度。1× X11 测试等待两个色块同时出现在 4000 × 6000 竖拍画面的正确位置，随后立即读取子进程的内存高水位。缓存提示只作用于临时副本。冷文件组必须核对程序和图片的驻留页数均为零。
+
+```bash
+target/release/examples/measure target/portraits --portraits
+for format in tiff webp; do
+  python3 scripts/bench_pair_x11.py --mode cold --portrait "$format" \
+    --baseline "$BASE" --baseline-sha256 "$BASE_SHA" \
+    --candidate "$NEXT" --candidate-sha256 "$NEXT_SHA" \
+    --fixtures target/portraits --blocks 2 --runs 3 >"target/cold-$format.json"
+done
+```
+
 ## Reproducing the beta checks
 
 ### Recent file privacy · 最近记录隐私

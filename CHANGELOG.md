@@ -2,6 +2,9 @@
 
 ## 1.0.0-beta.2 · In development
 
+- Downsample static TIFF and WebP images before applying EXIF orientation. A rotated or mirrored fit uses the same sample positions as the upright fit and avoids rotating a second source-sized image.
+- Check display names before a commit and recognize common encoded forms of email addresses in the repository audit.
+- Add startup timing boundaries and an opt-in comparison of the current package and the published beta on the same desktop.
 - During rapid browsing through small JPEGs, keep the next image first and use the spare preview slot to look up to five positions ahead in either direction. Keep existing decode and memory limits. A failed preload never reserves a later foreground request.
 - Report switching times by source resolution. The Linux comparison can exercise both directions and record when the window title and numbered pixels each match.
 
@@ -27,6 +30,9 @@
 
 ## 1.0.0-beta.2 · 开发中
 
+- 静态 TIFF 和 WebP 先缩小再校正 EXIF 方向。旋转、镜像后的预览与正向预览采用同一组源图采样位置，省去为旋转生成的第二份全尺寸图像。
+- 提交前检查显示名，仓库审计识别常见编码形式的邮箱地址。
+- 增加首帧分段计时，可在同一台机器上对比开发包与已发布的 Beta。
 - 快速连续浏览小幅 JPEG 时优先预取紧邻图片，空闲的预览名额可沿前进或后退方向查看最多五个位置。沿用现有并发解码和内存上限，失效的预取不占用前台请求。
 - 按原图分辨率统计切图耗时。Linux 对照测试支持两个方向，可分别记录标题与编号像素匹配的时刻。
 
