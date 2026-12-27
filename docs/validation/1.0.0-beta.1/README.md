@@ -6,6 +6,10 @@
 
 **私有候选构建，2026-12-27。** 三端托管任务均通过。下列结果只对应清单中的五个文件。即使版本号相同，重新构建也须单独核验。暂缓公开，正式版仍待实体设备验收。
 
+For a later comparison of the navigation changes see [JPEG performance and 120 launch controls](NAVIGATION.md). Its local builds have separate executable hashes.
+
+后续优化的独立对照见 [JPEG 切换与 120 次启动测试](NAVIGATION.md)，其中的本地构建另有程序散列。
+
 ## Package evidence · 成品检查
 
 - **macOS 15 arm64** · SHA-256 of the downloaded application ZIP and DMG matched. The runner verified the ad hoc signature, mounted the DMG read-only and compared the app executable, metadata, icon, notices and Applications link. Launch Services and real NSOpenPanel modes and cancellation were exercised. A separate instrumented build read back Metal textures before and after rotation.

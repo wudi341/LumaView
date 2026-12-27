@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="770" viewBox="0 0 1160 770">
+<title>JPEG navigation, median and 95th percentile</title>
+<desc>Control and test builds run twice each in an isolated X11 window with llvmpipe. Times end at a matching title and visible color marker. The preview is not necessarily the final fit texture.</desc>
+<rect width="1160" height="770" fill="#fafbfd" rx="16"/>
+<g font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif">
+<text x="32" y="47" font-size="30" font-weight="700" fill="#142738" text-anchor="start">JPEG navigation   /   连续切图</text>
+<text x="1125" y="46" font-size="18" font-weight="500" fill="#445d75" text-anchor="end">X11   ·   llvmpipe   ·   64 MiB cache</text>
+<line x1="36" y1="89" x2="60" y2="89" stroke="#586d91" stroke-width="6"/>
+<text x="72" y="95" font-size="18" font-weight="600" fill="#586d91" text-anchor="start">6833d5c  ·  原版本</text>
+<line x1="271" y1="89" x2="295" y2="89" stroke="#007865" stroke-width="6"/>
+<text x="307" y="95" font-size="18" font-weight="600" fill="#007865" text-anchor="start">dd81cad  ·  优化后</text>
+<text x="1125" y="95" font-size="17" font-weight="400" fill="#445d75" text-anchor="end">Time to matching title and pixels  /  标题和像素同时匹配</text>
+<text x="33" y="145" font-size="16" font-weight="600" fill="#445d75" text-anchor="start">Input &amp; dwell / 输入与停留</text>
+<text x="900" y="145" font-size="17" font-weight="600" fill="#142738" text-anchor="end">Median</text>
+<text x="996" y="145" font-size="17" font-weight="600" fill="#142738" text-anchor="end">P95</text>
+<text x="1126" y="145" font-size="17" font-weight="600" fill="#142738" text-anchor="end">Peak MiB</text>
+<text x="250.0" y="145" font-size="15" font-weight="400" fill="#445d75" text-anchor="middle">0</text>
+<line x1="250.0" y1="158" x2="250.0" y2="668" stroke="#d9e2eb" stroke-width="1"/>
+<text x="358.8" y="145" font-size="15" font-weight="400" fill="#445d75" text-anchor="middle">40</text>
+<line x1="358.8" y1="158" x2="358.8" y2="668" stroke="#d9e2eb" stroke-width="1"/>
+<text x="467.6" y="145" font-size="15" font-weight="400" fill="#445d75" text-anchor="middle">80</text>
+<line x1="467.6" y1="158" x2="467.6" y2="668" stroke="#d9e2eb" stroke-width="1"/>
+<text x="576.4" y="145" font-size="15" font-weight="400" fill="#445d75" text-anchor="middle">120</text>
+<line x1="576.4" y1="158" x2="576.4" y2="668" stroke="#d9e2eb" stroke-width="1"/>
+<text x="685.2" y="145" font-size="15" font-weight="400" fill="#445d75" text-anchor="middle">160</text>
+<line x1="685.2" y1="158" x2="685.2" y2="668" stroke="#d9e2eb" stroke-width="1"/>
+<text x="794.0" y="145" font-size="15" font-weight="400" fill="#445d75" text-anchor="middle">200 ms</text>
+<line x1="794.0" y1="158" x2="794.0" y2="668" stroke="#d9e2eb" stroke-width="1"/>
+<line x1="32" y1="158" x2="1125" y2="158" stroke="#d9e2eb" stroke-width="1"/>
+<text x="33" y="193" font-size="19" font-weight="700" fill="#142738" text-anchor="start">1920×1080   1×</text>
+<text x="33" y="220" font-size="15" font-weight="400" fill="#445d75" text-anchor="start">25 ms   ·   n = 192</text>
+<line x1="250" y1="186" x2="353.62" y2="186" stroke="#586d91" stroke-width="7"/>
+<line x1="353.62" y1="186" x2="398.7" y2="186" stroke="#586d91" stroke-width="1.7"/>
+<circle cx="398.7" cy="186" r="3.5" fill="#586d91"/>
+<text x="900" y="192" font-size="18" font-weight="600" fill="#586d91" text-anchor="end">38.1</text>
+<text x="996" y="192" font-size="18" font-weight="600" fill="#586d91" text-anchor="end">54.7</text>
+<text x="1126" y="192" font-size="18" font-weight="600" fill="#586d91" text-anchor="end">274.0</text>
+<line x1="250" y1="215" x2="303.9" y2="215" stroke="#007865" stroke-width="7"/>
+<line x1="303.9" y1="215" x2="356.1" y2="215" stroke="#007865" stroke-width="1.7"/>
+<circle cx="356.1" cy="215" r="3.5" fill="#007865"/>
+<text x="900" y="221" font-size="18" font-weight="600" fill="#007865" text-anchor="end">19.8</text>
+<text x="996" y="221" font-size="18" font-weight="600" fill="#007865" text-anchor="end">39.0</text>
+<text x="1126" y="221" font-size="18" font-weight="600" fill="#007865" text-anchor="end">250.8</text>
+<line x1="32" y1="243" x2="1125" y2="243" stroke="#d9e2eb" stroke-width="1"/>
+<text x="33" y="278" font-size="19" font-weight="700" fill="#142738" text-anchor="start">3840×2160   1×</text>
+<text x="33" y="305" font-size="15" font-weight="400" fill="#445d75" text-anchor="start">25 ms   ·   n = 192</text>
+<line x1="250" y1="271" x2="401.06" y2="271" stroke="#586d91" stroke-width="7"/>
+<line x1="401.06" y1="271" x2="470.33" y2="271" stroke="#586d91" stroke-width="1.7"/>
+<circle cx="470.33" cy="271" r="3.5" fill="#586d91"/>
+<text x="900" y="277" font-size="18" font-weight="600" fill="#586d91" text-anchor="end">55.5</text>
+<text x="996" y="277" font-size="18" font-weight="600" fill="#586d91" text-anchor="end">81.0</text>
+<text x="1126" y="277" font-size="18" font-weight="600" fill="#586d91" text-anchor="end">261.4</text>
+<line x1="250" y1="300" x2="311.25" y2="300" stroke="#007865" stroke-width="7"/>
+<line x1="311.25" y1="300" x2="365.06" y2="300" stroke="#007865" stroke-width="1.7"/>
+<circle cx="365.06" cy="300" r="3.5" fill="#007865"/>
+<text x="900" y="306" font-size="18" font-weight="600" fill="#007865" text-anchor="end">22.5</text>
+<text x="996" y="306" font-size="18" font-weight="600" fill="#007865" text-anchor="end">42.3</text>
+<text x="1126" y="306" font-size="18" font-weight="600" fill="#007865" text-anchor="end">279.1</text>
+<line x1="32" y1="328" x2="1125" y2="328" stroke="#d9e2eb" stroke-width="1"/>
+<text x="33" y="363" font-size="19" font-weight="700" fill="#142738" text-anchor="start">3840×2160   2×</text>
+<text x="33" y="390" font-size="15" font-weight="400" fill="#445d75" text-anchor="start">25 ms   ·   n = 192</text>
+<line x1="250" y1="356" x2="497.37" y2="356" stroke="#586d91" stroke-width="7"/>
+<line x1="497.37" y1="356" x2="632.14" y2="356" stroke="#586d91" stroke-width="1.7"/>
+<circle cx="632.14" cy="356" r="3.5" fill="#586d91"/>
+<text x="900" y="362" font-size="18" font-weight="600" fill="#586d91" text-anchor="end">90.9</text>
+<text x="996" y="362" font-size="18" font-weight="600" fill="#586d91" text-anchor="end">140.5</text>
+<text x="1126" y="362" font-size="18" font-weight="600" fill="#586d91" text-anchor="end">426.7</text>
+<line x1="250" y1="385" x2="322.4" y2="385" stroke="#007865" stroke-width="7"/>
+<line x1="322.4" y1="385" x2="384.66" y2="385" stroke="#007865" stroke-width="1.7"/>
+<circle cx="384.66" cy="385" r="3.5" fill="#007865"/>
+<text x="900" y="391" font-size="18" font-weight="600" fill="#007865" text-anchor="end">26.6</text>
+<text x="996" y="391" font-size="18" font-weight="600" fill="#007865" text-anchor="end">49.5</text>
+<text x="1126" y="391" font-size="18" font-weight="600" fill="#007865" text-anchor="end">312.8</text>
+<line x1="32" y1="413" x2="1125" y2="413" stroke="#d9e2eb" stroke-width="1"/>
+<text x="33" y="448" font-size="19" font-weight="700" fill="#142738" text-anchor="start">3840×2160   1×</text>
+<text x="33" y="475" font-size="15" font-weight="400" fill="#445d75" text-anchor="start">100 ms   ·   n = 192</text>
+<line x1="250" y1="441" x2="283.97" y2="441" stroke="#586d91" stroke-width="7"/>
+<line x1="283.97" y1="441" x2="384.26" y2="441" stroke="#586d91" stroke-width="1.7"/>
+<circle cx="384.26" cy="441" r="3.5" fill="#586d91"/>
+<text x="900" y="447" font-size="18" font-weight="600" fill="#586d91" text-anchor="end">12.5</text>
+<text x="996" y="447" font-size="18" font-weight="600" fill="#586d91" text-anchor="end">49.4</text>
+<text x="1126" y="447" font-size="18" font-weight="600" fill="#586d91" text-anchor="end">271.6</text>
+<line x1="250" y1="470" x2="291.58" y2="470" stroke="#007865" stroke-width="7"/>
+<line x1="291.58" y1="470" x2="356.58" y2="470" stroke="#007865" stroke-width="1.7"/>
+<circle cx="356.58" cy="470" r="3.5" fill="#007865"/>
+<text x="900" y="476" font-size="18" font-weight="600" fill="#007865" text-anchor="end">15.3</text>
+<text x="996" y="476" font-size="18" font-weight="600" fill="#007865" text-anchor="end">39.2</text>
+<text x="1126" y="476" font-size="18" font-weight="600" fill="#007865" text-anchor="end">278.2</text>
+<line x1="32" y1="498" x2="1125" y2="498" stroke="#d9e2eb" stroke-width="1"/>
+<text x="33" y="533" font-size="19" font-weight="700" fill="#142738" text-anchor="start">3840×2160   2×</text>
+<text x="33" y="560" font-size="15" font-weight="400" fill="#445d75" text-anchor="start">100 ms   ·   n = 128</text>
+<line x1="250" y1="526" x2="357.92" y2="526" stroke="#586d91" stroke-width="7"/>
+<line x1="357.92" y1="526" x2="584.83" y2="526" stroke="#586d91" stroke-width="1.7"/>
+<circle cx="584.83" cy="526" r="3.5" fill="#586d91"/>
+<text x="900" y="532" font-size="18" font-weight="600" fill="#586d91" text-anchor="end">39.7</text>
+<text x="996" y="532" font-size="18" font-weight="600" fill="#586d91" text-anchor="end">123.1</text>
+<text x="1126" y="532" font-size="18" font-weight="600" fill="#586d91" text-anchor="end">384.7</text>
+<line x1="250" y1="555" x2="330.43" y2="555" stroke="#007865" stroke-width="7"/>
+<line x1="330.43" y1="555" x2="451.05" y2="555" stroke="#007865" stroke-width="1.7"/>
+<circle cx="451.05" cy="555" r="3.5" fill="#007865"/>
+<text x="900" y="561" font-size="18" font-weight="600" fill="#007865" text-anchor="end">29.6</text>
+<text x="996" y="561" font-size="18" font-weight="600" fill="#007865" text-anchor="end">73.9</text>
+<text x="1126" y="561" font-size="18" font-weight="600" fill="#007865" text-anchor="end">326.4</text>
+<line x1="32" y1="583" x2="1125" y2="583" stroke="#d9e2eb" stroke-width="1"/>
+<text x="33" y="618" font-size="19" font-weight="700" fill="#142738" text-anchor="start">8192×5462   1×</text>
+<text x="33" y="645" font-size="15" font-weight="400" fill="#445d75" text-anchor="start">25 ms   ·   n = 128</text>
+<line x1="250" y1="611" x2="466.08" y2="611" stroke="#586d91" stroke-width="7"/>
+<line x1="466.08" y1="611" x2="744.27" y2="611" stroke="#586d91" stroke-width="1.7"/>
+<circle cx="744.27" cy="611" r="3.5" fill="#586d91"/>
+<text x="900" y="617" font-size="18" font-weight="600" fill="#586d91" text-anchor="end">79.4</text>
+<text x="996" y="617" font-size="18" font-weight="600" fill="#586d91" text-anchor="end">181.7</text>
+<text x="1126" y="617" font-size="18" font-weight="600" fill="#586d91" text-anchor="end">233.8</text>
+<line x1="250" y1="640" x2="452.81" y2="640" stroke="#007865" stroke-width="7"/>
+<line x1="452.81" y1="640" x2="720.18" y2="640" stroke="#007865" stroke-width="1.7"/>
+<circle cx="720.18" cy="640" r="3.5" fill="#007865"/>
+<text x="900" y="646" font-size="18" font-weight="600" fill="#007865" text-anchor="end">74.6</text>
+<text x="996" y="646" font-size="18" font-weight="600" fill="#007865" text-anchor="end">172.9</text>
+<text x="1126" y="646" font-size="18" font-weight="600" fill="#007865" text-anchor="end">231.3</text>
+<line x1="32" y1="668" x2="1125" y2="668" stroke="#d9e2eb" stroke-width="1"/>
+<text x="33" y="703" font-size="17" font-weight="400" fill="#445d75" text-anchor="start">Thick bar = median, dot = P95, both in ms. Peak is the higher process high-water mark across two runs.</text>
+<text x="33" y="735" font-size="17" font-weight="400" fill="#445d75" text-anchor="start">粗线为中位数，圆点为 P95，单位为毫秒。取两轮中的较高进程峰值。首次预览出现后，停止翻页才恢复完整细节。</text>
+</g>
+</svg>
