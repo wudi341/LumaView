@@ -1,0 +1,13 @@
+{
+  "steps": 96,
+  "positive_control": 1,
+  "active": 96,
+  "other": 0,
+  "cpu_s": 1.2,
+  "memory": {
+    "VmHWM": 225.89,
+    "VmRSS": 225.89,
+    "descriptors": 28,
+    "threads": 43
+  }
+}

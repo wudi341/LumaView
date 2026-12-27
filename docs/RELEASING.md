@@ -1,6 +1,6 @@
 # Release checklist · 发布清单
 
-**Current release gate is closed.** This document describes a manual process. Normal pushes and pull requests can build packages and run checks. Neither workflow changes repository visibility, creates a tag or publishes a release.
+**Publication is on hold.** This document describes a manual process. Normal pushes and pull requests can build packages and run checks. Neither workflow changes repository visibility, creates a tag or publishes a release.
 
 **当前暂缓公开。** 本文记录人工发布流程。普通推送和拉取请求可以构建及测试，不会切换仓库可见性、创建标签或上传 Release。
 
@@ -29,7 +29,7 @@ The script uses the GitHub CLI for read-only queries. It checks the repository, 
 
 ## 3. Prerelease only · 仅限预发布
 
-When all privacy gates and the owner's authorization are satisfied, verify repository visibility through an anonymous read. Point an annotated prerelease tag at the exact tested revision. Prepare a draft GitHub prerelease with the bilingual release notes. Attach only these files for the first beta.
+When all privacy gates and the owner's authorization are satisfied, verify repository visibility through an anonymous read. Point an annotated prerelease tag at the exact tested revision. Prepare a draft GitHub prerelease with the [bilingual release notes](releases/v1.0.0-beta.1.md). Attach only these files for the first beta.
 
 当隐私检查通过且具备仓库所有者授权时，先以未登录方式核对公开状态。带注释的测试版标签必须指向实际验收提交。使用双语说明创建预发布草稿。首次测试版只附下列文件。
 

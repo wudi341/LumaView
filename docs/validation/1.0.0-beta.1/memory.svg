@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1140" height="660" viewBox="0 0 1140 660">
+<title>Resident memory while browsing 10,000 images</title>
+<desc>Process memory in MiB. Linux uses the distributed app. Mac and Windows use a separate optimized GPU readback build.</desc>
+<rect width="1140" height="660" rx="15" fill="#fafbfe"/>
+<g font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif">
+<text x="32" y="46" font-size="30" font-weight="700" fill="#20293b" text-anchor="start">10,000 image changes</text>
+<text x="1105" y="44" font-size="20" font-weight="600" fill="#506078" text-anchor="end">LumaView  1.0.0-beta.1</text>
+<text x="32" y="82" font-size="20" font-weight="400" fill="#506078" text-anchor="start">连续浏览一万张 JPEG   /   Resident memory by image number, MiB</text>
+<text x="33" y="131" font-size="17" font-weight="600" fill="#506078" text-anchor="start">Runner</text>
+<text x="994" y="131" font-size="17" font-weight="600" fill="#506078" text-anchor="end">Peak</text>
+<text x="1106" y="131" font-size="17" font-weight="600" fill="#506078" text-anchor="end">Idle</text>
+<text x="232.0" y="131" font-size="17" font-weight="400" fill="#506078" text-anchor="middle">0</text>
+<text x="389.0" y="131" font-size="17" font-weight="400" fill="#506078" text-anchor="middle">2,500</text>
+<text x="546.0" y="131" font-size="17" font-weight="400" fill="#506078" text-anchor="middle">5,000</text>
+<text x="703.0" y="131" font-size="17" font-weight="400" fill="#506078" text-anchor="middle">7,500</text>
+<text x="860.0" y="131" font-size="17" font-weight="400" fill="#506078" text-anchor="middle">10,000</text>
+<line x1="232" y1="263.0" x2="860" y2="263.0" stroke="#dce2ee"/>
+<text x="217" y="269.0" font-size="15" font-weight="400" fill="#506078" text-anchor="end">0</text>
+<line x1="232" y1="209.5" x2="860" y2="209.5" stroke="#dce2ee"/>
+<text x="217" y="215.5" font-size="15" font-weight="400" fill="#506078" text-anchor="end">150</text>
+<line x1="232" y1="156.0" x2="860" y2="156.0" stroke="#dce2ee"/>
+<text x="217" y="162.0" font-size="15" font-weight="400" fill="#506078" text-anchor="end">300</text>
+<line x1="232.0" y1="156" x2="232.0" y2="263" stroke="#dce2ee"/>
+<line x1="389.0" y1="156" x2="389.0" y2="263" stroke="#dce2ee"/>
+<line x1="546.0" y1="156" x2="546.0" y2="263" stroke="#dce2ee"/>
+<line x1="703.0" y1="156" x2="703.0" y2="263" stroke="#dce2ee"/>
+<line x1="860.0" y1="156" x2="860.0" y2="263" stroke="#dce2ee"/>
+<polyline points="247.7,171.74 263.4,173.1 279.1,171.48 294.8,172.38 310.5,173.35 326.2,172.6 341.9,174.82 357.6,172.07 373.3,172.16 389.0,170.61 404.7,171.35 420.4,174.97 436.1,172.92 451.8,170.1 467.5,174.03 483.2,169.54 498.9,168.18 514.6,170.07 530.3,175.55 546.0,174.54 561.7,173.13 577.4,169.97 593.1,173.15 608.8,176.69 624.5,177.22 640.2,175.39 655.9,173.18 671.6,174.77 687.3,169.13 703.0,173.65 718.7,172.01 734.4,174.56 750.1,173.87 765.8,168.14 781.5,175.69 797.2,172.03 812.9,173.9 828.6,173.32 844.3,168.85 860.0,175.28" fill="none" stroke="#13796f" stroke-width="2.8" stroke-linejoin="round"/>
+<circle cx="247.7" cy="171.74" r="4.2" fill="#13796f"/>
+<circle cx="860.0" cy="175.28" r="4.2" fill="#13796f"/>
+<text x="32" y="207" font-size="22" font-weight="700" fill="#13796f" text-anchor="start">Linux X11</text>
+<text x="32" y="236" font-size="17" font-weight="400" fill="#506078" text-anchor="start">Package · 60 s</text>
+<text x="994" y="218" font-size="22" font-weight="600" fill="#20293b" text-anchor="end">270.1</text>
+<text x="1106" y="218" font-size="22" font-weight="600" fill="#20293b" text-anchor="end">240.4</text>
+<line x1="232" y1="411.0" x2="860" y2="411.0" stroke="#dce2ee"/>
+<text x="217" y="417.0" font-size="15" font-weight="400" fill="#506078" text-anchor="end">0</text>
+<line x1="232" y1="357.5" x2="860" y2="357.5" stroke="#dce2ee"/>
+<text x="217" y="363.5" font-size="15" font-weight="400" fill="#506078" text-anchor="end">150</text>
+<line x1="232" y1="304.0" x2="860" y2="304.0" stroke="#dce2ee"/>
+<text x="217" y="310.0" font-size="15" font-weight="400" fill="#506078" text-anchor="end">300</text>
+<line x1="232.0" y1="304" x2="232.0" y2="411" stroke="#dce2ee"/>
+<line x1="389.0" y1="304" x2="389.0" y2="411" stroke="#dce2ee"/>
+<line x1="546.0" y1="304" x2="546.0" y2="411" stroke="#dce2ee"/>
+<line x1="703.0" y1="304" x2="703.0" y2="411" stroke="#dce2ee"/>
+<line x1="860.0" y1="304" x2="860.0" y2="411" stroke="#dce2ee"/>
+<polyline points="238.28,352.48 244.56,343.88 250.84,339.46 257.18,339.96 263.4,339.89 269.68,339.0 275.96,338.48 282.24,335.99 288.58,334.28 294.86,333.69 301.14,333.0 307.36,331.02 313.64,329.51 319.98,329.36 326.26,329.42 332.54,327.71 338.76,327.67 345.1,327.62 351.38,327.58 357.66,327.53 363.88,327.47 370.16,327.43 376.5,327.39 382.72,327.34 389.0,327.29 395.34,327.25 401.62,327.2 407.9,326.37 414.12,326.33 420.4,326.3 426.74,325.72 432.96,323.82 439.3,324.52 445.58,324.5 451.86,322.83 458.08,322.82 464.42,322.75 470.64,322.75 476.92,322.16 483.2,322.12 489.48,322.08 495.82,319.83 502.04,319.79 508.32,319.75 514.6,319.71 521.01,319.53 527.22,319.63 533.44,319.52 539.72,319.56 546.06,319.52 552.34,319.49 558.56,318.7 564.84,319.42 571.12,319.38 577.46,319.35 583.68,318.43 589.96,319.28 596.24,319.24 602.52,318.39 608.86,319.19 615.08,318.4 621.36,319.1 627.7,319.07 633.92,318.14 640.26,319.0 646.54,318.97 652.82,318.93 659.1,318.79 665.38,318.86 671.6,318.82 677.88,318.79 684.16,318.75 690.5,317.91 696.72,317.02 703.0,317.73 709.28,317.69 715.62,317.62 721.9,317.54 728.12,316.58 734.46,317.34 740.74,317.32 746.96,317.25 753.24,317.06 759.52,316.34 765.8,317.03 772.14,316.95 778.42,316.87 784.64,316.05 790.92,316.73 797.26,316.65 803.48,316.58 809.76,315.75 816.1,316.4 822.32,315.04 828.6,315.73 834.94,315.65 841.16,315.56 847.5,315.48 853.78,315.42 860.0,314.74" fill="none" stroke="#6550c6" stroke-width="2.8" stroke-linejoin="round"/>
+<circle cx="238.28" cy="352.48" r="4.2" fill="#6550c6"/>
+<circle cx="860.0" cy="314.74" r="4.2" fill="#6550c6"/>
+<text x="32" y="355" font-size="22" font-weight="700" fill="#6550c6" text-anchor="start">macOS</text>
+<text x="32" y="384" font-size="17" font-weight="400" fill="#506078" text-anchor="start">Test · 5 s</text>
+<text x="994" y="366" font-size="22" font-weight="600" fill="#20293b" text-anchor="end">273.6</text>
+<text x="1106" y="366" font-size="22" font-weight="600" fill="#20293b" text-anchor="end">269.8</text>
+<line x1="232" y1="559.0" x2="860" y2="559.0" stroke="#dce2ee"/>
+<text x="217" y="565.0" font-size="15" font-weight="400" fill="#506078" text-anchor="end">0</text>
+<line x1="232" y1="505.5" x2="860" y2="505.5" stroke="#dce2ee"/>
+<text x="217" y="511.5" font-size="15" font-weight="400" fill="#506078" text-anchor="end">150</text>
+<line x1="232" y1="452.0" x2="860" y2="452.0" stroke="#dce2ee"/>
+<text x="217" y="458.0" font-size="15" font-weight="400" fill="#506078" text-anchor="end">300</text>
+<line x1="232.0" y1="452" x2="232.0" y2="559" stroke="#dce2ee"/>
+<line x1="389.0" y1="452" x2="389.0" y2="559" stroke="#dce2ee"/>
+<line x1="546.0" y1="452" x2="546.0" y2="559" stroke="#dce2ee"/>
+<line x1="703.0" y1="452" x2="703.0" y2="559" stroke="#dce2ee"/>
+<line x1="860.0" y1="452" x2="860.0" y2="559" stroke="#dce2ee"/>
+<polyline points="238.28,511.68 244.56,510.66 250.84,509.71 257.12,509.67 263.4,508.64 269.68,512.9 276.02,511.56 282.24,510.2 288.52,509.44 294.8,509.61 301.08,509.35 307.42,510.0 313.64,509.71 319.92,509.38 326.2,509.59 332.48,511.47 338.76,510.78 345.1,511.21 351.32,511.6 357.6,513.17 363.94,512.92 370.16,513.25 376.44,513.51 382.72,512.98 389.0,512.36 395.28,513.65 401.62,517.58 407.9,520.62 414.12,520.34 420.4,522.1 426.68,521.72 432.96,521.69 439.24,522.05 445.52,521.43 451.8,520.41 458.08,521.74 464.36,521.68 470.64,521.92 476.98,521.41 483.2,522.0 489.48,523.62 495.76,521.05 502.04,523.18 508.38,520.75 514.66,519.28 520.88,521.28 527.16,521.3 533.44,523.49 539.78,521.34 546.0,521.59 552.28,520.73 558.56,520.77 564.84,520.93 571.12,520.74 577.46,519.37 583.68,520.78 589.96,521.14 596.24,521.32 602.52,522.6 608.8,522.02 615.08,521.46 621.36,521.49 627.7,521.71 633.92,521.43 640.2,520.26 646.48,521.64 652.76,521.4 659.04,521.64 665.32,520.76 671.6,521.67 677.94,521.03 684.16,521.38 690.5,520.79 696.72,522.15 703.06,520.32 709.28,521.75 715.56,522.06 721.84,521.97 728.18,521.78 734.46,522.35 740.68,521.72 746.96,522.11 753.24,522.29 759.52,522.01 765.8,520.28 772.08,521.3 778.36,521.65 784.64,521.94 790.92,521.75 797.2,522.01 803.48,521.76 809.76,521.69 816.04,522.34 822.32,521.72 828.6,520.37 834.88,521.65 841.16,521.6 847.44,523.76 853.72,521.65 860.0,521.9" fill="none" stroke="#2362bb" stroke-width="2.8" stroke-linejoin="round"/>
+<circle cx="238.28" cy="511.68" r="4.2" fill="#2362bb"/>
+<circle cx="860.0" cy="521.9" r="4.2" fill="#2362bb"/>
+<text x="32" y="503" font-size="22" font-weight="700" fill="#2362bb" text-anchor="start">Windows</text>
+<text x="32" y="532" font-size="17" font-weight="400" fill="#506078" text-anchor="start">Test · 5 s</text>
+<text x="994" y="514" font-size="22" font-weight="600" fill="#20293b" text-anchor="end">142.3</text>
+<text x="1106" y="514" font-size="22" font-weight="600" fill="#20293b" text-anchor="end">38.3</text>
+<line x1="32" y1="587" x2="1105" y2="587" stroke="#dce2ee"/>
+<text x="32" y="617" font-size="17" font-weight="400" fill="#506078" text-anchor="start">Linux uses the distributed app. Mac and Windows use a separate build with GPU readback.</text>
+<text x="32" y="643" font-size="16" font-weight="400" fill="#506078" text-anchor="start">Linux 使用分发程序，另两端使用独立渲染回读构建。各平台采样间隔不同，请分行观察趋势。</text>
+</g>
+</svg>

@@ -1,0 +1,37 @@
+{
+  "candidate": "9ebe495b658dbee8a349972027ede16582d37bc4",
+  "repeat": "1df4b90169192a295aed070865cdbdf5d915da0d",
+  "workflow": "https://github.com/wudi341/LumaView/actions/runs/52081230588",
+  "payloads": {
+    "linux-x86_64": {
+      "ci_zip_sha256": "31ca7926a4cb8abf39e9579311331f6dd034943d3c2a9310c5ad2655565498f5",
+      "executable_sha256": "949cc0563fe36980a4af5e8d77380048c7b43fda0228d4324698217520d239f6",
+      "payload_files": 8,
+      "identical_files": 8,
+      "different_files": [],
+      "changed_bytes": {}
+    },
+    "macos-arm64": {
+      "ci_zip_sha256": "31686a05b938a057e9c893196380cc1a9fe2649e04eeb6b6ddff8e908a8badd9",
+      "executable_sha256": "f7c0ee35c9a6d06aae7511de2155706e1319fc01e6a8500602367481b4f1a5cf",
+      "payload_files": 9,
+      "identical_files": 9,
+      "different_files": [],
+      "changed_bytes": {}
+    },
+    "windows-x86_64": {
+      "ci_zip_sha256": "ba072035dc0b68f10bb85f6cea85c66c2dadbf877b709eefce496b78f9a31267",
+      "executable_sha256": "8767da677d7901e090079d79ae217cda142832b2454d7bb2b8c88d4f1601aae8",
+      "payload_files": 6,
+      "identical_files": 5,
+      "different_files": [
+        "LumaView.exe"
+      ],
+      "changed_bytes": {
+        "coff_timestamp": 2,
+        "debug_timestamp": 6,
+        "codeview_guid": 16
+      }
+    }
+  }
+}

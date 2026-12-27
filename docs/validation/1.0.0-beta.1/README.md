@@ -18,6 +18,24 @@ macOS 以只读方式挂载 DMG，核对应用 ZIP、临时签名、可执行文
 
 三端许可文本与本地对应目标的依赖图一致，测量所用可执行文件与交付文件中的程序哈希一致。各成品均未启用 HEVC 解码器和原生测试功能。macOS 使用离线 Metal 着色器。
 
+## License inventory · 许可明细
+
+[Dependency CSV](dependencies.csv) · [Generator](inventory.py) · [Distribution terms](../../../THIRD_PARTY.md)
+
+The CSV contains all 709 external locked packages. The three platform columns mark inclusion in the default normal dependency graph, not reachability of an individual function in the final executable. 581 distinct package versions appear on at least one platform. Of those, 285 occur on all three and 46 use a versioned supplemental notice. All three lists were compared with the package text files by crate name and version. The optional HEVC implementation, developer utilities and other target-only dependencies are still visible in the lockfile. The license column preserves the original spelling from each manifest. The first column hashes the crate archive, not a compiled library.
+
+明细列出锁文件中的 709 个外部包。平台列表示是否进入该平台的默认常规依赖图，不能据此判断某个函数是否被最终链接。三端去重共 581 个包版本，其中 285 个为三端共有，46 个使用按版本登记的补充声明。按名称和版本与三端成品中的文本逐项核对。可选的 HEVC 实现、开发工具和其他平台依赖仍可见于锁文件。许可列保留上游原始写法。首列为 crate 归档散列。
+
+Reproduce at the repository root with Python 3.11 or later. This reporting script uses Python's built-in TOML reader. It does not change the binary build requirements.
+
+在仓库根目录用 Python 3.11 或更高版本执行以下命令可重新生成清单。报告脚本需要内置 TOML 读取器，程序本身的构建要求不变。
+
+```sh
+mkdir -p target
+python3 docs/validation/1.0.0-beta.1/inventory.py > target/beta-dependencies.csv
+cmp target/beta-dependencies.csv docs/validation/1.0.0-beta.1/dependencies.csv
+```
+
 ## Recorded timings · 实测计时
 
 Compare within a row and measurement method. The hosted Mac and Windows values measure application entry to the next native frame callback after painting. Normal filesystem and driver caches were retained. This is not physical scanout. The Linux check observes client pixels from process creation on a separate Debian 13 machine using Xvfb, Openbox and llvmpipe. No machine-wide cache was flushed.
@@ -39,9 +57,9 @@ Each cell reports median frame latency and median per-process peak memory. The f
 | [Windows](windows-x86_64/gallery.json) | 53.22 ms | 144.47 ms | 132.21 MiB | 66.50 MiB |
 | [Linux X11](linux-x86_64/browse.json) | 12.50 ms | 35.69 ms | 251.46 MiB | 223.39 MiB |
 
-The hosted tests sample idle memory around five seconds into a pause. Linux waits one second, then another five. Process memory includes work outside the decoded-image cache. The Windows 8K tail remains a follow-up for a real GPU.
+The hosted tests wait two seconds and sample idle CPU over the next five, recording memory at the end. Linux waits one second, then another five. Process memory includes work outside the decoded-image cache. The Windows 8K tail remains a follow-up for a real GPU.
 
-托管任务在暂停约五秒后采样，Linux 等待一秒再测五秒。进程占用还包括解码缓存以外的资源。Windows 8K 切换长尾仍需在真实 GPU 上复查。
+托管任务暂停两秒后测量五秒 CPU，在区间末尾采样内存。Linux 等待一秒再测五秒。进程占用还包括解码缓存以外的资源。Windows 8K 切换长尾仍需在真实 GPU 上复查。
 
 | 10,000-file natural sort / 万图目录扫描排序 | Median of 11 runs / 11 轮中位 |
 | --- | ---: |
@@ -71,9 +89,50 @@ In three additional sessions, each with 24 transitions through 1080p JPEGs, medi
 
 另做 3 轮各切换 24 张 1080p JPEG 的测试。等待 15 秒前后 RSS 中位数分别为 218.63 与 167.71 MiB，空闲 CPU 中位数占单个逻辑核的 0.533%。独立的大图适应到原始尺寸测试中，8K 进程峰值中位数为 136.21 MiB。新脚本记录空闲起止两次采样，历史脚本同名字段在等待前采集。
 
+## Additional Linux checks · Linux 补充检查
+
+[Window lifetime](linux-x86_64/lifecycle.json) · [Inactive redraws](linux-x86_64/redraws.json) · [Device kit](DEVICE-KIT.md) · [Kit results](device-kit.json)
+
+The downloaded application closed 90 secondary windows during 8K image navigation, including full-detail viewing, rotation and reload. Closing lasted 4.34 ms at the median and 8.98 ms at P95. Samples from each ten-window block returned to 25 descriptors and 40 threads. In a second experiment, 96 transitions in one window generated 96 damage events in that window and none in the idle viewer. The idle window's positive control did generate an event.
+
+The general Settings UI was also tested in two processes using a private test configuration. Clearing worked. Disabling history survived navigation in the other process and a restart. Explicit opt-in remembered only a newly viewed file. The 20-image beta kit was verified against original hashes. The default app rendered 19 images and reported that HEIC was disabled on the remaining input. A separate opt-in build rendered the HEIC and the packaging check rejected that build as intended.
+
+在查看 8K 图片、旋转和重新载入时共关闭 90 个次窗口，中位 4.34 ms、P95 为 8.98 ms。每十轮取样均回到 25 个文件描述符与 40 个线程。双窗口中活动窗口换图 96 次、对应 96 个重绘事件，另一窗口事件数为 0，后者的独立阳性对照有效。
+
+两个独立进程共享临时设置。通过界面清空记录、关闭历史，再从旧进程切换图片、重启，旧路径没有恢复。重新启用后只记录新打开的文件。验收包 20 个样本散列保持不变，默认构建显示 19 张并提示 HEIC 未启用。独立可选构建能显示 HEIC，分发检查按预期拒绝该构建。
+
+## One full pass through 10,000 photos · 万图连续浏览
+
+![Memory samples from the first pass on each desktop / 各平台首轮进程内存采样](memory.svg)
+
+| Run / 轮次 | Median / 中位 ms | P95 ms | Max / 最慢 ms | Peak / 峰值 MiB | Idle / 空闲 MiB | Idle CPU / 单核 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Linux X11 1](linux-x86_64/endurance.json) | 22.56 | 30.57 | 294.17 | 270.15 | 240.38 | 0.466% |
+| [Linux X11 2](linux-x86_64/endurance-repeat.json) | 22.31 | 32.86 | 217.21 | 276.33 | 238.13 | 0.550% |
+| [macOS test / 测试程序](macos-arm64/endurance.json) | 33.02 | 35.25 | 182.49 | 273.58 | 269.83 | 0.000% |
+| [Windows test / 测试程序](windows-x86_64/endurance.json) | 63.90 | 94.37 | 283.88 | 142.31 | 38.26 | 0.938% |
+
+All four runs used 10,000 distinct JPEGs and wrapped to the first photo. The mix was 9,600 at 640×400, 360 at 1920×1080, 30 at 3840×2160 and 10 at 8192×5462. SHA-256 checks before and after each run confirmed the input files were unchanged. The preflight hashes can warm the filesystem cache. These figures describe mixed browsing with mostly small images. See the separate 8K table for large photos.
+
+- Linux used the distributed executable from the top of this report. Each Right key had to change both the title and the number encoded in visible pixels. A 25 ms dwell followed each timed step. At every 250th image the process held 25 file descriptors, with 40 threads in run 1 and 39 in run 2. During each 60-second idle interval XDamage reported zero redraw events. Both control actions produced events. The repeat also verified that the eight credential variables listed in [tool_env.py](../../../scripts/tool_env.py) were absent before launch.
+- The hosted [long run](https://github.com/wudi341/LumaView/actions/runs/52081230588) used the separate optimized native-session executable from [1df4b90](https://github.com/wudi341/LumaView/commit/1df4b90169192a295aed070865cdbdf5d915da0d). It checked 10,001 numbered textures and 801 platform renderings on each system. Timing ends at the frame callback before each readback. Dwell was zero and the idle observation lasted five seconds. Windows used the Microsoft Basic Render Driver. The Mac clock reported no CPU time change at its measurement precision. The Mac RSS rose from 164 MiB near the start to about 270 MiB at the last sample. This trend needs investigation on physical devices.
+
+四轮分别连续切换 10,000 张不同的 JPEG 并回到首图。每轮含 9,600 张 640×400、360 张 1080p、30 张 4K 与 10 张 8192×5462。浏览前后逐文件核对 SHA-256，原图均未变化。核对会预热文件缓存，小图占比较高，大图性能请另看上面的 8K 表。
+
+- Linux 使用本报告开头的分发程序。每次右方向键后，窗口标题和可见像素中的编号均须正确。每次计时后停留 25 毫秒。每 250 次采样，均为 25 个文件描述符，第一轮 40 个线程，第二轮 39 个线程。各静置 60 秒，XDamage 均未记录重绘，前后两次对照操作都能产生事件。复测另确认启动前已移除八个认证环境变量。
+- macOS 和 Windows 使用独立的优化测试程序。每端按顺序验证了 10,001 次纹理编号与 801 次平台渲染，计时到回读前的帧回调。无额外停留，空闲观察五秒。Windows 使用软件驱动，Mac 的 CPU 增量低于采样精度。Mac 的驻留内存从早期约 164 MiB 增至末次约 270 MiB，需在实体设备上继续排查。
+
+## Independent rebuild · 独立重建
+
+[Per-platform hashes and differences / 逐平台摘要及差异](rebuild-1df4b90.json)
+
+After checking the second run's outer archives, inner manifests and five assets independently, we compared the extracted payloads against the original beta candidate. The nine files in the macOS application ZIP and the eight files in the Linux tarball matched byte for byte. The Windows portable ZIP contained five identical documents and a 22,994,432-byte executable. All 24 differing bytes fell in the COFF timestamp, three debug directory timestamps and the CodeView GUID. An independent read of the new installer matched all six files in the new portable package. The archive and installer hashes are specific to each build.
+
+独立检查第二次构建的 GitHub 归档、内部清单和五个文件后，对照最初候选包。macOS 应用包内 9 个文件和 Linux 包内 8 个文件内容一致。Windows 便携版中 5 份文档相同，22,994,432 字节的 EXE 仅 24 字节不同，全部位于 COFF 时间戳、三项调试目录时间戳和 CodeView GUID。独立解出新安装器，6 个文件与该轮便携版一致。外层归档和安装器按各自构建的摘要校验。
+
 ## Reproduction and gaps · 复现与边界
 
-Use [the build and test guide](../../../TESTING.md). The Linux results used the downloaded binary and the benchmark scripts at [30f68e7](https://github.com/wudi341/LumaView/commit/30f68e7234090c1cef9eb0d6a5470aad17aa1297). Native test sessions require a disposable desktop. Hardware-backed graphics, multi-display scale changes, touchpad behavior, system accessibility tools, Gatekeeper, SmartScreen, color-managed output and physical installation remain open.
+Use [the build and test guide](../../../TESTING.md). The Linux idle retest used the downloaded binary and the revised benchmark script at [30f68e7](https://github.com/wudi341/LumaView/commit/30f68e7234090c1cef9eb0d6a5470aad17aa1297). Use [endurance_x11.py](../../../scripts/endurance_x11.py) for the full pass. Native test sessions require a disposable desktop. Hardware-backed graphics, multi-display scale changes, touchpad behavior, system accessibility tools, Gatekeeper, SmartScreen, color-managed output and physical installation remain open.
 
 [构建与测试说明](../../../TESTING.md) · [设备验收](../../ACCEPTANCE.md) · [Physical-device checklist](../../ACCEPTANCE.en.md)
 

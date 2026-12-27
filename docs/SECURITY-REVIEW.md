@@ -25,9 +25,13 @@ The artifact review covered ZIP and tar contents, filenames, text and metadata, 
 
 **服务端检查尚未通过。** 干净克隆无法反映不可达对象、缓存提交页及历史工作流的独立元数据。26 次受影响的工作流及其 101 份在线附件已在私密备份后清理。逐个查询均返回 404，替换后的新运行已保留。上次检查时，直接访问 38 个旧提交仍能看到私人信息。继续保持私有，迁移资料留在工作树外，待服务端清理后重新核验。公开报告不附受影响 ID、原地址或支持工单内容。
 
+The authenticated repository events and archived benchmark reports still reference old object IDs. A separate private check queried both Git commit objects and repository commits for every retired ID. Each route also resolved three current noreply commits as positive controls. All 38 retired IDs still returned non-noreply identity fields on both routes. A confidential removal request has been submitted. Repeat the checks after the service responds. Authentication errors, rate limits and timeouts leave the result unresolved.
+
+有权限的账户仍能在仓库事件及历史基准记录中看到部分旧提交编号。分别在 Git 对象与仓库提交接口核对全部旧编号，每个接口另用三个已脱敏提交验证访问权限。两个接口均能读取 38 条旧身份信息。已私下申请服务端清理，收到答复后需复查。鉴权失败、限流或超时均不能作为已清除的证据。
+
 ## Dependency review · 依赖审查
 
-The lockfile contained 709 external packages plus LumaView. All 709 local crates.io archive hashes matched Cargo.lock. All 20 pinned GitHub license sources matched their local texts. The two remaining supplemental sources were checked against the pathfinder_geometry source headers and the Debian seahash package respectively. See [the distribution review](../THIRD_PARTY.md) for license choices, nested notices, source availability and the optional HEVC decoder.
+The [lockfile inventory](validation/1.0.0-beta.1/dependencies.csv) contains 709 external packages. All 709 local crates.io archive hashes matched Cargo.lock. All 20 pinned GitHub license sources matched their local texts. The two remaining supplemental sources were checked against the pathfinder_geometry source headers and the Debian seahash package respectively. See [the distribution review](../THIRD_PARTY.md) for license choices, nested notices, source availability and the optional HEVC decoder.
 
 锁文件包含 709 个外部包及 LumaView 本身，外部包全部来自 crates.io。逐一核对了 709 个归档的 SHA-256 及 20 个固定提交上的许可文本。另两处补充来源分别与 pathfinder_geometry 源文件头和 Debian seahash 包核对。[分发审查](../THIRD_PARTY.md)记录许可选择、嵌套版权、源码提供方式与可选 HEVC 解码器。
 
