@@ -16,6 +16,8 @@
 
 `main` 上的新开发构建使用 `1.0.0-beta.2` 版本号，尚未发布。公开测试版可从下方下载，或按[对应的源码标签](https://github.com/wudi341/LumaView/tree/v1.0.0-beta.1)编译。
 
+[混合目录实测](docs/validation/1.0.0-beta.2/fe64528/README.md)分别记录偶尔出现的 8K、大图连续切换和空闲内存，附受测程序的准确版本和摘要。
+
 **[v1.0.0-beta.1](https://github.com/wudi341/LumaView/releases/tag/v1.0.0-beta.1) 已开放测试。** 升级前请退出所有旧版窗口。下载后按[校验方法](packaging/README.md#校验下载文件)核对 [SHA256SUMS.txt](https://github.com/wudi341/LumaView/releases/download/v1.0.0-beta.1/SHA256SUMS.txt)。
 
 **请停用包含 zbus 5.19.0 的旧 Linux 测试包。** 该版本受 [RUSTSEC-2026-0724](https://rustsec.org/advisories/RUSTSEC-2026-0724.html) 影响。当前 [Linux 桌面服务](platform/linux/README.md) 已统一使用 zbus 6.9.0。

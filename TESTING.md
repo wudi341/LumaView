@@ -4,6 +4,8 @@
 
 ## Numbered galleries on the development branch · 开发版编号图库
 
+[First development comparison / 第一轮开发版对照](docs/validation/1.0.0-beta.2/fe64528/README.md) · [CI run / 三端构建](https://github.com/wudi341/LumaView/actions/runs/52180938352)
+
 Run these commands on a disposable 24-bit X11 desktop at least 2560 × 1600 with a window manager, XTEST, XDamage and Python Xlib. Build the optimized `measure` example first. Use a new directory, two trusted builds of this project and their independently verified SHA-256 values. Do not compile while timing.
 
 在至少 2560 × 1600 的一次性 24 位 X11 桌面运行，需窗口管理器、XTEST、XDamage 和 Python Xlib。先编译优化版 `measure`，使用新目录。对照程序与候选程序均应来自本项目且已独立核验 SHA-256。计时时避免同时编译。
