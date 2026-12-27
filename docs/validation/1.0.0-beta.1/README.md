@@ -6,7 +6,7 @@
 
 [Earlier build 5358352 / 上次构建](5358352/README.md) · [Mixed JPEG measurements / 混合图库对照](MIXED.md) · [Linux memory / Linux 内存复测](MEMORY-RECHECK.md)
 
-Later source checks / 后续源码验证 · [Small-image preloading / 小图预载](PREFETCH.md) · [Windows and macOS / 两端交叉检查](CROSS-CHECKS.md)
+Later source checks / 后续源码验证 · [Small-image preloading / 小图预载](PREFETCH.md) · [Windows and macOS / 两端交叉检查](CROSS-CHECKS.md) · [Linux zbus 6 measurements / Linux 依赖更新后实测](linux-x86_64/23e9077/README.md)
 
 Several private builds use the same beta filename. Check the revision and use its own manifest. The earlier trials below retain their original hashes and timing boundaries.
 

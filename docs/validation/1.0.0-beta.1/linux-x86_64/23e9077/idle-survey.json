@@ -1,0 +1,178 @@
+{
+  "viewer_sha256": "2c56a213d19c015a481d7a5f13ef4e57e76e875bbe5d23ae90e5cde02f03bcef",
+  "tick_hz": 100,
+  "trials": [
+    {
+      "at_spi_status": false,
+      "after_browsing": {
+        "process": 280,
+        "by_group": {
+          "main": 52,
+          "workers": 75,
+          "Timer": 0,
+          "others": 95,
+          "async-io": 0,
+          "Clipboard": 0,
+          "zruntime": 0,
+          "llvmpipe": 33,
+          "swapchain": 12,
+          "AT-SPI": 0
+        },
+        "mib": {
+          "VmHWM": 246.06,
+          "VmRSS": 243.67
+        }
+      },
+      "after_ten_seconds": {
+        "process": 293,
+        "by_group": {
+          "main": 64,
+          "workers": 76,
+          "Timer": 0,
+          "others": 95,
+          "async-io": 0,
+          "Clipboard": 0,
+          "zruntime": 0,
+          "llvmpipe": 33,
+          "swapchain": 12,
+          "AT-SPI": 0
+        },
+        "mib": {
+          "VmHWM": 246.06,
+          "VmRSS": 205.07
+        }
+      },
+      "idle": {
+        "seconds": 45.056,
+        "one_core_pct": 0.71,
+        "before": {
+          "process": 346,
+          "by_group": {
+            "main": 74,
+            "workers": 76,
+            "Timer": 0,
+            "others": 132,
+            "async-io": 0,
+            "Clipboard": 0,
+            "zruntime": 0,
+            "llvmpipe": 38,
+            "swapchain": 13,
+            "AT-SPI": 0
+          },
+          "mib": {
+            "VmHWM": 246.06,
+            "VmRSS": 213.3
+          }
+        },
+        "after": {
+          "process": 378,
+          "by_group": {
+            "main": 106,
+            "workers": 76,
+            "Timer": 0,
+            "others": 132,
+            "async-io": 0,
+            "Clipboard": 0,
+            "zruntime": 0,
+            "llvmpipe": 38,
+            "swapchain": 13,
+            "AT-SPI": 0
+          },
+          "mib": {
+            "VmHWM": 246.06,
+            "VmRSS": 213.3
+          }
+        },
+        "panel_events": 1,
+        "idle_events": 0,
+        "next_events": 1
+      }
+    },
+    {
+      "at_spi_status": true,
+      "after_browsing": {
+        "process": 412,
+        "by_group": {
+          "main": 46,
+          "workers": 134,
+          "Timer": 0,
+          "others": 127,
+          "async-io": 0,
+          "Clipboard": 0,
+          "zruntime": 0,
+          "llvmpipe": 73,
+          "swapchain": 14,
+          "AT-SPI": 0
+        },
+        "mib": {
+          "VmHWM": 247.69,
+          "VmRSS": 239.12
+        }
+      },
+      "after_ten_seconds": {
+        "process": 418,
+        "by_group": {
+          "main": 52,
+          "workers": 135,
+          "Timer": 0,
+          "others": 127,
+          "async-io": 0,
+          "Clipboard": 0,
+          "zruntime": 0,
+          "llvmpipe": 73,
+          "swapchain": 14,
+          "AT-SPI": 0
+        },
+        "mib": {
+          "VmHWM": 247.69,
+          "VmRSS": 206.71
+        }
+      },
+      "idle": {
+        "seconds": 45.074,
+        "one_core_pct": 0.621,
+        "before": {
+          "process": 494,
+          "by_group": {
+            "main": 62,
+            "workers": 135,
+            "Timer": 0,
+            "others": 182,
+            "async-io": 0,
+            "Clipboard": 0,
+            "zruntime": 0,
+            "llvmpipe": 82,
+            "swapchain": 15,
+            "AT-SPI": 0
+          },
+          "mib": {
+            "VmHWM": 247.69,
+            "VmRSS": 214.76
+          }
+        },
+        "after": {
+          "process": 522,
+          "by_group": {
+            "main": 90,
+            "workers": 135,
+            "Timer": 0,
+            "others": 182,
+            "async-io": 0,
+            "Clipboard": 0,
+            "zruntime": 0,
+            "llvmpipe": 82,
+            "swapchain": 15,
+            "AT-SPI": 0
+          },
+          "mib": {
+            "VmHWM": 247.69,
+            "VmRSS": 214.75
+          }
+        },
+        "panel_events": 1,
+        "idle_events": 0,
+        "next_events": 1
+      }
+    }
+  ]
+}

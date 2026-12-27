@@ -4,6 +4,8 @@
 
 ## Reproducing the beta checks
 
+[Linux zbus 6 measurements and limits / Linux 更新依赖后实测与限制](docs/validation/1.0.0-beta.1/linux-x86_64/23e9077/README.md)
+
 **Linux dependency update.** The older Linux test packages below are retained for historical comparisons. Do not run them. See the [security review](docs/SECURITY-REVIEW.md), [desktop adapter sources and test commands](platform/linux/README.md) and [updated graph and target checks](docs/validation/1.0.0-beta.1/desktop-dependencies.json).
 
 **Linux 依赖更新。** 下方旧 Linux 测试包仅保留为历史对照，请勿运行。参见[安全审查](docs/SECURITY-REVIEW.md)、[适配层来源及复测命令](platform/linux/README.md)和[更新后的依赖与目标核验](docs/validation/1.0.0-beta.1/desktop-dependencies.json)。
@@ -15,6 +17,10 @@ The updated graph passed 91 ordinary tests, 91 optimized tests, 63 headless test
 One complete X11 debug session hit the outer 180-second timeout. The runner buffered its output, so the exact step was unavailable. A short rerun and a complete rerun on fresh desktops passed, including mixed-resolution fits, the GPUI scale override and all 18 original file hashes. During the first run a concurrent Cargo test replaced the default debug path. The reruns used a separate link to the test-enabled executable and checked its SHA-256 first. A link replacement does not establish why an already running process stalled.
 
 一次 X11 调试完整回归触发 180 秒外层超时，脚本当时缓存输出，无法确定停在哪一步。另开独立桌面，短流程与完整流程各复测通过，覆盖混合尺寸恢复、GPUI 比例覆盖及 18 份输入文件散列。首轮期间并行的 Cargo 测试替换了默认调试路径。复测对开启测试功能的程序单独保留链接，并先核对 SHA-256。路径替换无法解释已运行进程停滞的具体原因。
+
+The revised driver checks the test feature and executable SHA-256 before and after a session. Frame waits report the affected action after 30 seconds. The outer timeout reports the last completed check when available. One full and eight short isolated X11 runs passed. All 18 original hashes in the full run matched. A distribution executable was rejected before any test input. The Python suite passed 28 tests.
+
+新版驱动在运行前验证原生测试功能，在执行前后核对程序 SHA-256。等待平台帧超过 30 秒时指出对应操作，外层超时则尽可能保留最后通过的检查。隔离 X11 桌面的一次完整和八次短流程均通过，完整流程的 18 份源文件散列全部匹配。分发版在输入操作前被拒绝。Python 检查通过 28 项。
 
 [Windows and macOS cross-checks / Windows 与 macOS 交叉检查](docs/validation/1.0.0-beta.1/CROSS-CHECKS.md)
 

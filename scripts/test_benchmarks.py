@@ -6,9 +6,25 @@ import unittest
 from bench_gallery_native import numbered_hashes, retained_memory, verify_markers
 from bench_linux_memory import child_counters, mapping_totals
 from bench_macos_memory import totals
+from native_session import driver_digest, last_checkpoint
 
 
 class ReadbackTests(unittest.TestCase):
+    def test_native_timeout_reports_only_the_last_completed_check(self):
+        log = "Verified first frame\nVerified settings window\nunrelated diagnostic\n"
+        for output in (log, log.encode("utf-8")):
+            self.assertEqual(last_checkpoint(output), "Verified settings window")
+        self.assertEqual(last_checkpoint(None), "No completed checks")
+        self.assertEqual(last_checkpoint(b"partial output"), "No completed checks")
+
+    def test_driver_identity_detects_a_same_length_replacement(self):
+        with tempfile.TemporaryDirectory() as folder:
+            program = Path(folder) / "test-program"
+            program.write_bytes(b"first")
+            before = driver_digest(program)
+            program.write_bytes(b"other")
+            self.assertNotEqual(before, driver_digest(program))
+
     def test_linux_breakdown_checks_parent_and_filters_fields(self):
         status = ("Name:\tviewer\nPPid:\t42\nVmRSS:\t  2192 kB\nRssAnon:\t  2048 kB\n"
                   "RssFile: 128 kB\nRssShmem: 16 kB\nVmSwap: 0 kB\nOther: 100 kB\n")

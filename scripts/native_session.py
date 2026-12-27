@@ -15,6 +15,32 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def driver_digest(binary):
+    digest = hashlib.sha256()
+    with binary.open("rb") as source:
+        for block in iter(lambda: source.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def check_driver(binary):
+    digest = driver_digest(binary)
+    info = subprocess.check_output([binary, "--build-info"], encoding="utf-8", timeout=15)
+    if "native-session=true" not in info.splitlines():
+        raise ValueError("Use a separate build with the native-session feature")
+    return digest
+
+
+def last_checkpoint(output):
+    # TimeoutExpired can return bytes even when text output was requested.
+    if isinstance(output, bytes):
+        output = output.decode("utf-8", errors="replace")
+    for line in reversed((output or "").splitlines()):
+        if line.startswith("Verified "):
+            return line[:160]
+    return "No completed checks"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", required=True, type=Path)
@@ -25,6 +51,7 @@ def main():
                         help="Exercise the test process's file dialogs on a hosted Windows runner")
     args = parser.parse_args()
     binary = args.binary.resolve(strict=True)
+    digest = check_driver(binary)
     with tempfile.TemporaryDirectory(prefix="lumaview-native-") as tmp:
         root = Path(tmp)
         fixtures = ROOT / "tests/fixtures"
@@ -61,7 +88,9 @@ def main():
                     for p in [*album.iterdir(), *extra]}
 
         initial = signatures()
-        print(f"Testing {binary} on {platform.system()}", flush=True)
+        if driver_digest(binary) != digest:
+            raise RuntimeError("The native test binary changed while preparing fixtures")
+        print(f"Testing {binary.name} on {platform.system()} · SHA-256 {digest}", flush=True)
         env = {**os.environ, "XDG_CONFIG_HOME": str(root / "prefs")}
         if args.large_detail:
             env["LUMAVIEW_TEST_DETAIL"] = str(root / "large/8192x5462.jpg")
@@ -72,13 +101,22 @@ def main():
             args.frames.mkdir(parents=True, exist_ok=True)
             env["LUMAVIEW_FRAME_DIR"] = str(args.frames.resolve())
         command = [binary, "--native-session", album]
-        if args.windows_dialogs:
-            from windows_dialogs import check_dialogs
-            result = check_dialogs(command, root, env, album / "图 2 #.avif")
-        else:
-            result = subprocess.run(command, cwd=root, timeout=180,
-                                    capture_output=True, encoding="utf-8", errors="replace",
-                                    env=env)
+        try:
+            if args.windows_dialogs:
+                from windows_dialogs import check_dialogs
+                result = check_dialogs(command, root, env, album / "图 2 #.avif")
+            else:
+                result = subprocess.run(command, cwd=root, timeout=180,
+                                        capture_output=True, encoding="utf-8", errors="replace",
+                                        env=env)
+        except subprocess.TimeoutExpired as error:
+            output = error.stdout
+            log = root / "native-session.log"
+            if args.windows_dialogs and log.is_file():
+                output = log.read_bytes()
+            raise TimeoutError(f"Native session timed out. {last_checkpoint(output)}") from None
+        if driver_digest(binary) != digest:
+            raise RuntimeError("The native test binary changed during this run")
         print(result.stdout, flush=True)
         if result.stderr:
             print(result.stderr, flush=True)

@@ -8,9 +8,9 @@ use anyhow::{Context as _, Result, bail, ensure};
 pub(super) use endurance::observe_photo;
 pub(crate) use endurance::{report_memory, verify_number};
 use gpui::{
-    AnyWindowHandle, App, AsyncApp, ExternalPaths, FileDropEvent, Keystroke, MouseButton,
-    MouseDownEvent, MouseMoveEvent, MouseUpEvent, PinchEvent, PlatformInput, ScrollDelta,
-    ScrollEvent, WindowHandle, point, px,
+    AnyWindowHandle, App, AsyncApp, ExternalPaths, FileDropEvent, FutureExt as _, Keystroke,
+    MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, PinchEvent, PlatformInput,
+    ScrollDelta, ScrollEvent, WindowHandle, point, px,
 };
 use lumaview::{geometry::Zoom, transform::Transform};
 use std::{
@@ -82,14 +82,21 @@ fn press(window: AnyWindowHandle, cx: &mut AsyncApp, key: &'static str) -> Resul
     })
 }
 
-async fn frame(window: AnyWindowHandle, cx: &mut AsyncApp) -> Result<()> {
+async fn frame(window: AnyWindowHandle, cx: &mut AsyncApp, phase: &str) -> Result<()> {
     let (send, receive) = async_channel::bounded(1);
     window.update(cx, |_, window, _| {
         window.on_next_frame(move |_, _| {
             let _ = send.try_send(());
         });
     })?;
-    receive.recv().await?;
+    // Do not synthesize a redraw. A missing platform callback should fail
+    // here with its context instead of hanging until the process is killed.
+    receive
+        .recv()
+        .with_timeout(TIMEOUT, cx.background_executor())
+        .await
+        .with_context(|| format!("Timed out waiting for a native frame during {phase}"))?
+        .with_context(|| format!("Window closed before a frame during {phase}"))?;
     Ok(())
 }
 
@@ -111,8 +118,8 @@ impl Session<'_> {
         })
         .await?;
         // Let the invalidated scene reach a platform frame boundary before readback.
-        frame(handle.into(), self.cx).await?;
-        frame(handle.into(), self.cx).await?;
+        frame(handle.into(), self.cx, label).await?;
+        frame(handle.into(), self.cx, label).await?;
         ensure!(
             handle.read_with(self.cx, |v, _| predicate(v))?,
             "Unstable state: {label}"
@@ -397,7 +404,7 @@ impl Session<'_> {
                     .timer(Duration::from_millis(900))
                     .await;
             }
-            frame(self.handle.into(), self.cx).await?;
+            frame(self.handle.into(), self.cx, key).await?;
             ensure!(
                 self.handle
                     .update(self.cx, |_, window, _| window.is_fullscreen())?
@@ -637,7 +644,7 @@ impl Session<'_> {
                 cx.windows().into_iter().find(|w| *w != primary)
             })
             .await?;
-            frame(other, self.cx).await?;
+            frame(other, self.cx, "opening the secondary window").await?;
             if other.downcast::<Viewer>().is_some() == settings
                 || self.cx.update(|cx| cx.windows().len()) != 2
             {
@@ -661,7 +668,7 @@ impl Session<'_> {
                 (cx.windows().len() == 1).then_some(())
             })
             .await?;
-            frame(primary, self.cx).await?;
+            frame(primary, self.cx, "returning to the viewer").await?;
         }
         println!("Verified settings and secondary window lifecycle");
         Ok(())
@@ -672,12 +679,12 @@ impl Session<'_> {
         // Focus the Shortcuts tab, then move past Reset All to Open Image.
         for key in ["tab", "tab", "enter", "tab", "tab", "enter"] {
             press(window, self.cx, key)?;
-            frame(window, self.cx).await?;
+            frame(window, self.cx, "keyboard navigation in Settings").await?;
         }
         // A navigation key and an existing binding must both leave capture active.
         for key in ["tab", "right"] {
             press(window, self.cx, key)?;
-            frame(window, self.cx).await?;
+            frame(window, self.cx, "shortcut conflict checks").await?;
             ensure!(
                 self.cx
                     .update(|cx| Preferences::get(cx).shortcuts.is_empty()),
@@ -692,9 +699,9 @@ impl Session<'_> {
             .then_some(())
         })
         .await?;
-        frame(window, self.cx).await?;
+        frame(window, self.cx, "shortcut assignment").await?;
         press(window, self.cx, "shift-tab")?;
-        frame(window, self.cx).await?;
+        frame(window, self.cx, "selecting Reset All").await?;
         press(window, self.cx, "enter")?;
         wait(self.cx, "resetting shortcuts", |cx| {
             Preferences::get(cx).shortcuts.is_empty().then_some(())
