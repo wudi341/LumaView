@@ -1,6 +1,6 @@
 # LumaView
 
-English · [简体中文](README.zh-CN.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+English · [简体中文](README.zh-CN.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Download v1.0.0-beta.1](https://github.com/wudi341/LumaView/releases/tag/v1.0.0-beta.1)
 
 **An offline image viewer for macOS, Windows and Linux, built with Rust and GPUI.** Drop in a photo, scroll to zoom around the pointer, and browse the rest of the folder with the arrow keys. The toolbar fades when you stop moving the mouse.
 
@@ -10,21 +10,21 @@ English · [简体中文](README.zh-CN.md) · [Contributing](CONTRIBUTING.md) ·
 
 ## Beta status
 
-**1.0.0-beta.1 is the first public test milestone.** Check [GitHub Releases](https://github.com/wudi341/LumaView/releases) for verified packages and their checksum file. The internal 1.0.0 builds were acceptance baselines. A stable release requires [physical device testing](docs/ACCEPTANCE.en.md).
+**[v1.0.0-beta.1](https://github.com/wudi341/LumaView/releases/tag/v1.0.0-beta.1) is available for testing.** Close older LumaView windows before upgrading. Compare your download with [SHA256SUMS.txt](https://github.com/wudi341/LumaView/releases/download/v1.0.0-beta.1/SHA256SUMS.txt) using the [verification steps](packaging/README.md#verify-downloads).
 
 **Avoid the old Linux test packages containing zbus 5.19.0.** [RUSTSEC-2026-0724](https://rustsec.org/advisories/RUSTSEC-2026-0724.html) affects that version. Current [Linux desktop services](platform/linux/README.md) use zbus 6.9.0.
 
 | Platform | Test package | Requirements |
 | --- | --- | --- |
-| macOS Apple Silicon | DMG or app ZIP | Targets macOS 12 or later. Ad hoc signature, no Developer ID or notarization. |
-| Windows x86-64 | Portable ZIP or per-user installer | Direct3D 11 and system ICU. Unsigned. The installer registers Open With and preserves defaults. |
-| Linux x86-64 | tar.gz | glibc 2.39 or later, desktop libraries and a supported GPU driver. Extract and run `./bin/lumaview`. |
+| macOS Apple Silicon | [DMG](https://github.com/wudi341/LumaView/releases/download/v1.0.0-beta.1/LumaView-1.0.0-beta.1-macos-arm64.dmg) · [App ZIP](https://github.com/wudi341/LumaView/releases/download/v1.0.0-beta.1/LumaView-1.0.0-beta.1-macos-arm64.app.zip) | Targets macOS 12 or later. Ad hoc signature, no Developer ID or notarization. |
+| Windows x86-64 | [Installer](https://github.com/wudi341/LumaView/releases/download/v1.0.0-beta.1/LumaView-1.0.0-beta.1-windows-x86_64-setup.exe) · [Portable ZIP](https://github.com/wudi341/LumaView/releases/download/v1.0.0-beta.1/LumaView-1.0.0-beta.1-windows-x86_64-portable.zip) | Direct3D 11 and system ICU. Unsigned. The installer registers Open With and preserves defaults. |
+| Linux x86-64 | [tar.gz](https://github.com/wudi341/LumaView/releases/download/v1.0.0-beta.1/LumaView-1.0.0-beta.1-linux-x86_64.tar.gz) | glibc 2.39 or later, desktop libraries and a supported GPU driver. Extract and run `./bin/lumaview`. |
 
-[Native builds](https://github.com/wudi341/LumaView/actions/workflows/native.yml) · [Measurement records](docs/validation/1.0.0-beta.1/README.md) · [Security review](docs/SECURITY-REVIEW.md)
+[Verified packages and timing data](docs/validation/1.0.0-beta.1/8528d7d/README.md) · [Native builds](https://github.com/wudi341/LumaView/actions/workflows/native.yml) · [Security review](docs/SECURITY-REVIEW.md)
 
 [Long-session measurements](docs/validation/1.0.0-beta.1/linux-x86_64/8528d7d/README.md) include 30,000 verified transitions, first-image timing and memory usage on a software-rendered Linux desktop.
 
-Check the [package SHA-256](packaging/README.md#verify-downloads) before running a download. Keep OS security protections enabled.
+Keep OS security protections enabled. The internal 1.0.0 builds were acceptance baselines. A stable release still requires [physical device testing](docs/ACCEPTANCE.en.md).
 
 ## Viewing
 

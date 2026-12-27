@@ -31,6 +31,10 @@ Prior identity metadata is still accessible outside the current branch. We are t
 
 ### Retained artifacts · 保留的构建附件
 
+At the [first public beta](validation/1.0.0-beta.1/8528d7d/README.md), 45 retained Actions archives matched their recorded digests. Targeted scans of 643 entries, including nested packages, found no matches for the address representations or credential patterns tested. We checked 21 workflow log archives with 39 complete job logs. The hosted repository audit passed for the exact release revision. The six published files were downloaded again without signing in and matched the verified bytes.
+
+[首个公开测试版](validation/1.0.0-beta.1/8528d7d/README.md)发布时，保留的 45 份 Actions 构建附件摘要均匹配。定向检查了含嵌套包在内的 643 项内容，未命中所测地址编码及凭据特征。另查 21 份工作流日志归档，覆盖 39 份完整作业日志。发布提交通过托管仓库审计。发布后以未登录方式重新下载六个文件，内容与已核验成品逐字节一致。
+
 At the [5358352 verification](validation/1.0.0-beta.1/5358352/README.md), all 35 remaining workflow artifacts matched their GitHub SHA-256 digests. Local checks included filenames, ZIP and tar members, and targeted searches for the removed address and common credential signatures. No matches were reported. The tested candidate's installer and disk image were also compared against the portable ZIP and app ZIP. The artifact count is a snapshot. Future uploads and expired files change it.
 
 验收构建 5358352 时，保留的 35 份工作流附件均与 GitHub 的 SHA-256 一致。检查了文件名、ZIP 与 tar 成员，并定向搜索原地址的多种编码和常见凭据特征，未报告命中。另将本次候选包的安装器、磁盘镜像与对应 ZIP 内的文件逐项比对。附件数量为检查时的记录，会随上传与到期而变化。

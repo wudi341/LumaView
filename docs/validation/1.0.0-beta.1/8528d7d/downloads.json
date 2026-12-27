@@ -1,0 +1,49 @@
+{
+  "utc": "2026-12-27T21:51:59+00:00",
+  "release": "https://github.com/wudi341/LumaView/releases/tag/v1.0.0-beta.1",
+  "logged_out": true,
+  "downloads": [
+    {
+      "file": "SHA256SUMS.txt",
+      "bytes": 549,
+      "sha256": "2b9655338d52a3e04b42ad703cadef96ee43c220f776c5970881633b4a720d3e",
+      "http_status": 200,
+      "host": "release-assets.githubusercontent.com"
+    },
+    {
+      "file": "LumaView-1.0.0-beta.1-linux-x86_64.tar.gz",
+      "bytes": 15600034,
+      "sha256": "39ddd1f3aedf4f3a94f148270cd47fc30920eb63ed1f3e710937eeabf8880505",
+      "http_status": 200,
+      "host": "release-assets.githubusercontent.com"
+    },
+    {
+      "file": "LumaView-1.0.0-beta.1-macos-arm64.app.zip",
+      "bytes": 8179584,
+      "sha256": "c21ba027a62187dfdb83445c76057bc9bf0b619c13b93ddcd35b2c46caa0a065",
+      "http_status": 200,
+      "host": "release-assets.githubusercontent.com"
+    },
+    {
+      "file": "LumaView-1.0.0-beta.1-macos-arm64.dmg",
+      "bytes": 9375034,
+      "sha256": "1a73f8563f2cb80122fb860fd18e04992228216891daf606420bf4863fddee72",
+      "http_status": 200,
+      "host": "release-assets.githubusercontent.com"
+    },
+    {
+      "file": "LumaView-1.0.0-beta.1-windows-x86_64-portable.zip",
+      "bytes": 9532978,
+      "sha256": "603a6fddd132e9d051ae7cab99f46b391c4af1c8bcfb3d5899ac5b35dd70608b",
+      "http_status": 200,
+      "host": "release-assets.githubusercontent.com"
+    },
+    {
+      "file": "LumaView-1.0.0-beta.1-windows-x86_64-setup.exe",
+      "bytes": 7918941,
+      "sha256": "ab9c569e5402731fbfedfbca899bc5d11ef627b4abb0b525cbb24d819f54d7b4",
+      "http_status": 200,
+      "host": "release-assets.githubusercontent.com"
+    }
+  ]
+}

@@ -2,16 +2,16 @@
 
 ## English
 
-The earlier internal 1.0.0 build established a reproducible acceptance baseline. The first public test milestone is **1.0.0-beta.1**. The repository is public. The MIT license covers original project code and assets. See the [security review](docs/SECURITY-REVIEW.md) for the scope of the history audit.
+[1.0.0-beta.1](https://github.com/wudi341/LumaView/releases/tag/v1.0.0-beta.1) is available for testing. See the [package report](docs/validation/1.0.0-beta.1/8528d7d/README.md) for the exact builds and timings. The earlier 1.0.0 label identifies internal acceptance builds. The MIT license covers original project code and assets.
 
-The [earlier internal build](docs/validation/1.0.0-beta.1/a929dcc/README.md) has a known memory regression in some Linux folders. A [subsequent preload change](docs/validation/1.0.0-beta.1/PREFETCH.md) reduced the peak in both local pairs. Recheck long sessions and mixed small and large photos on both native desktop runners before updating the candidate.
+The [small-image preloading change](docs/validation/1.0.0-beta.1/PREFETCH.md) lowered the peak in two paired Linux runs. The first public beta passed separate 10,000-image checks on macOS and Windows. Next, reduce the wait when a large JPEG follows a series of small files while keeping the same worker and memory limits.
 
-The earlier Linux archives are on hold for RUSTSEC-2026-0724. The [zbus 6 retest](docs/validation/1.0.0-beta.1/linux-x86_64/23e9077/README.md) covered the extracted Linux package. Remove the [adapters](platform/linux/README.md) when the released GPUI dependency tree supports the fixed transport directly. Rebuild all three platforms with the delayed recent-file fix and verify history after clearing and restarting.
+Keep earlier Linux archives that include zbus 5.19.0 out of distribution. The beta uses zbus 6.9.0. Remove the [local adapters](platform/linux/README.md) when the released GPUI graph supports this transport directly.
 
 | Stage | Exit criteria |
 | --- | --- |
 | Beta candidate | Locked native builds for three desktops, privacy and distribution reviews, bilingual guides, community policies, real package tests and per-file hashes. |
-| Public beta | Confirm the tested source, verify the five assets and checksum list, and label the release as a prerelease. |
+| [Public beta · delivered](https://github.com/wudi341/LumaView/releases/tag/v1.0.0-beta.1) | Both workflows passed for the tested revision. Five assets and their checksum file were verified after publication. |
 | Hardware evaluation | Record representative Apple Silicon, Windows x64 and Linux results using the [device checklist](docs/ACCEPTANCE.en.md). Verify startup, switching latency, resource use, high DPI, input, secure installation and original file integrity. |
 | Stable | Resolve blocking regressions, review transitive dependencies and platform distribution constraints, then obtain separate stable release approval. |
 
@@ -44,13 +44,13 @@ The earlier Linux archives are on hold for RUSTSEC-2026-0724. The [zbus 6 retest
 | v0.9.6 · 多窗口与资源回收 | 避免无效重绘与重复读取、设置异常恢复、跨端千图连续浏览检查 |
 | v1.0.0 · 私有日用验收版 | [三端私有构建通过](docs/validation/1.0.0/f0e4943.md)。新旧版本同机对照、8K 连续浏览、万图实测、安装和原生窗口验证 |
 
-### v1.0.0-beta.1 · 预发布准备
+### v1.0.0-beta.1 · 已发布公开测试版
 
-仓库已公开，原创代码与素材采用 MIT。此前的 v1.0.0 是内部验收版本号。首个公开测试版使用 SemVer 预发布标识。发布须核对分发许可、三端原生实测结果与下载校验清单。[历史审计](docs/SECURITY-REVIEW.md)单独记录范围和局限。正式版继续暂缓。
+[首个公开测试版](https://github.com/wudi341/LumaView/releases/tag/v1.0.0-beta.1)已发布，五个下载包与校验清单均已匿名取回核对。[发布报告](docs/validation/1.0.0-beta.1/8528d7d/README.md)记录各端实际构建、性能与限制。早期 v1.0.0 是内部验收版本。正式版仍需实体设备验收与单独授权。
 
-[三端候选构建](docs/validation/1.0.0-beta.1/a929dcc/README.md)在部分 Linux 图库中出现内存回归。[后续预载修正](docs/validation/1.0.0-beta.1/PREFETCH.md)在本地两对万图测试中都降低了峰值。更新候选构建前，仍需分别在 macOS、Windows 原生运行器上复查长时间浏览和大小图混排。
+[小图预载修正](docs/validation/1.0.0-beta.1/PREFETCH.md)在两对 Linux 实测中都降低了峰值。首个公开测试版已通过 macOS 和 Windows 各自的万图测试。接下来在不增加并发解码数量和内存上限的前提下，减少连续小图切换到大幅 JPEG 时的等待。
 
-受 RUSTSEC-2026-0724 影响的旧 Linux 包暂停使用。[zbus 6 复测](docs/validation/1.0.0-beta.1/linux-x86_64/23e9077/README.md)已覆盖解压后的 Linux 程序。待 GPUI 正式发布的依赖树直接支持已修复版本后，移除[本地适配](platform/linux/README.md)。三个平台均需重新构建，覆盖延迟保存修复，核查清空及重启后的最近记录。
+请继续停用含 zbus 5.19.0 的旧 Linux 包。测试版使用 zbus 6.9.0。待 GPUI 正式发布的依赖树直接支持已修复版本后，移除[本地适配](platform/linux/README.md)。
 
 ### 实体设备和分发验收
 

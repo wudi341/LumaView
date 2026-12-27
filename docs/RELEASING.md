@@ -4,6 +4,8 @@
 
 **版本由维护者人工发布。**普通推送和拉取请求可以构建及测试，不会切换仓库可见性、创建标签或上传 Release。
 
+[First public beta / 首个公开测试版](https://github.com/wudi341/LumaView/releases/tag/v1.0.0-beta.1) · [Verified release files / 已核验发布文件](validation/1.0.0-beta.1/8528d7d/README.md)
+
 ## 1. Confirm the source · 确认源码
 
 - Require a clean, full checkout from `wudi341/LumaView`. Verify repository ID 1512732662, remote URLs, `main`, the reviewed SHA, branches, tags, open and closed pull requests, forks and recent activity.

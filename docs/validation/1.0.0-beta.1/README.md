@@ -1,10 +1,12 @@
 # 1.0.0-beta.1 · Package verification / 成品验收
 
+**[Public beta · 公开测试版 8528d7d](https://github.com/wudi341/LumaView/releases/tag/v1.0.0-beta.1)** · [Package tests / 成品实测](8528d7d/README.md) · [Checksums / 校验清单](8528d7d/SHA256SUMS.txt)
+
 **Earlier zbus 5 Linux packages are archived. Do not use or redistribute them. / 含 zbus 5 的旧 Linux 包仅存档，请勿使用或分发。** [RUSTSEC-2026-0724](https://rustsec.org/advisories/RUSTSEC-2026-0724.html)
 
-[8528d7d · 30,000 steps and 90 launches on Linux / Linux 三万次切图与 90 次启动](linux-x86_64/8528d7d/README.md) · [Cross compilation and Wine results / 交叉编译及 Wine 实测](cross-compile/8528d7d/README.md)
+[8528d7d · Local Linux build · 30,000 steps and 90 launches on Linux / Linux 本地构建三万次切图与 90 次启动](linux-x86_64/8528d7d/README.md) · [Cross compilation and Wine results / 交叉编译及 Wine 实测](cross-compile/8528d7d/README.md)
 
-**[Verified build a929dcc and measurements / 已验证构建 a929dcc 及实测](a929dcc/README.md)** · [Matching SHA-256 / 对应校验表](a929dcc/SHA256SUMS.txt)
+[Historical measurements for a929dcc / a929dcc 历史数据](a929dcc/README.md) · [Archived checksums / 历史校验表](a929dcc/SHA256SUMS.txt)
 
 [Earlier build 5358352 / 上次构建](5358352/README.md) · [Mixed JPEG measurements / 混合图库对照](MIXED.md) · [Linux memory / Linux 内存复测](MEMORY-RECHECK.md)
 

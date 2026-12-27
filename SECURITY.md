@@ -4,7 +4,7 @@
 
 ## English
 
-LumaView is preparing its first public beta. The current investigation targets are the latest commit on `main` and the most recent beta once available. Older internal builds receive no separate fixes. There is no stable release yet.
+We investigate reports against the current `main` branch and [v1.0.0-beta.1](https://github.com/wudi341/LumaView/releases/tag/v1.0.0-beta.1). Older internal builds receive no separate fixes. There is no stable release yet.
 
 ### Report privately
 
@@ -22,7 +22,7 @@ The viewer does not intentionally connect to the internet or transmit analytics.
 
 ## 简体中文
 
-LumaView 正在准备首个公开测试版。安全问题优先在 `main` 最新提交和发布后的最新 Beta 上复查。旧内部版本不单独维护。目前尚无正式稳定版。
+我们优先核查当前 `main` 分支和 [v1.0.0-beta.1](https://github.com/wudi341/LumaView/releases/tag/v1.0.0-beta.1) 中的安全问题。旧内部版本不单独维护。目前尚无正式稳定版。
 
 ### 私下报告
 

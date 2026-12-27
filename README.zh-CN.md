@@ -1,6 +1,6 @@
 # LumaView
 
-[English](README.md) · 简体中文 · [贡献指南](CONTRIBUTING.md) · [安全政策](SECURITY.md)
+[English](README.md) · 简体中文 · [贡献指南](CONTRIBUTING.md) · [安全政策](SECURITY.md) · [下载 v1.0.0-beta.1](https://github.com/wudi341/LumaView/releases/tag/v1.0.0-beta.1)
 
 **LumaView 是一款用 Rust 和 GPUI 开发的轻量原生图片查看器。**
 
@@ -14,19 +14,21 @@
 
 ## 测试版本
 
-**v1.0.0-beta.1 是首个公开测试里程碑。** 下载和校验清单以 [GitHub Releases](https://github.com/wudi341/LumaView/releases) 为准。此前的 v1.0.0 为内部验收版本号。正式稳定版仍需[实体设备验收](docs/ACCEPTANCE.md)。项目原创部分采用 [MIT](LICENSE)，参见[第三方软件与素材](THIRD_PARTY.md)。
+**[v1.0.0-beta.1](https://github.com/wudi341/LumaView/releases/tag/v1.0.0-beta.1) 已开放测试。** 升级前请退出所有旧版窗口。下载后按[校验方法](packaging/README.md#校验下载文件)核对 [SHA256SUMS.txt](https://github.com/wudi341/LumaView/releases/download/v1.0.0-beta.1/SHA256SUMS.txt)。
 
 **请停用包含 zbus 5.19.0 的旧 Linux 测试包。** 该版本受 [RUSTSEC-2026-0724](https://rustsec.org/advisories/RUSTSEC-2026-0724.html) 影响。当前 [Linux 桌面服务](platform/linux/README.md) 已统一使用 zbus 6.9.0。
 
-- macOS Apple Silicon 提供 DMG 与应用 ZIP，目标 macOS 12 起。仅有 ad hoc 签名，未经开发者签名和公证。
-- Windows x86_64 提供便携 ZIP 和当前用户安装器。安装器添加“打开方式”，保留默认应用。程序和安装器未签名。
-- Linux x86_64 提供 tar.gz。需要 glibc 2.39 及兼容的桌面库和图形驱动。
+| 平台 | 下载 | 系统与安装 |
+| --- | --- | --- |
+| macOS Apple Silicon | [DMG](https://github.com/wudi341/LumaView/releases/download/v1.0.0-beta.1/LumaView-1.0.0-beta.1-macos-arm64.dmg) · [应用 ZIP](https://github.com/wudi341/LumaView/releases/download/v1.0.0-beta.1/LumaView-1.0.0-beta.1-macos-arm64.app.zip) | 目标 macOS 12 起。仅有临时签名，未经开发者签名和公证。 |
+| Windows x64 | [安装器](https://github.com/wudi341/LumaView/releases/download/v1.0.0-beta.1/LumaView-1.0.0-beta.1-windows-x86_64-setup.exe) · [便携 ZIP](https://github.com/wudi341/LumaView/releases/download/v1.0.0-beta.1/LumaView-1.0.0-beta.1-windows-x86_64-portable.zip) | 需要 Direct3D 11 和系统 ICU。程序与安装器未签名，安装时保留默认打开方式。 |
+| Linux x86-64 | [tar.gz](https://github.com/wudi341/LumaView/releases/download/v1.0.0-beta.1/LumaView-1.0.0-beta.1-linux-x86_64.tar.gz) | 需要 glibc 2.39 或更新版本，以及兼容的桌面库和图形驱动。解压后运行 `./bin/lumaview`。 |
 
-[三端原生构建](https://github.com/wudi341/LumaView/actions/workflows/native.yml) · [验收记录](docs/validation/1.0.0-beta.1/README.md) · [安全复核](docs/SECURITY-REVIEW.md)
+[成品校验与实测](docs/validation/1.0.0-beta.1/8528d7d/README.md) · [三端原生构建](https://github.com/wudi341/LumaView/actions/workflows/native.yml) · [安全复核](docs/SECURITY-REVIEW.md)
 
 [Linux 持续浏览实测](docs/validation/1.0.0-beta.1/linux-x86_64/8528d7d/README.md)记录了软件渲染环境下的 30,000 次切换、启动与首图耗时和内存使用。
 
-下载后先[核对 SHA-256](packaging/README.md#校验下载文件)，再按[快速指南](QUICKSTART.md)运行。请保留系统安全策略。可选 HEIC 解码需自行核实适用条件并在源码构建时增加 `--features heic`。
+请按[快速指南](QUICKSTART.md)运行，保留系统安全策略。可选 HEIC 解码需自行核实适用条件并在源码构建时增加 `--features heic`。此前的 v1.0.0 为内部验收版本号，正式版仍需[实体设备验收](docs/ACCEPTANCE.md)。原创部分采用 [MIT](LICENSE)，参见[第三方软件与素材](THIRD_PARTY.md)。
 
 ## 从源码构建
 

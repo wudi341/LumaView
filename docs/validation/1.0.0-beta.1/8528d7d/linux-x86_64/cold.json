@@ -1,0 +1,656 @@
+{
+  "page_bytes": 4096,
+  "runs_per_group": 15,
+  "summary": {
+    "cold_files_empty_shaders": {
+      "map_ms": 167.573,
+      "first_pixels_ms": 840.278
+    },
+    "cold_files_reused_shaders": {
+      "map_ms": 132.386,
+      "first_pixels_ms": 158.549
+    },
+    "reused_files_and_shaders": {
+      "map_ms": 117.646,
+      "first_pixels_ms": 143.432
+    }
+  },
+  "samples": {
+    "cold_files_empty_shaders": [
+      {
+        "resident_and_total_pages": {
+          "binary": [
+            0,
+            9430
+          ],
+          "jpeg": [
+            0,
+            196
+          ]
+        },
+        "map_ms": 266.045,
+        "first_pixels_ms": 1010.93
+      },
+      {
+        "resident_and_total_pages": {
+          "binary": [
+            0,
+            9430
+          ],
+          "jpeg": [
+            0,
+            196
+          ]
+        },
+        "map_ms": 160.985,
+        "first_pixels_ms": 824.692
+      },
+      {
+        "resident_and_total_pages": {
+          "binary": [
+            0,
+            9430
+          ],
+          "jpeg": [
+            0,
+            196
+          ]
+        },
+        "map_ms": 168.363,
+        "first_pixels_ms": 855.185
+      },
+      {
+        "resident_and_total_pages": {
+          "binary": [
+            0,
+            9430
+          ],
+          "jpeg": [
+            0,
+            196
+          ]
+        },
+        "map_ms": 171.193,
+        "first_pixels_ms": 871.75
+      },
+      {
+        "resident_and_total_pages": {
+          "binary": [
+            0,
+            9430
+          ],
+          "jpeg": [
+            0,
+            196
+          ]
+        },
+        "map_ms": 177.571,
+        "first_pixels_ms": 841.195
+      },
+      {
+        "resident_and_total_pages": {
+          "binary": [
+            0,
+            9430
+          ],
+          "jpeg": [
+            0,
+            196
+          ]
+        },
+        "map_ms": 160.648,
+        "first_pixels_ms": 790.39
+      },
+      {
+        "resident_and_total_pages": {
+          "binary": [
+            0,
+            9430
+          ],
+          "jpeg": [
+            0,
+            196
+          ]
+        },
+        "map_ms": 155.76,
+        "first_pixels_ms": 814.277
+      },
+      {
+        "resident_and_total_pages": {
+          "binary": [
+            0,
+            9430
+          ],
+          "jpeg": [
+            0,
+            196
+          ]
+        },
+        "map_ms": 162.897,
+        "first_pixels_ms": 869.103
+      },
+      {
+        "resident_and_total_pages": {
+          "binary": [
+            0,
+            9430
+          ],
+          "jpeg": [
+            0,
+            196
+          ]
+        },
+        "map_ms": 153.562,
+        "first_pixels_ms": 802.768
+      },
+      {
+        "resident_and_total_pages": {
+          "binary": [
+            0,
+            9430
+          ],
+          "jpeg": [
+            0,
+            196
+          ]
+        },
+        "map_ms": 184.821,
+        "first_pixels_ms": 840.278
+      },
+      {
+        "resident_and_total_pages": {
+          "binary": [
+            0,
+            9430
+          ],
+          "jpeg": [
+            0,
+            196
+          ]
+        },
+        "map_ms": 170.312,
+        "first_pixels_ms": 888.373
+      },
+      {
+        "resident_and_total_pages": {
+          "binary": [
+            0,
+            9430
+          ],
+          "jpeg": [
+            0,
+            196
+          ]
+        },
+        "map_ms": 161.962,
+        "first_pixels_ms": 822.077
+      },
+      {
+        "resident_and_total_pages": {
+          "binary": [
+            0,
+            9430
+          ],
+          "jpeg": [
+            0,
+            196
+          ]
+        },
+        "map_ms": 183.278,
+        "first_pixels_ms": 848.995
+      },
+      {
+        "resident_and_total_pages": {
+          "binary": [
+            0,
+            9430
+          ],
+          "jpeg": [
+            0,
+            196
+          ]
+        },
+        "map_ms": 161.417,
+        "first_pixels_ms": 775.653
+      },
+      {
+        "resident_and_total_pages": {
+          "binary": [
+            0,
+            9430
+          ],
+          "jpeg": [
+            0,
+            196
+          ]
+        },
+        "map_ms": 167.573,
+        "first_pixels_ms": 826.784
+      }
+    ],
+    "cold_files_reused_shaders": [
+      {
+        "resident_and_total_pages": {
+          "binary": [
+            0,
+            9430
+          ],
+          "jpeg": [
+            0,
+            196
+          ]
+        },
+        "map_ms": 143.974,
+        "first_pixels_ms": 170.447
+      },
+      {
+        "resident_and_total_pages": {
+          "binary": [
+            0,
+            9430
+          ],
+          "jpeg": [
+            0,
+            196
+          ]
+        },
+        "map_ms": 126.041,
+        "first_pixels_ms": 148.052
+      },
+      {
+        "resident_and_total_pages": {
+          "binary": [
+            0,
+            9430
+          ],
+          "jpeg": [
+            0,
+            196
+          ]
+        },
+        "map_ms": 132.269,
+        "first_pixels_ms": 157.409
+      },
+      {
+        "resident_and_total_pages": {
+          "binary": [
+            0,
+            9430
+          ],
+          "jpeg": [
+            0,
+            196
+          ]
+        },
+        "map_ms": 131.541,
+        "first_pixels_ms": 152.59
+      },
+      {
+        "resident_and_total_pages": {
+          "binary": [
+            0,
+            9430
+          ],
+          "jpeg": [
+            0,
+            196
+          ]
+        },
+        "map_ms": 135.985,
+        "first_pixels_ms": 167.831
+      },
+      {
+        "resident_and_total_pages": {
+          "binary": [
+            0,
+            9430
+          ],
+          "jpeg": [
+            0,
+            196
+          ]
+        },
+        "map_ms": 127.896,
+        "first_pixels_ms": 154.201
+      },
+      {
+        "resident_and_total_pages": {
+          "binary": [
+            0,
+            9430
+          ],
+          "jpeg": [
+            0,
+            196
+          ]
+        },
+        "map_ms": 119.963,
+        "first_pixels_ms": 143.225
+      },
+      {
+        "resident_and_total_pages": {
+          "binary": [
+            0,
+            9430
+          ],
+          "jpeg": [
+            0,
+            196
+          ]
+        },
+        "map_ms": 135.801,
+        "first_pixels_ms": 158.549
+      },
+      {
+        "resident_and_total_pages": {
+          "binary": [
+            0,
+            9430
+          ],
+          "jpeg": [
+            0,
+            196
+          ]
+        },
+        "map_ms": 122.246,
+        "first_pixels_ms": 149.724
+      },
+      {
+        "resident_and_total_pages": {
+          "binary": [
+            0,
+            9430
+          ],
+          "jpeg": [
+            0,
+            196
+          ]
+        },
+        "map_ms": 152.678,
+        "first_pixels_ms": 183.307
+      },
+      {
+        "resident_and_total_pages": {
+          "binary": [
+            0,
+            9430
+          ],
+          "jpeg": [
+            0,
+            196
+          ]
+        },
+        "map_ms": 136.378,
+        "first_pixels_ms": 164.796
+      },
+      {
+        "resident_and_total_pages": {
+          "binary": [
+            0,
+            9430
+          ],
+          "jpeg": [
+            0,
+            196
+          ]
+        },
+        "map_ms": 132.386,
+        "first_pixels_ms": 158.785
+      },
+      {
+        "resident_and_total_pages": {
+          "binary": [
+            0,
+            9430
+          ],
+          "jpeg": [
+            0,
+            196
+          ]
+        },
+        "map_ms": 123.087,
+        "first_pixels_ms": 149.626
+      },
+      {
+        "resident_and_total_pages": {
+          "binary": [
+            0,
+            9430
+          ],
+          "jpeg": [
+            0,
+            196
+          ]
+        },
+        "map_ms": 152.764,
+        "first_pixels_ms": 179.029
+      },
+      {
+        "resident_and_total_pages": {
+          "binary": [
+            0,
+            9430
+          ],
+          "jpeg": [
+            0,
+            196
+          ]
+        },
+        "map_ms": 152.03,
+        "first_pixels_ms": 177.722
+      }
+    ],
+    "reused_files_and_shaders": [
+      {
+        "resident_and_total_pages": {
+          "binary": [
+            9430,
+            9430
+          ],
+          "jpeg": [
+            196,
+            196
+          ]
+        },
+        "map_ms": 117.977,
+        "first_pixels_ms": 140.629
+      },
+      {
+        "resident_and_total_pages": {
+          "binary": [
+            9430,
+            9430
+          ],
+          "jpeg": [
+            196,
+            196
+          ]
+        },
+        "map_ms": 114.701,
+        "first_pixels_ms": 136.628
+      },
+      {
+        "resident_and_total_pages": {
+          "binary": [
+            9430,
+            9430
+          ],
+          "jpeg": [
+            196,
+            196
+          ]
+        },
+        "map_ms": 125.303,
+        "first_pixels_ms": 155.132
+      },
+      {
+        "resident_and_total_pages": {
+          "binary": [
+            9430,
+            9430
+          ],
+          "jpeg": [
+            196,
+            196
+          ]
+        },
+        "map_ms": 248.107,
+        "first_pixels_ms": 284.617
+      },
+      {
+        "resident_and_total_pages": {
+          "binary": [
+            9430,
+            9430
+          ],
+          "jpeg": [
+            196,
+            196
+          ]
+        },
+        "map_ms": 113.167,
+        "first_pixels_ms": 136.871
+      },
+      {
+        "resident_and_total_pages": {
+          "binary": [
+            9430,
+            9430
+          ],
+          "jpeg": [
+            196,
+            196
+          ]
+        },
+        "map_ms": 109.629,
+        "first_pixels_ms": 133.488
+      },
+      {
+        "resident_and_total_pages": {
+          "binary": [
+            9430,
+            9430
+          ],
+          "jpeg": [
+            196,
+            196
+          ]
+        },
+        "map_ms": 117.646,
+        "first_pixels_ms": 144.003
+      },
+      {
+        "resident_and_total_pages": {
+          "binary": [
+            9430,
+            9430
+          ],
+          "jpeg": [
+            196,
+            196
+          ]
+        },
+        "map_ms": 114.806,
+        "first_pixels_ms": 143.432
+      },
+      {
+        "resident_and_total_pages": {
+          "binary": [
+            9430,
+            9430
+          ],
+          "jpeg": [
+            196,
+            196
+          ]
+        },
+        "map_ms": 132.975,
+        "first_pixels_ms": 161.723
+      },
+      {
+        "resident_and_total_pages": {
+          "binary": [
+            9430,
+            9430
+          ],
+          "jpeg": [
+            196,
+            196
+          ]
+        },
+        "map_ms": 118.267,
+        "first_pixels_ms": 150.354
+      },
+      {
+        "resident_and_total_pages": {
+          "binary": [
+            9430,
+            9430
+          ],
+          "jpeg": [
+            196,
+            196
+          ]
+        },
+        "map_ms": 118.734,
+        "first_pixels_ms": 157.028
+      },
+      {
+        "resident_and_total_pages": {
+          "binary": [
+            9430,
+            9430
+          ],
+          "jpeg": [
+            196,
+            196
+          ]
+        },
+        "map_ms": 107.509,
+        "first_pixels_ms": 133.644
+      },
+      {
+        "resident_and_total_pages": {
+          "binary": [
+            9430,
+            9430
+          ],
+          "jpeg": [
+            196,
+            196
+          ]
+        },
+        "map_ms": 119.105,
+        "first_pixels_ms": 145.875
+      },
+      {
+        "resident_and_total_pages": {
+          "binary": [
+            9430,
+            9430
+          ],
+          "jpeg": [
+            196,
+            196
+          ]
+        },
+        "map_ms": 114.364,
+        "first_pixels_ms": 138.002
+      },
+      {
+        "resident_and_total_pages": {
+          "binary": [
+            9430,
+            9430
+          ],
+          "jpeg": [
+            196,
+            196
+          ]
+        },
+        "map_ms": 112.957,
+        "first_pixels_ms": 138.27
+      }
+    ]
+  }
+}

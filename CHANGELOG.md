@@ -1,6 +1,8 @@
 # Changelog · 变更记录
 
-## 1.0.0-beta.1 · Unreleased
+## 1.0.0-beta.1 · 2026-12-27
+
+[Download the prerelease](https://github.com/wudi341/LumaView/releases/tag/v1.0.0-beta.1) · [Verified artifacts and measurements](docs/validation/1.0.0-beta.1/8528d7d/README.md)
 
 - Dismiss open menus on deactivation. Refresh recent names from disk when returning to a viewer. Keep unrelated preferences and newer edits intact.
 - Prevent a delayed settings write from restoring paths after another viewer clears history or disables and re-enables it. File watcher reloads no longer add recent entries. Close older instances before upgrading.
@@ -18,7 +20,9 @@
 
 ## 中文变更
 
-## 1.0.0-beta.1 · 准备中
+## 1.0.0-beta.1 · 首个公开测试版 · 2026-12-27
+
+[下载预发布版](https://github.com/wudi341/LumaView/releases/tag/v1.0.0-beta.1) · [成品核验与测量结果](docs/validation/1.0.0-beta.1/8528d7d/README.md)
 
 - 切出窗口时收起菜单，切回后在后台核对最近记录，保留其他偏好和读取期间发生的新修改。
 - 修复另一个进程清空或关闭再开启最近记录后，延迟保存可能重新写入旧路径的问题。文件监视器自动刷新不再添加最近记录。升级前请关闭旧进程。
