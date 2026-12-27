@@ -47,9 +47,10 @@ fn open_window_at(path: Option<PathBuf>, index: usize, cx: &mut App) {
     // worker that time to produce a preview without waiting on the UI.
     let opening = path.map(|path| {
         let size = bounds.get_bounds().size;
-        // The display scale becomes available when GPUI creates the window.
-        // Follow up with a sharper view if needed once it is known.
-        let hint = if cfg!(target_os = "macos") { 2. } else { 1. };
+        // Refine against GPUI's actual scale after mapping the window.
+        let prefs = Preferences::get(cx);
+        let saved = prefs.window.filter(|_| index == 0 && prefs.restore_window);
+        let hint = platform::opening_scale(bounds.get_bounds(), saved.map(|s| s.scale_milli));
         let pixels = [size.width, size.height].map(|v| (f32::from(v) * hint).ceil() as u32);
         Opening::start(path, pixels, cx)
     });

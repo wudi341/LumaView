@@ -16,6 +16,7 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 OS = platform.system()
 FRAME = re.compile(r"LumaView frame ready \| (\d+x\d+) \| ([0-9.]+) ms \| (.*)")
+RASTER = re.compile(r"LumaView initial raster \| (\d+x\d+) \| (\d+x\d+) \| ([0-9.]+)")
 
 
 def windows_peak(proc, observer=None, timeout=60):
@@ -85,9 +86,11 @@ def measure(binary, photo):
         log.seek(0)
         text = log.read().decode("utf-8", errors="replace")
     event = FRAME.search(text)
-    if proc.returncode != 0 or not event or event[1] != photo.stem or peak <= 0:
+    texture = RASTER.search(text)
+    if proc.returncode != 0 or not event or not texture or event[1] != photo.stem or peak <= 0:
         raise RuntimeError(f"Frame or process check failed ({proc.returncode}): {text[-1500:]}")
     return dict(frame_ms=float(event[2]), process_ms=round(total, 2),
+                initial_texture=texture[1], viewport_pixels=texture[2], scale=float(texture[3]),
                 peak_mib=round(peak / 2**20, 2), device=event[3].strip())
 
 

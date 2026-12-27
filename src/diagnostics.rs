@@ -52,7 +52,12 @@ impl Check {
         .detach();
     }
 
-    pub fn submitted(dimensions: (u32, u32), window: &Window, cx: &mut App) {
+    pub fn submitted(
+        dimensions: (u32, u32),
+        image: &gpui::RenderImage,
+        window: &Window,
+        cx: &mut App,
+    ) {
         if !cx.has_global::<Self>()
             || !cx
                 .global_mut::<Self>()
@@ -61,6 +66,8 @@ impl Check {
         {
             return;
         }
+        let raster = image.size(0);
+        let (tw, th): (u32, u32) = (raster.width.into(), raster.height.into());
         window.on_next_frame(move |window, cx| {
             let check = cx.global_mut::<Self>();
             let device = window
@@ -71,6 +78,11 @@ impl Check {
                 "LumaView frame ready | {width}x{height} | {:.1} ms | {device}",
                 check.started.elapsed().as_secs_f64() * 1000.
             );
+            let scale = window.scale_factor();
+            let size = window.viewport_size();
+            let vw = (f32::from(size.width) * scale).round() as u32;
+            let vh = (f32::from(size.height) * scale).round() as u32;
+            println!("LumaView initial raster | {tw}x{th} | {vw}x{vh} | {scale}");
             check.remaining = check.remaining.saturating_sub(1);
             if check.remaining == 0 {
                 check.success.store(true, Ordering::Release);

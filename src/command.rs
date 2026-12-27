@@ -53,6 +53,12 @@ commands! {
 
 pub type Overrides = BTreeMap<String, String>;
 
+/// Keys handled by focus navigation and the native application menu
+/// cannot reliably invoke a viewer assignment.
+pub fn reserved(key: &str, mac: bool) -> bool {
+    matches!(key, "tab" | "shift-tab") || (mac && matches!(key, "mod-h" | "mod-alt-h" | "mod-m"))
+}
+
 impl Command {
     pub fn shortcut(self, overrides: &Overrides) -> &str {
         overrides
@@ -91,6 +97,19 @@ impl Command {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn system_and_focus_shortcuts_stay_available() {
+        for mac in [true, false] {
+            assert!(reserved("tab", mac));
+            assert!(reserved("shift-tab", mac));
+            assert!(!reserved("mod-j", mac));
+            assert!(!reserved("m", mac));
+            for key in ["mod-h", "mod-alt-h", "mod-m"] {
+                assert_eq!(reserved(key, mac), mac);
+            }
+        }
+    }
+
     #[test]
     fn no_duplicate_defaults_and_custom_keys_do_not_steal_actions() {
         let mut keys = Overrides::new();

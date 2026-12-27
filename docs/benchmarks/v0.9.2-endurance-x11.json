@@ -1,0 +1,480 @@
+{
+  "sha256": "c229615c6049d84c89fdca4849fbb89963aa4b2ca5b07c96b45fe8d5bf3df925",
+  "files": 10000,
+  "window_pixels": [
+    980,
+    680
+  ],
+  "dwell_s": 0.025,
+  "map_ms": 240.856,
+  "first_ms": 301.04,
+  "navigation_s": 445.748,
+  "cpu_s": 171.86,
+  "timing_ms": {
+    "n": 10000,
+    "median": 21.329,
+    "p95": 35.369,
+    "maximum": 275.175
+  },
+  "blocks": [
+    {
+      "step": 250,
+      "VmHWM": 221.89,
+      "VmRSS": 215.47,
+      "descriptors": 25,
+      "threads": 39,
+      "n": 250,
+      "median": 20.7785,
+      "p95": 40.306,
+      "maximum": 131.64
+    },
+    {
+      "step": 500,
+      "VmHWM": 230.53,
+      "VmRSS": 224.93,
+      "descriptors": 25,
+      "threads": 39,
+      "n": 250,
+      "median": 20.48,
+      "p95": 25.95,
+      "maximum": 76.036
+    },
+    {
+      "step": 750,
+      "VmHWM": 247.99,
+      "VmRSS": 243.88,
+      "descriptors": 25,
+      "threads": 39,
+      "n": 250,
+      "median": 17.1655,
+      "p95": 25.969,
+      "maximum": 88.766
+    },
+    {
+      "step": 1000,
+      "VmHWM": 247.99,
+      "VmRSS": 225.09,
+      "descriptors": 25,
+      "threads": 39,
+      "n": 250,
+      "median": 20.7605,
+      "p95": 29.844,
+      "maximum": 214.245
+    },
+    {
+      "step": 1250,
+      "VmHWM": 247.99,
+      "VmRSS": 229.8,
+      "descriptors": 25,
+      "threads": 39,
+      "n": 250,
+      "median": 21.3645,
+      "p95": 43.2,
+      "maximum": 86.863
+    },
+    {
+      "step": 1500,
+      "VmHWM": 247.99,
+      "VmRSS": 230.06,
+      "descriptors": 25,
+      "threads": 39,
+      "n": 250,
+      "median": 21.394,
+      "p95": 35.731,
+      "maximum": 122.404
+    },
+    {
+      "step": 1750,
+      "VmHWM": 247.99,
+      "VmRSS": 232.11,
+      "descriptors": 25,
+      "threads": 39,
+      "n": 250,
+      "median": 21.3385,
+      "p95": 40.467,
+      "maximum": 94.106
+    },
+    {
+      "step": 2000,
+      "VmHWM": 247.99,
+      "VmRSS": 227.78,
+      "descriptors": 25,
+      "threads": 39,
+      "n": 250,
+      "median": 20.846,
+      "p95": 27.279,
+      "maximum": 214.462
+    },
+    {
+      "step": 2250,
+      "VmHWM": 247.99,
+      "VmRSS": 236.66,
+      "descriptors": 25,
+      "threads": 39,
+      "n": 250,
+      "median": 21.3485,
+      "p95": 30.641,
+      "maximum": 88.324
+    },
+    {
+      "step": 2500,
+      "VmHWM": 247.99,
+      "VmRSS": 219.07,
+      "descriptors": 25,
+      "threads": 39,
+      "n": 250,
+      "median": 21.416,
+      "p95": 40.966,
+      "maximum": 107.415
+    },
+    {
+      "step": 2750,
+      "VmHWM": 247.99,
+      "VmRSS": 228.81,
+      "descriptors": 25,
+      "threads": 39,
+      "n": 250,
+      "median": 21.592,
+      "p95": 39.529,
+      "maximum": 91.527
+    },
+    {
+      "step": 3000,
+      "VmHWM": 247.99,
+      "VmRSS": 234.96,
+      "descriptors": 25,
+      "threads": 39,
+      "n": 250,
+      "median": 21.2915,
+      "p95": 38.916,
+      "maximum": 275.175
+    },
+    {
+      "step": 3250,
+      "VmHWM": 247.99,
+      "VmRSS": 223.4,
+      "descriptors": 25,
+      "threads": 39,
+      "n": 250,
+      "median": 21.0165,
+      "p95": 38.775,
+      "maximum": 94.426
+    },
+    {
+      "step": 3500,
+      "VmHWM": 247.99,
+      "VmRSS": 233.06,
+      "descriptors": 25,
+      "threads": 39,
+      "n": 250,
+      "median": 21.642,
+      "p95": 38.185,
+      "maximum": 73.128
+    },
+    {
+      "step": 3750,
+      "VmHWM": 247.99,
+      "VmRSS": 224.53,
+      "descriptors": 25,
+      "threads": 39,
+      "n": 250,
+      "median": 19.4185,
+      "p95": 34.783,
+      "maximum": 107.693
+    },
+    {
+      "step": 4000,
+      "VmHWM": 247.99,
+      "VmRSS": 227.91,
+      "descriptors": 25,
+      "threads": 39,
+      "n": 250,
+      "median": 21.267,
+      "p95": 35.984,
+      "maximum": 234.665
+    },
+    {
+      "step": 4250,
+      "VmHWM": 247.99,
+      "VmRSS": 238.49,
+      "descriptors": 25,
+      "threads": 39,
+      "n": 250,
+      "median": 21.116,
+      "p95": 27.811,
+      "maximum": 90.89
+    },
+    {
+      "step": 4500,
+      "VmHWM": 247.99,
+      "VmRSS": 229.21,
+      "descriptors": 25,
+      "threads": 39,
+      "n": 250,
+      "median": 21.741500000000002,
+      "p95": 40.022,
+      "maximum": 116.403
+    },
+    {
+      "step": 4750,
+      "VmHWM": 247.99,
+      "VmRSS": 229.83,
+      "descriptors": 25,
+      "threads": 39,
+      "n": 250,
+      "median": 21.517,
+      "p95": 26.044,
+      "maximum": 59.206
+    },
+    {
+      "step": 5000,
+      "VmHWM": 247.99,
+      "VmRSS": 230.46,
+      "descriptors": 25,
+      "threads": 39,
+      "n": 250,
+      "median": 22.2205,
+      "p95": 35.045,
+      "maximum": 201.168
+    },
+    {
+      "step": 5250,
+      "VmHWM": 247.99,
+      "VmRSS": 225.87,
+      "descriptors": 25,
+      "threads": 39,
+      "n": 250,
+      "median": 21.3305,
+      "p95": 35.039,
+      "maximum": 76.102
+    },
+    {
+      "step": 5500,
+      "VmHWM": 247.99,
+      "VmRSS": 232.11,
+      "descriptors": 25,
+      "threads": 39,
+      "n": 250,
+      "median": 21.8015,
+      "p95": 32.212,
+      "maximum": 80.076
+    },
+    {
+      "step": 5750,
+      "VmHWM": 247.99,
+      "VmRSS": 227.88,
+      "descriptors": 25,
+      "threads": 39,
+      "n": 250,
+      "median": 21.3365,
+      "p95": 37.142,
+      "maximum": 174.261
+    },
+    {
+      "step": 6000,
+      "VmHWM": 247.99,
+      "VmRSS": 229.12,
+      "descriptors": 25,
+      "threads": 39,
+      "n": 250,
+      "median": 21.792,
+      "p95": 39.656,
+      "maximum": 202.074
+    },
+    {
+      "step": 6250,
+      "VmHWM": 247.99,
+      "VmRSS": 229.95,
+      "descriptors": 25,
+      "threads": 39,
+      "n": 250,
+      "median": 21.753,
+      "p95": 30.419,
+      "maximum": 66.468
+    },
+    {
+      "step": 6500,
+      "VmHWM": 247.99,
+      "VmRSS": 224.88,
+      "descriptors": 25,
+      "threads": 39,
+      "n": 250,
+      "median": 20.933500000000002,
+      "p95": 40.301,
+      "maximum": 100.527
+    },
+    {
+      "step": 6750,
+      "VmHWM": 247.99,
+      "VmRSS": 232.52,
+      "descriptors": 25,
+      "threads": 39,
+      "n": 250,
+      "median": 20.8495,
+      "p95": 25.302,
+      "maximum": 58.145
+    },
+    {
+      "step": 7000,
+      "VmHWM": 247.99,
+      "VmRSS": 225.21,
+      "descriptors": 25,
+      "threads": 39,
+      "n": 250,
+      "median": 21.465,
+      "p95": 38.907,
+      "maximum": 219.184
+    },
+    {
+      "step": 7250,
+      "VmHWM": 247.99,
+      "VmRSS": 230.8,
+      "descriptors": 25,
+      "threads": 39,
+      "n": 250,
+      "median": 22.062,
+      "p95": 37.179,
+      "maximum": 143.312
+    },
+    {
+      "step": 7500,
+      "VmHWM": 247.99,
+      "VmRSS": 232.19,
+      "descriptors": 25,
+      "threads": 39,
+      "n": 250,
+      "median": 21.3405,
+      "p95": 36.59,
+      "maximum": 100.328
+    },
+    {
+      "step": 7750,
+      "VmHWM": 247.99,
+      "VmRSS": 221.58,
+      "descriptors": 25,
+      "threads": 39,
+      "n": 250,
+      "median": 20.9465,
+      "p95": 37.695,
+      "maximum": 78.905
+    },
+    {
+      "step": 8000,
+      "VmHWM": 247.99,
+      "VmRSS": 209.89,
+      "descriptors": 25,
+      "threads": 39,
+      "n": 250,
+      "median": 22.3275,
+      "p95": 43.246,
+      "maximum": 218.9
+    },
+    {
+      "step": 8250,
+      "VmHWM": 247.99,
+      "VmRSS": 228.1,
+      "descriptors": 25,
+      "threads": 39,
+      "n": 250,
+      "median": 20.134,
+      "p95": 28.014,
+      "maximum": 81.532
+    },
+    {
+      "step": 8500,
+      "VmHWM": 247.99,
+      "VmRSS": 233.99,
+      "descriptors": 25,
+      "threads": 39,
+      "n": 250,
+      "median": 21.607,
+      "p95": 29.023,
+      "maximum": 102.896
+    },
+    {
+      "step": 8750,
+      "VmHWM": 247.99,
+      "VmRSS": 238.51,
+      "descriptors": 25,
+      "threads": 39,
+      "n": 250,
+      "median": 20.807,
+      "p95": 29.254,
+      "maximum": 78.294
+    },
+    {
+      "step": 9000,
+      "VmHWM": 247.99,
+      "VmRSS": 225.81,
+      "descriptors": 25,
+      "threads": 39,
+      "n": 250,
+      "median": 21.219,
+      "p95": 29.658,
+      "maximum": 217.203
+    },
+    {
+      "step": 9250,
+      "VmHWM": 247.99,
+      "VmRSS": 222.04,
+      "descriptors": 25,
+      "threads": 39,
+      "n": 250,
+      "median": 21.462,
+      "p95": 39.533,
+      "maximum": 112.633
+    },
+    {
+      "step": 9500,
+      "VmHWM": 247.99,
+      "VmRSS": 226.1,
+      "descriptors": 25,
+      "threads": 39,
+      "n": 250,
+      "median": 21.823,
+      "p95": 38.245,
+      "maximum": 75.893
+    },
+    {
+      "step": 9750,
+      "VmHWM": 247.99,
+      "VmRSS": 236.02,
+      "descriptors": 25,
+      "threads": 39,
+      "n": 250,
+      "median": 21.5045,
+      "p95": 34.023,
+      "maximum": 130.634
+    },
+    {
+      "step": 10000,
+      "VmHWM": 247.99,
+      "VmRSS": 231.25,
+      "descriptors": 25,
+      "threads": 39,
+      "n": 250,
+      "median": 21.316499999999998,
+      "p95": 40.822,
+      "maximum": 233.299
+    }
+  ],
+  "idle": {
+    "seconds": 60.05,
+    "one_core_pct": 0.416,
+    "before": {
+      "VmHWM": 247.99,
+      "VmRSS": 236.52,
+      "descriptors": 25,
+      "threads": 39
+    },
+    "after": {
+      "VmHWM": 247.99,
+      "VmRSS": 187.21,
+      "descriptors": 25,
+      "threads": 39
+    },
+    "panel_events": 1,
+    "idle_events": 0,
+    "next_events": 1
+  }
+}

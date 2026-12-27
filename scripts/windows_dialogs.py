@@ -75,7 +75,9 @@ def check_dialogs(command, root, env, photo):
             inputs = [h for h, c, _, p in controls if c == "Edit" and p in ("ComboBox", "ComboBoxEx32")]
             wanted = 1 if mode == "select" else 2  # IDOK / IDCANCEL
             buttons = [h for h, c, n, _ in controls if c == "Button" and n == wanted]
-            if len(buttons) != 1 or len(inputs) != 1:
+            # The folder picker uses a plain Edit (0x480) rather than
+            # the file dialog's combo. Cancel only needs IDCANCEL.
+            if len(buttons) != 1 or (mode == "select" and len(inputs) != 1):
                 continue
             if mode == "select":
                 data = ct.create_unicode_buffer(str(photo))

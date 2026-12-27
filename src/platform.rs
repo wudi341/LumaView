@@ -1,5 +1,48 @@
 //! OS integration kept separate from the GPUI view.
 
+/// Prefer the chosen screen over a previous session's scale, especially
+/// when opening on an external monitor. This is only a first-frame hint.
+pub fn opening_scale(_bounds: gpui::Bounds<gpui::Pixels>, saved: Option<u32>) -> f32 {
+    #[cfg(target_os = "macos")]
+    if let Some(scale) = screen_scale(_bounds) {
+        return scale;
+    }
+    #[cfg(target_os = "linux")]
+    if std::env::var_os("WAYLAND_DISPLAY").is_none()
+        && let Some(scale) = std::env::var("GPUI_X11_SCALE_FACTOR")
+            .ok()
+            .and_then(|value| value.parse::<f32>().ok())
+            .filter(|scale| (0.5..=8.).contains(scale))
+    {
+        return scale;
+    }
+    saved
+        .filter(|v| (500..=8000).contains(v))
+        .map_or(1., |v| v as f32 / 1000.)
+}
+
+#[cfg(target_os = "macos")]
+fn screen_scale(bounds: gpui::Bounds<gpui::Pixels>) -> Option<f32> {
+    let screens = objc2_app_kit::NSScreen::screens(objc2::MainThreadMarker::new()?);
+    let center = bounds.center();
+    // GPUI uses top-left global coordinates. AppKit's origin is the
+    // bottom-left corner of the screen that owns the main menu bar.
+    let x = f64::from(f32::from(center.x));
+    let y = screens.firstObject()?.frame().size.height - f64::from(f32::from(center.y));
+    for index in 0..screens.count() {
+        let screen = screens.objectAtIndex(index);
+        let area = screen.frame();
+        if x >= area.origin.x
+            && x < area.origin.x + area.size.width
+            && y >= area.origin.y
+            && y < area.origin.y + area.size.height
+        {
+            return Some(screen.backingScaleFactor() as f32);
+        }
+    }
+    None
+}
+
 /// Minimal X11 sessions may have no working XDG desktop portal. Only fall
 /// back when it fails, never after the user cancels a system dialog.
 #[cfg(target_os = "linux")]

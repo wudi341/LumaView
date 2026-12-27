@@ -72,6 +72,15 @@ def verify_dpi(screen, binary, fixtures, root):
             env = {**os.environ, "GPUI_X11_SCALE_FACTOR": str(dpi),
                    "XDG_CONFIG_HOME": str(root / f"config-{dpi}-{photo.suffix}")}
             env.pop("WAYLAND_DISPLAY", None)
+            if photo.suffix == ".jpg":
+                check = subprocess.run([binary, "--check-window", photo], env=env, capture_output=True,
+                                       encoding="utf-8", errors="replace", timeout=50, check=True)
+                # 1/8 IDCT covers 1x. The 1/4 output at 1.25x is more than
+                # 1.5 times the viewport and gets reduced before upload.
+                texture = {1: "1024x683", 1.25: "1225x817"}.get(dpi, "2048x1366")
+                marker = f"LumaView initial raster | {texture} | {expected[0]}x{expected[1]} | {dpi}"
+                if marker not in check.stdout:
+                    raise AssertionError(f"Incorrect first texture for {dpi}x {check.stdout}")
             with opened(screen, binary, photo, env) as (proc, win, _, _):
                 size = win.get_geometry()
                 if (size.width, size.height) != expected or screen.sharp(win):

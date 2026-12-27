@@ -65,7 +65,13 @@ async fn wait<T>(cx: &AsyncApp, label: &str, condition: impl Fn(&App) -> Option<
 fn press(window: AnyWindowHandle, cx: &mut AsyncApp, key: &'static str) -> Result<()> {
     let stroke = Keystroke::parse(key).map_err(|_| anyhow::anyhow!("Bad key {key}"))?;
     window.update(cx, |_, window, cx| {
-        window.dispatch_keystroke(stroke, cx);
+        // GPUI activates a keyboard-focused button on release. Its
+        // dispatch_keystroke helper only produces the down event.
+        window.dispatch_keystroke(stroke.clone(), cx);
+        window.dispatch_event(
+            PlatformInput::KeyUp(gpui::KeyUpEvent { keystroke: stroke }),
+            cx,
+        );
     })
 }
 
@@ -270,6 +276,8 @@ async fn exercise(cx: &mut AsyncApp) -> Result<()> {
     s.windows().await?;
     s.drop_files().await?;
     s.playback_and_fullscreen().await?;
+    #[cfg(target_os = "macos")]
+    s.open_panels().await?;
     if std::env::var_os("LUMAVIEW_TEST_PICKER").is_some() {
         s.dialogs().await?;
     }
@@ -277,6 +285,52 @@ async fn exercise(cx: &mut AsyncApp) -> Result<()> {
 }
 
 impl Session<'_> {
+    #[cfg(target_os = "macos")]
+    async fn open_panels(&mut self) -> Result<()> {
+        use objc2_app_kit::{
+            NSApplication, NSEvent, NSEventModifierFlags, NSEventType, NSOpenPanel,
+        };
+        use objc2_foundation::{NSPoint, NSString};
+
+        for (key, directory) in [("cmd-o", false), ("cmd-shift-o", true)] {
+            self.key(key)?;
+            let panel = wait(self.cx, "AppKit open panel", |_| {
+                let app = NSApplication::sharedApplication(objc2::MainThreadMarker::new()?);
+                app.windows().into_iter().find_map(|window| {
+                    window
+                        .downcast::<NSOpenPanel>()
+                        .ok()
+                        .filter(|p| p.isVisible())
+                })
+            })
+            .await?;
+            ensure!(
+                panel.canChooseDirectories() == directory
+                    && panel.canChooseFiles() != directory
+                    && panel.allowsMultipleSelection() != directory,
+                "Incorrect NSOpenPanel selection mode"
+            );
+            // Deliver Escape to this app's own panel. No system-wide event
+            // posting, Accessibility permission or default handler changes.
+            let escape = NSString::from_str("\u{1b}");
+            let event = NSEvent::keyEventWithType_location_modifierFlags_timestamp_windowNumber_context_characters_charactersIgnoringModifiers_isARepeat_keyCode(
+                NSEventType::KeyDown, NSPoint::ZERO, NSEventModifierFlags::empty(), 0.,
+                panel.windowNumber(), None, &escape, &escape, false, 53,
+            ).context("Could not create the panel Escape event")?;
+            if !panel.performKeyEquivalent(&event) {
+                panel.sendEvent(&event);
+            }
+            self.check("cancelled AppKit open panel", |v| {
+                v.jobs.picker.is_none()
+                    && v.catalog.index() == 0
+                    && v.path.as_ref().is_some_and(|p| p.ends_with("图 1 #.heic"))
+            })
+            .await?;
+        }
+        println!("Verified NSOpenPanel file and folder modes and cancellation");
+        Ok(())
+    }
+
     async fn playback_and_fullscreen(&mut self) -> Result<()> {
         self.handle.update(self.cx, |_, window, cx| {
             window.activate_window();
@@ -570,6 +624,9 @@ impl Session<'_> {
             {
                 bail!("Incorrect window count or kind for {key}");
             }
+            if settings {
+                self.shortcuts(other).await?;
+            }
             press(
                 other,
                 self.cx,
@@ -588,6 +645,43 @@ impl Session<'_> {
             frame(primary, self.cx).await?;
         }
         println!("Verified settings and secondary window lifecycle");
+        Ok(())
+    }
+
+    async fn shortcuts(&mut self, window: AnyWindowHandle) -> Result<()> {
+        use lumaview::command::Command;
+        // Focus the Shortcuts tab, then move past Reset All to Open Image.
+        for key in ["tab", "tab", "enter", "tab", "tab", "enter"] {
+            press(window, self.cx, key)?;
+            frame(window, self.cx).await?;
+        }
+        // A navigation key and an existing binding must both leave capture active.
+        for key in ["tab", "right"] {
+            press(window, self.cx, key)?;
+            frame(window, self.cx).await?;
+            ensure!(
+                self.cx
+                    .update(|cx| Preferences::get(cx).shortcuts.is_empty()),
+                "Reserved or duplicate shortcut was saved"
+            );
+        }
+        press(window, self.cx, "j")?;
+        wait(self.cx, "shortcut assignment", |cx| {
+            let shortcuts = &Preferences::get(cx).shortcuts;
+            (Command::resolve("j", shortcuts) == Some(Command::Open)
+                && Command::resolve("mod-o", shortcuts).is_none())
+            .then_some(())
+        })
+        .await?;
+        frame(window, self.cx).await?;
+        press(window, self.cx, "shift-tab")?;
+        frame(window, self.cx).await?;
+        press(window, self.cx, "enter")?;
+        wait(self.cx, "resetting shortcuts", |cx| {
+            Preferences::get(cx).shortcuts.is_empty().then_some(())
+        })
+        .await?;
+        println!("Verified shortcut conflicts, keyboard assignment and reset");
         Ok(())
     }
 }

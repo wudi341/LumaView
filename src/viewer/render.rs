@@ -165,7 +165,12 @@ impl Render for Viewer {
                                 left = space.viewport[0] + 1.;
                             }
                             if paint_photo(&main, view, space, left, checker, ui, window) {
-                                crate::diagnostics::Check::submitted(main.dimensions(), window, cx);
+                                crate::diagnostics::Check::submitted(
+                                    main.dimensions(),
+                                    &main.pixels,
+                                    window,
+                                    cx,
+                                );
                                 if ready {
                                     crate::diagnostics::Gallery::submitted(
                                         index,

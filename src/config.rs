@@ -76,6 +76,10 @@ pub struct Geometry {
     pub height: u32,
     #[serde(default)]
     pub maximized: bool,
+    /// Last observed physical pixels per thousand logical pixels. Older
+    /// settings have no measurement and use zero.
+    #[serde(default)]
+    pub scale_milli: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -142,8 +146,13 @@ impl Settings {
         }
         self.recent.retain(|p| p.is_absolute());
         self.recent.truncate(Self::RECENT_COUNT);
-        self.shortcuts
-            .retain(|key, value| key.len() < 64 && !value.is_empty() && value.len() < 96);
+        self.shortcuts.retain(|key, value| {
+            key.len() < 64
+                && !value.is_empty()
+                && value.len() < 96
+                && value != "escape"
+                && !crate::command::reserved(value, cfg!(target_os = "macos"))
+        });
         self.window = self
             .window
             .filter(|b| (380..=32768).contains(&b.width) && (320..=32768).contains(&b.height));
@@ -254,7 +263,8 @@ impl Edits {
         let parent = path.parent().context("Missing settings directory")?;
         fs::create_dir_all(parent)?;
         // Lock a separate stable file because persisting the TOML replaces
-        // its inode. Bound the retry interval so exit never waits on a lock.
+        // its inode. One slow sync can take hundreds of milliseconds.
+        // Back off while another process persists, with a bound at exit.
         let lock = File::options()
             .read(true)
             .write(true)
@@ -262,11 +272,13 @@ impl Edits {
             .truncate(false)
             .open(parent.join("settings.lock"))?;
         let start = Instant::now();
+        let mut retry = Duration::from_millis(4);
         loop {
             match lock.try_lock() {
                 Ok(()) => break,
-                Err(TryLockError::WouldBlock) if start.elapsed() < Duration::from_millis(350) => {
-                    std::thread::sleep(Duration::from_millis(8))
+                Err(TryLockError::WouldBlock) if start.elapsed() < Duration::from_secs(3) => {
+                    std::thread::sleep(retry);
+                    retry = (retry * 2).min(Duration::from_millis(64));
                 }
                 Err(error) => return Err(error.into()),
             }
@@ -291,6 +303,15 @@ impl Edits {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn previous_window_files_load_without_a_scale_and_round_trip_fractional_dpi() -> Result<()> {
+        let mut g: Geometry = toml::from_str("x=-200\ny=120\nwidth=900\nheight=700")?;
+        assert_eq!(g.scale_milli, 0);
+        g.scale_milli = 1750;
+        assert_eq!(g, toml::from_str(&toml::to_string(&g)?)?);
+        Ok(())
+    }
 
     #[test]
     fn another_process_can_disable_history_without_old_paths_returning() -> Result<()> {
@@ -335,6 +356,37 @@ mod tests {
         old.remember(&this);
         edits.record(Arc::new(old));
         assert_eq!(edits.save(&path)?.recent, [this, other]);
+        Ok(())
+    }
+
+    #[test]
+    fn retry_preserves_changes_across_a_slow_sync() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let path = dir.path().join("settings.toml");
+        let lock = File::create(dir.path().join("settings.lock"))?;
+        lock.try_lock()?;
+        let mut edits = Edits::new(Arc::new(Settings::default()));
+        edits.record(Arc::new(Settings {
+            checker: true,
+            ..Default::default()
+        }));
+        let barrier = Arc::new(std::sync::Barrier::new(2));
+        let gate = barrier.clone();
+        let dest = path.clone();
+        let worker = std::thread::spawn(move || {
+            gate.wait();
+            edits.save(&dest)
+        });
+        barrier.wait();
+        std::thread::sleep(Duration::from_millis(500));
+        fs::write(&path, "theme='dark'\nhistory=false\n")?;
+        drop(lock);
+        let result = worker
+            .join()
+            .map_err(|_| anyhow::anyhow!("Settings worker failed"))??;
+        assert!(result.checker && !result.history);
+        assert_eq!(result.theme, Theme::Dark);
+        assert_eq!(result, Settings::load(&path)?);
         Ok(())
     }
 

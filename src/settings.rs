@@ -73,7 +73,13 @@ struct SettingsWindow {
     keyboard: bool,
     scroll: gpui::ScrollHandle,
     capture: Option<Command>,
-    conflict: Option<Command>,
+    conflict: Option<Conflict>,
+}
+
+#[derive(Clone, Copy)]
+enum Conflict {
+    Used(Command),
+    Reserved,
 }
 
 // Tabs and Reset come first. Content tab indices encode the direct child
@@ -202,9 +208,11 @@ impl SettingsWindow {
             if key == "escape" {
                 self.capture = None;
                 self.conflict = None;
+            } else if lumaview::command::reserved(&key, cfg!(target_os = "macos")) {
+                self.conflict = Some(Conflict::Reserved);
             } else if !event.keystroke.is_modifier_key() && !event.keystroke.key.is_empty() {
                 Preferences::edit(cx, |p| {
-                    self.conflict = cmd.bind(&key, &mut p.shortcuts).err();
+                    self.conflict = cmd.bind(&key, &mut p.shortcuts).err().map(Conflict::Used);
                     if self.conflict.is_none() {
                         self.capture = None;
                     }
@@ -224,10 +232,15 @@ impl SettingsWindow {
                     .scroll_to_item((handle.tab_index - CONTENT) as usize);
             }
             cx.notify();
-        } else if key == "escape" || key == "mod-w" {
-            window.remove_window();
-        } else if key == "mod-q" {
-            cx.quit();
+        } else {
+            match Command::resolve(&key, &Preferences::get(cx).shortcuts) {
+                Some(Command::Close | Command::Escape) => window.remove_window(),
+                Some(Command::Quit) => cx.quit(),
+                Some(Command::NewWindow) => crate::open_window(None, cx),
+                _ => return,
+            }
+            window.prevent_default();
+            cx.stop_propagation();
         }
     }
 
@@ -432,11 +445,17 @@ impl SettingsWindow {
             );
         }
         let message = match self.conflict {
-            Some(cmd) => format!(
+            Some(Conflict::Used(cmd)) => format!(
                 "{}{}",
                 ui.t("Already used by ", "快捷键已用于"),
                 cmd.label(ui.zh)
             ),
+            Some(Conflict::Reserved) => ui
+                .t(
+                    "Reserved for system or keyboard navigation.",
+                    "此按键用于系统操作或键盘导航。",
+                )
+                .to_string(),
             None => ui
                 .t(
                     "Click a row, then press a shortcut. Esc cancels.",

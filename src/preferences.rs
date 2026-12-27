@@ -165,6 +165,7 @@ impl Preferences {
             width: rect.size.width.into(),
             height: rect.size.height.into(),
             maximized: matches!(bounds, WindowBounds::Maximized(_)),
+            scale_milli: (window.scale_factor() * 1000.).round() as u32,
         };
         if geometry.width >= 380 && geometry.height >= 320 {
             Self::edit(cx, |settings| settings.window = Some(geometry));
