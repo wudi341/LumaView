@@ -85,11 +85,20 @@ fn main() -> Result<()> {
     let resolution = match std::env::args_os().nth(2) {
         None => (1920, 1080),
         Some(flag) if flag == "--4k" => (3840, 2160),
+        Some(flag) if flag == "--large" => {
+            fs::create_dir(&root)?;
+            let browse = root.join("browse");
+            fs::create_dir(&browse)?;
+            for i in 0..12 {
+                pattern(&browse.join(format!("photo{i}.jpg")), 8192, 5462, i)?;
+            }
+            return Ok(());
+        }
         Some(flag) if flag == "--png" => {
             fs::create_dir(&root)?;
             return pattern(&root.join("large.png"), 8192, 5462, 0);
         }
-        _ => anyhow::bail!("Expected measure OUTPUT_DIR [--4k | --png]"),
+        _ => anyhow::bail!("Expected measure OUTPUT_DIR [--4k | --large | --png]"),
     };
     fixtures(&root, resolution)?;
     let dir = root.join("scan");

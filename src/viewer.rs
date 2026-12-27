@@ -9,6 +9,8 @@ mod menu;
 mod render;
 mod watch;
 
+pub(crate) use browse::Opening;
+
 use gpui::{Context, FocusHandle, Image, ImageFormat, RenderImage, Task, Window};
 use lumaview::{
     catalog::Catalog,
@@ -94,12 +96,13 @@ impl Displayed {
 struct Jobs {
     scan: Option<Task<()>>,
     watch: Option<Task<()>>,
-    load: Option<loader::Job>,
+    load: Option<Task<()>>,
+    opening_label: Option<Task<()>>,
     thumbnails: Option<loader::Job>,
     transform: Option<loader::Job>,
     refine: Option<loader::Job>,
     reference: Option<loader::Job>,
-    warm: Option<loader::Job>,
+    warm: Option<loader::Preload>,
     animation: Option<Task<()>>,
     notice: Option<Task<()>>,
     hide: Option<Task<()>>,
@@ -139,7 +142,7 @@ pub struct Viewer {
 }
 
 impl Viewer {
-    pub fn new(path: Option<PathBuf>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub fn new(opening: Option<Opening>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let focus = cx.focus_handle();
         focus.focus(window, cx);
         cx.observe_global_in::<crate::preferences::Preferences>(window, |this, _, cx| {
@@ -219,8 +222,8 @@ impl Viewer {
             last_motion: std::time::Instant::now(),
             backward: false,
         };
-        if let Some(path) = path {
-            viewer.open(path, window, cx);
+        if let Some(opening) = opening {
+            viewer.begin(opening, window, cx);
         }
         viewer
     }

@@ -327,3 +327,35 @@ xvfb-run -a -s '-screen 0 2560x1600x24 -nolisten tcp' dbus-run-session -- bash s
 ### Linux 双击与只读检查
 
 在独立 D-Bus 会话中，使用临时 HOME 和 XDG 目录，将解压包内 bin 加入该测试进程的 PATH，复制原始桌面入口和图标，临时指定 PNG 的处理器。用 XTEST 在 Thunar 中向含中文、空格与井号的 Coffee 照片副本发送双击，核对启动进程的命令行、窗口标题和[实际画面](docs/screenshots/README.md#文件关联和右键菜单)。原始尺寸截图中 240,000 个 RGB 像素与文件完全一致。选择菜单“复制路径”，xclip 读取值与原路径相同。退出后检查原图 SHA-256 无变化，关闭历史时配置中的最近列表为空。此操作没有修改工作区外的默认文件关联。
+
+## v0.6.0
+
+[审查记录](docs/REVIEW-0.5.7.md) · [冷启动及大图切换全部样本](docs/benchmarks/v0.6.0-comparison.json)
+
+同机本地 Release 对照。Debian 13、四核 CPU 配额、Rust 1.101.0、Xvfb 1440×960、Xfwm4、Mesa llvmpipe、980×680 客户区、默认 64 MiB 缓存。按旧版、新版顺序重复两轮。每轮每版先测 5 组文件页及着色器缓存组合，后测两档大图浏览。启动观测点为窗口中第一个有效标记像素，数据页清理只作用于测试副本，未清理系统缓存。每次切换都以标题和中心标记同时符合预期为准，每轮最后快速反向发送 7 个按键，再次核对选图。每档的中位数与 P95 用合并后的逐次延迟计算。
+
+| 测量 | 每版样本 | 0.5.7 | 0.6.0 |
+| --- | ---: | ---: | ---: |
+| 冷文件、空着色器缓存，窗口映射中位 | 10 | 177.6 ms | 188.8 ms |
+| 冷文件、空着色器缓存，1080p 首图中位 | 10 | 1040.8 ms | 939.5 ms |
+| 冷文件、复用着色器，首图中位 | 10 | 205.5 ms | 173.2 ms |
+| 文件及着色器缓存保留，首图中位 | 10 | 182.3 ms | 147.7 ms |
+| 44.7 MP JPEG，每张停留 450 ms，中位 / P95 | 24 | 270.1 / 330.9 ms | 15.0 / 66.4 ms |
+| 同组两轮峰值 RSS | 2 | 322.96、323.48 MiB | 185.51、191.02 MiB |
+| 每张停留 100 ms，中位 / P95 | 24 | 255.5 / 328.5 ms | 120.6 / 168.6 ms |
+| 同组两轮峰值 RSS | 2 | 325.25、323.68 MiB | 237.75、217.97 MiB |
+
+冷文件组窗口映射略晚，实际图片更早出现。大图收益依赖浏览节奏、图像压缩方式和设备性能。默认停留时间让预载有时间完成。短停留组会遇到仍在解码的文件。上述结果不适用于所有图库。
+
+在专用 X11 显示器会话运行，需要 python-xlib 与 vmtouch。使用新目录。对旧版复测时通过 `--binary` 传入旧程序路径，运行当前版的测试脚本和生成器。
+
+```sh
+cargo build --locked --release --bins --examples
+target/release/examples/measure /tmp/lv-normal
+target/release/examples/measure /tmp/lv-large --large
+python3 scripts/bench_cold_x11.py --fixtures /tmp/lv-normal
+python3 scripts/bench_large_x11.py --fixtures /tmp/lv-large --dwell .45
+python3 scripts/bench_large_x11.py --fixtures /tmp/lv-large --dwell .1
+```
+
+通过本地 fmt、严格 Clippy、51 个默认测试、43 个无桌面测试和 Release 构建。X11 图形回归覆盖五档缩放、大 JPEG 与 PNG 的原始尺寸细线、色彩、动画、损坏文件、设置与多窗。Wayland 在独立 Weston 上回读路径及完整透明图片。

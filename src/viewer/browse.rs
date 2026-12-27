@@ -1,4 +1,8 @@
-use super::{Viewer, watch::Watch};
+use super::{
+    Viewer,
+    loader::{PendingPhoto, viewport},
+    watch::Watch,
+};
 use gpui::{Context, PathPromptOptions, Window, prelude::*};
 
 use lumaview::{
@@ -11,13 +15,63 @@ use std::{
 };
 
 enum Scan {
-    File(PathBuf),
+    File(PathBuf, PendingPhoto),
     Progress(usize),
     Complete(std::io::Result<Catalog>, Option<Box<Watch>>),
 }
 
+/// The receiver owns every result for one open operation. Replacing it
+/// cancels delivery of the old catalog, watcher and first-image task.
+pub(crate) struct Opening(async_channel::Receiver<Scan>);
+
+impl Opening {
+    pub(crate) fn start(path: PathBuf, pixels: [u32; 2], cx: &gpui::App) -> Self {
+        let (send, receive) = async_channel::bounded(4);
+        let executor = cx.background_executor().clone();
+        executor
+            .clone()
+            .spawn(async move {
+                let path = std::path::absolute(&path).unwrap_or(path);
+                let folder = path.is_dir();
+                let first = |path: &Path| {
+                    let photo = PendingPhoto::start(path.to_owned(), pixels, &executor);
+                    Scan::File(path.to_owned(), photo)
+                };
+                if !folder && send.send(first(&path)).await.is_err() {
+                    return;
+                }
+                let dir = if folder {
+                    &path
+                } else {
+                    path.parent().unwrap_or(Path::new("."))
+                };
+                let watch = Watch::new(dir).ok();
+                let catalog = Catalog::scan(dir, (!folder).then_some(path.as_path()), |count| {
+                    if folder {
+                        let _ = send.try_send(Scan::Progress(count));
+                    }
+                    !send.is_closed()
+                });
+                if folder
+                    && let Ok(list) = &catalog
+                    && let Some(path) = list.current()
+                    && send.send(first(path)).await.is_err()
+                {
+                    return;
+                }
+                let _ = send.send(Scan::Complete(catalog, watch)).await;
+            })
+            .detach();
+        Self(receive)
+    }
+}
+
 impl Viewer {
     pub fn open(&mut self, path: PathBuf, window: &mut Window, cx: &mut Context<Self>) {
+        self.begin(Opening::start(path, viewport(window), cx), window, cx);
+    }
+
+    pub(super) fn begin(&mut self, opening: Opening, window: &mut Window, cx: &mut Context<Self>) {
         self.focus.focus(window, cx);
         self.accepted_file();
         self.clear_thumbnails(window, cx);
@@ -40,74 +94,66 @@ impl Viewer {
         self.clear_display(window, cx);
         window.set_window_title("LumaView");
 
-        let (send, receive) = async_channel::bounded(4);
-        cx.background_spawn(async move {
-            let path = std::path::absolute(&path).unwrap_or(path);
-            let folder = path.is_dir();
-            if !folder && send.send(Scan::File(path.clone())).await.is_err() {
-                return;
-            }
-            let dir = if folder {
-                &path
-            } else {
-                path.parent().unwrap_or(Path::new("."))
-            };
-            let watch = Watch::new(dir).ok();
-            let catalog = Catalog::scan(dir, (!folder).then_some(path.as_path()), |count| {
-                if folder {
-                    let _ = send.try_send(Scan::Progress(count));
+        self.jobs.scan = None;
+        let receive = opening.0;
+        while let Ok(event) = receive.try_recv() {
+            self.scanned(event, window, cx);
+        }
+        if self.scanning.is_some() {
+            self.jobs.scan = Some(cx.spawn_in(window, async move |view, cx| {
+                while let Ok(event) = receive.recv().await {
+                    if view
+                        .update_in(cx, |this, window, cx| {
+                            this.scanned(event, window, cx);
+                        })
+                        .is_err()
+                    {
+                        break;
+                    }
                 }
-                !send.is_closed()
-            });
-            let _ = send.send(Scan::Complete(catalog, watch)).await;
-        })
-        .detach();
+            }));
+        }
+        // Avoid a flash of text and a glyph-atlas upload on fast opens.
+        self.jobs.opening_label = None;
+        if self.display.is_none() && (self.jobs.load.is_some() || self.scanning.is_some()) {
+            let timer = cx.background_executor().timer(Duration::from_millis(150));
+            self.jobs.opening_label = Some(cx.spawn(async move |view, cx| {
+                timer.await;
+                let _ = view.update(cx, |this, cx| {
+                    this.jobs.opening_label = None;
+                    cx.notify();
+                });
+            }));
+        }
+        cx.notify();
+    }
 
-        // Replacing this task drops the receiver. The worker notices at its
-        // next batch boundary and no result from that directory can be shown.
-        self.jobs.scan = Some(cx.spawn_in(window, async move |view, cx| {
-            while let Ok(event) = receive.recv().await {
-                if view
-                    .update_in(cx, |this, window, cx| {
-                        match event {
-                            Scan::File(path) => this.load(path, window, cx),
-                            Scan::Progress(count) => this.scanning = Some(count),
-                            Scan::Complete(result, watch) => {
-                                if let Some(watch) = watch {
-                                    this.watch(watch, window, cx);
-                                }
-                                this.scanning = None;
-                                match result {
-                                    Ok(catalog) => {
-                                        this.catalog = catalog;
-                                        if this.path.is_none() {
-                                            if let Some(first) = this.catalog.current() {
-                                                this.load(first.to_owned(), window, cx);
-                                            } else {
-                                                this.error = Some(
-                                                    "No supported images in this folder".into(),
-                                                );
-                                            }
-                                        }
-                                        this.title(window);
-                                        this.prefetch(window, cx);
-                                        this.refresh_thumbnails(window, cx);
-                                    }
-                                    Err(_) if this.path.is_none() => {
-                                        this.error = Some("Cannot read this folder".into())
-                                    }
-                                    Err(_) => {} // A readable file can live in an unlistable directory.
-                                }
-                            }
+    fn scanned(&mut self, event: Scan, window: &mut Window, cx: &mut Context<Self>) {
+        match event {
+            Scan::File(path, photo) => self.select_file(path, photo, window, cx),
+            Scan::Progress(count) => self.scanning = Some(count),
+            Scan::Complete(result, watch) => {
+                if let Some(watch) = watch {
+                    self.watch(watch, window, cx);
+                }
+                self.scanning = None;
+                match result {
+                    Ok(catalog) => {
+                        self.catalog = catalog;
+                        if self.path.is_none() {
+                            self.error = Some("No supported images in this folder".into());
                         }
-                        cx.notify();
-                    })
-                    .is_err()
-                {
-                    break;
+                        self.title(window);
+                        self.prefetch(window, cx);
+                        self.refresh_thumbnails(window, cx);
+                    }
+                    Err(_) if self.path.is_none() => {
+                        self.error = Some("Cannot read this folder".into())
+                    }
+                    Err(_) => {} // A readable file can live in an unlistable directory.
                 }
             }
-        }));
+        }
         cx.notify();
     }
 
@@ -144,12 +190,23 @@ impl Viewer {
     }
 
     pub(super) fn load(&mut self, path: PathBuf, window: &mut Window, cx: &mut Context<Self>) {
+        let photo = PendingPhoto::start(path.clone(), viewport(window), cx.background_executor());
+        self.select_file(path, photo, window, cx);
+    }
+
+    fn select_file(
+        &mut self,
+        path: PathBuf,
+        photo: PendingPhoto,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         self.focus.focus(window, cx);
         self.jobs.slide = None;
         self.jobs.thumbnails = None;
         self.jobs.metadata = None;
         self.metadata = None;
-        self.path = Some(path.clone());
+        self.path = Some(path);
         self.title(window);
         self.error = None;
         self.drag = None;
@@ -157,7 +214,7 @@ impl Viewer {
         self.jobs.animation = None;
         self.resume_animation = false;
         self.transform = Transform::default();
-        self.start_load(path, window, cx);
+        self.start_load(photo, window, cx);
         cx.notify();
     }
 

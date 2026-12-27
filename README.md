@@ -2,13 +2,15 @@
 
 A lightweight, native cross-platform image viewer built with Rust and GPUI.
 
-本地、离线、只读的桌面图片查看器。v0.5.7 支持命令行、文件和目录选择、拖放、自然排序与循环浏览。读图在后台进行，损坏或超限文件显示错误。可查看 JPEG、PNG、WebP、BMP、GIF、TIFF、ICO、AVIF、HEIC、HEIF 和 SVG，支持 GIF、动画 WebP 与 8 位 APNG 的播放、暂停和逐帧查看。
+本地、离线、只读的桌面图片查看器。v0.6.0 支持命令行、文件和目录选择、拖放、自然排序与循环浏览。读图在后台进行，损坏或超限文件显示错误。可查看 JPEG、PNG、WebP、BMP、GIF、TIFF、ICO、AVIF、HEIC、HEIF 和 SVG，支持 GIF、动画 WebP 与 8 位 APNG 的播放、暂停和逐帧查看。
 
 ![LumaView 查看照片与像素信息](docs/screenshots/viewer.png)
 
 [欢迎页、图片对比、右键菜单、设置及截图来源](docs/screenshots/README.md)
 
-## v0.5.7 私有测试包
+[v0.5.7 审查](docs/REVIEW-0.5.7.md) · [启动和大图性能对照](TESTING.md#v060)
+
+## v0.5.7 已验收的私有测试包
 
 | 系统 | 下载内容 |
 | --- | --- |

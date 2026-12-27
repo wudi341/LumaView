@@ -46,6 +46,9 @@ impl Cancel {
 #[derive(Clone)]
 pub struct Request {
     pub edge: u32,
+    /// Physical window bounds when decoding a fit preview. Apply these
+    /// after resolving EXIF orientation, before choosing a native IDCT step.
+    pub viewport: Option<[u32; 2]>,
     /// Decoded byte allowance for an adjacent image. Never applied to a user-opened file.
     pub preload_budget: Option<usize>,
     pub first_frame: bool,
@@ -56,6 +59,7 @@ impl Default for Request {
     fn default() -> Self {
         Self {
             edge: TEXTURE_EDGE,
+            viewport: None,
             preload_budget: None,
             first_frame: false,
             cancel: Cancel::default(),
@@ -64,6 +68,14 @@ impl Default for Request {
 }
 
 impl Request {
+    pub fn fit(viewport: [u32; 2]) -> Self {
+        Self {
+            edge: viewport[0].max(viewport[1]).clamp(1, 4096),
+            viewport: Some(viewport),
+            ..Default::default()
+        }
+    }
+
     fn speculative(&self) -> bool {
         self.first_frame || self.preload_budget.is_some()
     }
@@ -82,12 +94,27 @@ impl Request {
         let pixels = f64::from(w) * f64::from(h);
         let scale = (MAX_OUTPUT_BYTES as f64 / (pixels * 4.)).sqrt().min(1.);
         let safe_edge = (f64::from(w.max(h)) * scale).floor() as u32;
-        safe_edge.min(self.edge).clamp(1, TEXTURE_EDGE)
+        let mut edge = safe_edge.min(self.edge);
+        if let Some([vw, vh]) = self.viewport {
+            let longest = u64::from(w.max(h));
+            let fit = |available, source: u32| {
+                (u64::from(available) * longest).div_ceil(u64::from(source.max(1)))
+            };
+            edge = u64::from(edge).min(fit(vw, w)).min(fit(vh, h)) as u32;
+        }
+        edge.clamp(1, TEXTURE_EDGE)
     }
 }
 
 fn check_size(w: u32, h: u32, request: &Request) -> Result<()> {
-    let max = if request.speculative() {
+    check_source(w, h, request, false)
+}
+
+/// Decoders that shrink directly from the bitstream or rows need not
+/// allocate an entire source canvas. Keep the same absolute file bounds
+/// and independently check the actual decoded allocation before use.
+fn check_dimensions(w: u32, h: u32, request: &Request, reduced: bool) -> Result<()> {
+    let max = if request.speculative() && !reduced {
         128 * MIB
     } else {
         MAX_BUFFER_BYTES
@@ -96,12 +123,17 @@ fn check_size(w: u32, h: u32, request: &Request) -> Result<()> {
         w > 0 && h > 0 && w <= MAX_EDGE && h <= MAX_EDGE && u64::from(w) * u64::from(h) * 4 <= max,
         "Image dimensions exceed safe limits"
     );
+    request.cancel.check()
+}
+
+fn check_source(w: u32, h: u32, request: &Request, reduced: bool) -> Result<()> {
+    check_dimensions(w, h, request, reduced)?;
     if request.preload_budget.is_some() {
         let edge = u64::from(request.output_edge(w, h));
         let projected = |value| (u64::from(value) * edge).div_ceil(u64::from(w.max(h))) as u32;
         request.require_pixels(projected(w), projected(h))?;
     }
-    request.cancel.check()
+    Ok(())
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -170,6 +202,13 @@ fn read_image(
     request: &Request,
 ) -> Result<Decoded> {
     let head = source.fill_buf()?;
+    let large_preload = request.preload_budget.is_some() && file_bytes > 32 * MIB;
+    if large_preload {
+        ensure!(
+            file_bytes <= 128 * MIB && png_rows::candidate(head),
+            "Large file deferred"
+        );
+    }
     if head.get(4..8) == Some(b"ftyp") {
         return modern::heif(source, file_bytes, request);
     }
@@ -181,6 +220,7 @@ fn read_image(
         if let Some(decoded) = png_rows::read(&mut source, file_bytes, request)? {
             return Ok(decoded);
         }
+        ensure!(!large_preload, "Large file deferred");
         source.rewind()?;
     }
     let mut reader = ImageReader::new(source).with_guessed_format()?;
@@ -254,7 +294,7 @@ fn still(
     request: &Request,
 ) -> Result<Decoded> {
     let (w, h) = decoder.dimensions();
-    check_size(w, h, request)?;
+    check_dimensions(w, h, request, false)?;
     ensure!(
         decoder.total_bytes() <= MAX_BUFFER_BYTES,
         "Image dimensions exceed safe limits"
@@ -263,12 +303,14 @@ fn still(
     let orientation = decoder
         .orientation()
         .unwrap_or(image::metadata::Orientation::NoTransforms);
+    let (ow, oh) = Transform::from(orientation).dimensions((w, h));
+    let edge = request.output_edge(ow, oh);
+    check_size(ow, oh, request)?;
     let mut raster =
         DynamicImage::from_decoder(decoder).context("Image data is incomplete or damaged")?;
     request.cancel.check()?;
     raster.apply_orientation(orientation);
     let dimensions = (raster.width(), raster.height());
-    let edge = request.output_edge(w, h);
     if dimensions.0.max(dimensions.1) > edge {
         raster = raster.thumbnail(edge, edge);
     }
@@ -404,6 +446,31 @@ mod tests {
     use super::*;
     use image::{Rgba, RgbaImage};
     use std::io::Cursor;
+
+    #[test]
+    fn fit_targets_the_displayed_pixels_after_orientation() {
+        let request = Request::fit([980, 680]);
+        assert_eq!(request.output_edge(8192, 5462), 980);
+        assert_eq!(request.output_edge(5462, 8192), 680);
+        assert_eq!(request.output_edge(820, 410), 820);
+        assert_eq!(request.output_edge(1200, 1200), 680);
+        assert_eq!(Request::fit([3600, 2120]).output_edge(4000, 3000), 2827);
+        assert_eq!(Request::fit([8000, 7000]).output_edge(8000, 6000), 4096);
+    }
+
+    #[test]
+    fn only_bounded_decoders_can_preload_large_sources() -> Result<()> {
+        let mut request = Request::fit([980, 680]);
+        request.preload_budget = Some(3 * MIB as usize);
+        check_source(8192, 5462, &request, true)?;
+        assert!(check_source(8192, 5462, &request, false).is_err());
+        assert!(check_source(65535, 65535, &request, true).is_err());
+        request.preload_budget = Some(2 * MIB as usize);
+        assert!(check_source(8192, 5462, &request, true).is_err());
+        request.cancel.cancel();
+        assert!(check_source(64, 64, &request, true).is_err());
+        Ok(())
+    }
 
     #[test]
     fn gpu_channel_order_preserves_alpha() -> Result<()> {

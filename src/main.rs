@@ -12,7 +12,7 @@ mod viewer;
 use gpui::{App, AppContext, TitlebarOptions, WindowOptions, px, size};
 use preferences::Preferences;
 use std::path::PathBuf;
-use viewer::Viewer;
+use viewer::{Opening, Viewer};
 
 const IDENTIFIER: &str = "io.github.wudi341.LumaView";
 
@@ -25,6 +25,16 @@ fn open_window(path: Option<PathBuf>, cx: &mut App) {
     #[cfg(target_os = "linux")]
     let restore =
         !secondary && Preferences::get(cx).restore_window && Preferences::get(cx).window.is_some();
+    // Window creation initializes the graphics backend. Give the file
+    // worker that time to produce a preview without waiting on the UI.
+    let opening = path.map(|path| {
+        let size = bounds.get_bounds().size;
+        // The display scale becomes available when GPUI creates the window.
+        // Follow up with a sharper view if needed once it is known.
+        let hint = if cfg!(target_os = "macos") { 2. } else { 1. };
+        let pixels = [size.width, size.height].map(|v| (f32::from(v) * hint).ceil() as u32);
+        Opening::start(path, pixels, cx)
+    });
     let options = WindowOptions {
         titlebar: Some(TitlebarOptions {
             title: Some("LumaView".into()),
@@ -42,7 +52,7 @@ fn open_window(path: Option<PathBuf>, cx: &mut App) {
         if restore {
             platform::restore_position(window, bounds);
         }
-        cx.new(|cx| Viewer::new(path, window, cx))
+        cx.new(|cx| Viewer::new(opening, window, cx))
     });
     cx.spawn(async move |cx| match opened.await {
         Ok(_) => cx.update(|cx| cx.activate(true)),

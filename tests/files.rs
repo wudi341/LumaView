@@ -133,6 +133,8 @@ fn scaled_jpeg_is_bgra_oriented_and_cancellable() -> anyhow::Result<()> {
     assert_eq!(frame.dimensions(), (80, 160));
     let [b, g, r, a] = frame.get_pixel(40, 80).0;
     assert!(r.abs_diff(204) < 4 && g.abs_diff(114) < 4 && b.abs_diff(56) < 4 && a == 255);
+    let portrait = decode::load_for(&path, &decode::Request::fit([580, 160]))?;
+    assert_eq!(portrait.frames[0].buffer().dimensions(), (80, 160));
     request.cancel.cancel();
     assert!(decode::load_for(&path, &request).is_err());
     Ok(())
@@ -265,5 +267,20 @@ fn missing_recent_file_keeps_its_position_and_recovers_on_arrival() -> anyhow::R
     assert_eq!(list.target(Step::Next, true), Some(0));
     assert_eq!(list.select(2), Some(path(2)));
     assert!(!list.is_missing());
+    Ok(())
+}
+
+#[test]
+fn jpeg_preload_budgets_the_native_scale_step_not_just_the_requested_box() -> anyhow::Result<()> {
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("scale.jpg");
+    image::RgbImage::from_pixel(800, 400, image::Rgb([19, 35, 57])).save(&path)?;
+    let mut request = decode::Request::fit([105, 80]);
+    // Fits the 105 x 53 target. The next native JPEG scale is 200 x 100.
+    request.preload_budget = Some(105 * 53 * 4);
+    assert!(decode::load_for(&path, &request).is_err());
+    request.preload_budget = Some(200 * 100 * 4);
+    let image = decode::load_for(&path, &request)?;
+    assert_eq!(image.frames[0].buffer().dimensions(), (105, 53));
     Ok(())
 }

@@ -37,11 +37,15 @@ fn open<R: BufRead + Seek>(reader: R, request: &Request) -> Result<Header<R>> {
     decoder.set_options(options.jpeg_set_out_colorspace(layout));
     let info = decoder.info().context("No JPEG dimensions")?;
     let (w, h) = (u32::from(info.width), u32::from(info.height));
-    check_size(w, h, request)?;
     let orientation = decoder
         .exif()
         .and_then(|bytes| Orientation::from_exif_chunk(bytes))
         .unwrap_or(Orientation::NoTransforms);
+    let (ow, oh) = Transform::from(orientation).dimensions((w, h));
+    // A sequential multi-scan JPEG can require whole-image coefficients
+    // just like a progressive one. Ask the decoder, not only the SOF marker.
+    let rows = info.sof.is_sequential_dct() && decoder.buffers_all_coefficients() == Some(false);
+    check_source(ow, oh, request, rows)?;
     Ok(Header {
         decoder,
         layout,
@@ -65,7 +69,7 @@ pub(super) fn read(
     } = open(reader, request)?;
     let mut conversion = Conversion::new(decoder.icc_profile());
     let original = Transform::from(orientation).dimensions((w, h));
-    let limit = request.output_edge(w, h);
+    let limit = request.output_edge(original.0, original.1);
     let scale = [
         JpegScale::Eighth,
         JpegScale::Quarter,
@@ -108,6 +112,7 @@ pub(super) fn read(
             .context("Cannot decode JPEG")?;
     }
     request.cancel.check()?;
+    drop(decoder);
     let (x, y) = (dw as u32, dh as u32);
     let mut raster = match layout {
         ColorSpace::Luma => image::GrayImage::from_raw(x, y, buffer).map(DynamicImage::ImageLuma8),

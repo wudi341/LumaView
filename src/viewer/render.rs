@@ -177,11 +177,15 @@ impl Render for Viewer {
                 );
             }
         } else if self.jobs.load.is_some() || self.scanning.is_some() {
-            let label = match self.scanning {
-                Some(n) if n > 0 => format!("{}  {n}", ui.t("Scanning folder…", "正在扫描文件夹…")),
-                _ => ui.t("Opening…", "正在打开…").into(),
-            };
-            root = root.child(div().text_sm().text_color(rgb(ui.muted)).child(label));
+            if self.jobs.opening_label.is_none() {
+                let label = match self.scanning {
+                    Some(n) if n > 0 => {
+                        format!("{}  {n}", ui.t("Scanning folder…", "正在扫描文件夹…"))
+                    }
+                    _ => ui.t("Opening…", "正在打开…").into(),
+                };
+                root = root.child(div().text_sm().text_color(rgb(ui.muted)).child(label));
+            }
         } else if let Some((path, error)) = file_error {
             let message = if ui.zh { translate_error(error) } else { error };
             root = root

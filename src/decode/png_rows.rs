@@ -1,6 +1,6 @@
 //! Row-oriented previews and pixel-accurate crops for large, noninterlaced PNGs.
 //! The decoder still has to inflate preceding scanlines to reconstruct filters.
-use super::{Cancel, Conversion, Decoded, Format, Order, Request, check_size};
+use super::{Cancel, Conversion, Decoded, Format, Order, Request, check_source};
 use crate::{region::Region, transform::Transform};
 use anyhow::{Context, Result, ensure};
 use image::{DynamicImage, Frame, ImageFormat, RgbaImage, metadata::Orientation};
@@ -39,7 +39,7 @@ impl<R: BufRead + Seek> Rows<R> {
         decoder.set_transformations(png::Transformations::EXPAND);
         let info = decoder.read_header_info()?;
         let (width, height) = (info.width, info.height);
-        check_size(width, height, request)?;
+        super::check_dimensions(width, height, request, true)?;
         let reader = decoder.read_info()?;
         let info = reader.info();
         let (layout, depth) = reader.output_color_type();
@@ -52,6 +52,8 @@ impl<R: BufRead + Seek> Rows<R> {
             .as_deref()
             .and_then(Orientation::from_exif_chunk)
             .unwrap_or(Orientation::NoTransforms);
+        let (ow, oh) = Transform::from(orientation).dimensions((width, height));
+        check_source(ow, oh, request, true)?;
         let conversion = Conversion::from_slice(info.icc_profile.as_deref());
         let sixteen_bit = depth == png::BitDepth::Sixteen;
         let length = width as usize * layout.samples() * if sixteen_bit { 2 } else { 1 };
@@ -206,7 +208,7 @@ pub(super) fn read(
         return Ok(None);
     };
     let dimensions = Transform::from(rows.orientation).dimensions((rows.width, rows.height));
-    let edge = request.output_edge(rows.width, rows.height);
+    let edge = request.output_edge(dimensions.0, dimensions.1);
     let mut pixels = rows.preview(edge, &request.cancel)?;
     ensure!(
         rows.reader.read_row(&mut rows.buffer)?.is_none(),
