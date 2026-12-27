@@ -14,14 +14,29 @@ impl Viewer {
         {
             return;
         }
-        let Some(path) = self.path.clone() else {
+        let (Some(path), Some(display)) = (self.path.clone(), self.display.as_ref()) else {
             return;
         };
-        let task = cx.background_spawn(async move { lumaview::metadata::read(&path) });
+        if let Some(fields) = &display.photo.metadata {
+            self.metadata = Some(fields.clone());
+            return;
+        }
+        let stamp = display.photo.stamp;
+        let task = cx.background_spawn(async move {
+            if stamp.is_none() || loader::Stamp::read(&path).ok() != stamp {
+                return Vec::new();
+            }
+            let fields = lumaview::metadata::read(&path);
+            if loader::Stamp::read(&path).ok() == stamp {
+                fields
+            } else {
+                Vec::new()
+            }
+        });
         self.jobs.metadata = Some(cx.spawn(async move |view, cx| {
             let result = task.await;
             let _ = view.update(cx, |this, cx| {
-                this.metadata = Some(result);
+                this.metadata = Some(std::sync::Arc::new(result));
                 this.jobs.metadata = None;
                 if this.info {
                     cx.notify();

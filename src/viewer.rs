@@ -27,6 +27,7 @@ use std::{path::PathBuf, sync::Arc};
 #[derive(Clone)]
 struct Photo {
     base: Arc<RenderImage>,
+    metadata: Option<Arc<lumaview::metadata::Summary>>,
     dimensions: (u32, u32),
     format: lumaview::decode::Format,
     color: lumaview::decode::ColorStatus,
@@ -38,12 +39,21 @@ struct Photo {
 
 impl From<Decoded> for Photo {
     fn from(decoded: Decoded) -> Self {
+        let fields = decoded.metadata.as_ref().map_or(0, |items| {
+            items.capacity() * std::mem::size_of::<(lumaview::metadata::Field, String)>()
+                + items
+                    .iter()
+                    .map(|(_, value)| value.capacity())
+                    .sum::<usize>()
+        });
         Self {
-            allocated: decoded
-                .frames
-                .iter()
-                .map(|frame| frame.buffer().as_raw().capacity())
-                .sum(),
+            metadata: decoded.metadata.map(Arc::new),
+            allocated: fields
+                + decoded
+                    .frames
+                    .iter()
+                    .map(|frame| frame.buffer().as_raw().capacity())
+                    .sum::<usize>(),
             stamp: None,
             base: Arc::new(RenderImage::new(decoded.frames)),
             dimensions: decoded.dimensions,
@@ -131,7 +141,7 @@ pub struct Viewer {
     scanning: Option<usize>,
     error: Option<String>,
     info: bool,
-    metadata: Option<lumaview::metadata::Summary>,
+    metadata: Option<Arc<lumaview::metadata::Summary>>,
     slideshow: bool,
     resume_animation: bool,
     notice: Option<String>,

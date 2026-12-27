@@ -14,6 +14,37 @@ struct Header<R> {
     orientation: Orientation,
     dimensions: (u32, u32),
     sequential_rows: bool,
+    coefficients: u64,
+}
+
+/// zune-jpeg 0.5.19 holds 64 signed 16-bit values and one non-zero mask
+/// per DCT block for progressive and multi-scan images. Round up to MCU
+/// boundaries, including chroma padding on odd image dimensions.
+fn coefficient_bytes(w: u32, h: u32, planes: &[zune_jpeg::PlaneInfo]) -> Result<u64> {
+    ensure!(
+        w <= MAX_EDGE && h <= MAX_EDGE && planes.len() <= 4,
+        "Invalid JPEG planes"
+    );
+    let mut max_h = 1;
+    let mut max_v = 1;
+    let mut blocks = 0;
+    for plane in planes {
+        let (horizontal, vertical) = (
+            plane.horizontal_sampling_factor as u64,
+            plane.vertical_sampling_factor as u64,
+        );
+        ensure!(
+            horizontal <= 4 && vertical <= 4,
+            "Invalid JPEG sampling factors"
+        );
+        max_h = max_h.max(horizontal);
+        max_v = max_v.max(vertical);
+        blocks += horizontal * vertical;
+    }
+    ensure!((1..=64).contains(&blocks), "Invalid JPEG component count");
+    let columns = u64::from(w).div_ceil(8 * max_h);
+    let rows = u64::from(h).div_ceil(8 * max_v);
+    Ok(columns * rows * blocks * (64 * 2 + 8))
 }
 
 fn open<R: BufRead + Seek>(reader: R, request: &Request) -> Result<Header<R>> {
@@ -46,12 +77,27 @@ fn open<R: BufRead + Seek>(reader: R, request: &Request) -> Result<Header<R>> {
     // just like a progressive one. Ask the decoder, not only the SOF marker.
     let rows = info.sof.is_sequential_dct() && decoder.buffers_all_coefficients() == Some(false);
     check_source(ow, oh, request, rows)?;
+    let coefficients = if decoder.buffers_all_coefficients() == Some(true) {
+        let planes = decoder
+            .raw_output()
+            .layout()
+            .context("Invalid JPEG planes")?;
+        let bytes = coefficient_bytes(w, h, &planes)?;
+        ensure!(
+            bytes <= request.raster_budget(),
+            "JPEG buffer exceeds safe limits"
+        );
+        bytes
+    } else {
+        0
+    };
     Ok(Header {
         decoder,
         layout,
         orientation,
         dimensions: (w, h),
         sequential_rows: rows,
+        coefficients,
     })
 }
 
@@ -69,6 +115,7 @@ pub(super) fn read(
         orientation,
         dimensions: (w, h),
         sequential_rows,
+        coefficients,
     } = open(reader, request)?;
     ensure!(
         !preview_only || (sequential_rows && layout == ColorSpace::BGRA),
@@ -101,7 +148,7 @@ pub(super) fn read(
         .and_then(|n| n.checked_mul(4))
         .context("JPEG size overflow")?;
     ensure!(
-        bytes <= MAX_BUFFER_BYTES as usize,
+        bytes as u64 <= request.raster_budget().saturating_sub(coefficients),
         "JPEG buffer exceeds safe limits"
     );
     // Native IDCT steps may produce more pixels than requested. Avoid
@@ -119,6 +166,8 @@ pub(super) fn read(
             .context("Cannot decode JPEG")?;
     }
     request.cancel.check()?;
+    let metadata = (!request.first_frame)
+        .then(|| crate::metadata::from_tiff(decoder.exif().map(Vec::as_slice)));
     drop(decoder);
     let (x, y) = (dw as u32, dh as u32);
     let mut raster = match layout {
@@ -144,6 +193,7 @@ pub(super) fn read(
     };
     conversion.write_bgra(&mut bgra, order, &request.cancel)?;
     Ok(Decoded {
+        metadata,
         frames: vec![Frame::new(bgra)],
         dimensions: original,
         format: Format::Raster(ImageFormat::Jpeg),
@@ -168,9 +218,15 @@ pub(super) fn scan(
         layout,
         orientation,
         dimensions,
+        coefficients,
         ..
     } = open(reader, &request)?;
     let crop = super::source_crop(region, op, orientation, dimensions)?;
+    ensure!(
+        u64::from(crop.width) * u64::from(crop.height) * 4
+            <= MAX_BUFFER_BYTES.saturating_sub(coefficients),
+        "JPEG buffer exceeds safe limits"
+    );
     let mut conversion = Conversion::new(decoder.icc_profile());
     let mut scan = decoder.scanline_output();
     ensure!(
@@ -306,6 +362,20 @@ impl<R: Seek> Seek for Positioned<R> {
 mod tests {
     use super::*;
     use std::io::{Cursor, Read, SeekFrom};
+
+    #[test]
+    fn progressive_budget_counts_padded_chroma_and_masks() -> Result<()> {
+        let bytes = include_bytes!("../../tests/fixtures/jpeg/progressive.jpg");
+        let header = open(Cursor::new(bytes.as_slice()), &Request::default())?;
+        assert!(!header.sequential_rows);
+        assert_eq!(header.coefficients, 5 * 4 * 6 * 136);
+        let mut decoder = header.decoder;
+        let layout = decoder.raw_output().layout().context("Component planes")?;
+        assert!(coefficient_bytes(8192, 5462, &layout)? < MAX_BUFFER_BYTES);
+        let full = [layout[1]; 3];
+        assert!(coefficient_bytes(10000, 9000, &full)? > MAX_BUFFER_BYTES);
+        Ok(())
+    }
 
     #[test]
     fn logical_position_tracks_peeks_and_relative_seeks_across_refills() -> Result<()> {

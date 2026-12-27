@@ -23,10 +23,10 @@ pub struct Check {
 
 impl Global for Check {}
 
-pub fn failed(cx: &mut App) {
+pub fn failed(error: &str, cx: &mut App) {
     if cx.has_global::<Check>() || cx.has_global::<Gallery>() {
-        eprintln!("Could not render the requested image");
-        cx.defer(|cx| cx.quit());
+        eprintln!("Image failed to load: {error}");
+        cx.quit();
     }
 }
 

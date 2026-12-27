@@ -452,7 +452,7 @@ impl Viewer {
         {
             use lumaview::metadata::Field;
             content = content.child(div().mt_2().mb_2().h(px(1.)).bg(rgb(ui.edge)));
-            for (field, value) in entries {
+            for (field, value) in entries.iter() {
                 let label = match field {
                     Field::Make => ui.t("Make", "厂商"),
                     Field::Camera => ui.t("Camera", "相机"),

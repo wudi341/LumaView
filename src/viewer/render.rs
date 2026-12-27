@@ -9,9 +9,6 @@ impl Render for Viewer {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let ui = Ui::get(window, cx);
         let checker = Preferences::get(cx).checker;
-        if self.error.is_some() && self.display.is_none() && self.jobs.load.is_none() {
-            crate::diagnostics::failed(cx);
-        }
         let file_error = self
             .path
             .as_deref()
@@ -233,11 +230,8 @@ impl Render for Viewer {
                 .child(self.welcome(ui, window, cx))
                 .child(self.preferences_button(ui, cx));
         }
-        if let Some(error) = &self.error
-            && cx.has_global::<crate::diagnostics::Check>()
-        {
-            eprintln!("Image failed to load: {error}");
-            cx.quit();
+        if let Some(error) = &self.error {
+            crate::diagnostics::failed(error, cx);
         }
         if file_error.is_none()
             && let Some(message) = self.error.as_deref().or(self.notice.as_deref())
@@ -284,6 +278,12 @@ fn translate_error(error: &str) -> &'static str {
             "图片尺寸超出安全范围"
         }
         "Animation exceeds the frame budget" => "动画超过帧数或内存上限",
+        "JPEG buffer exceeds safe limits" => "JPEG 解码所需内存超过安全上限",
+        "SVG exceeds 4 MiB" => "SVG 文件超过 4 MiB 限制",
+        "SVG dimensions exceed safe limits" => "SVG 尺寸超出安全范围",
+        "SVG nesting exceeds safe limits"
+        | "SVG expansion exceeds safe limits"
+        | "SVG layers exceed safe limits" => "SVG 图层或嵌套结构过于复杂",
         _ => "图片数据不完整、损坏或超出支持范围",
     }
 }

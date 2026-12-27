@@ -440,3 +440,47 @@ python3 scripts/bench_gallery_native.py --binary target/release/lumaview --outpu
 本地默认 62 项、无桌面 50 项、格式、两个特性组合的严格 Clippy 和 Release 构建通过。X11 五档 DPI、同名替换、双进程和动画回归、独立 GPUI 输入会话及 Weston 剪贴板通过。错误命令行参数、损坏的单图和损坏的目录样本均及时以失败状态退出。
 
 [Linux 本地 Release 逐帧测量](docs/benchmarks/v0.9.0-linux-gallery.json)使用四个可用逻辑处理器与 980×680 的 llvmpipe 窗口。100 ms 停留下，1080p、4K、8192×5462 的帧回调中位数分别为 27.80、27.77、27.76 ms，相应 P95 为 43.18、101.05、113.71 ms。大图改为停留 450 ms 后，中位数 29.77 ms、P95 为 45.35 ms。此组记录的 revision 为空，散列对应源码提交前完成的本地构建。
+
+### v0.9.0 提交对应的 Release 验证
+
+[交替复测原始记录](docs/benchmarks/v0.9.0-release96.json)使用与方案试验相同的 Linux 环境、96 张图和顺序，各版本 192 次。v0.8.1 中位 107.89 ms，P95 为 162.02 ms，两轮峰值为 342.62 和 325.20 MiB。v0.9.0 中位 21.18 ms，P95 为 103.71 ms，峰值 227.89 和 233.41 MiB。两轮 v0.9.0 的 P95 分别是 28.51 和 134.43 ms，长尾存在波动。不可把最快一轮代替合并结果。
+
+[私有运行 52047512483](https://github.com/wudi341/LumaView/actions/runs/52047512483) 三端作业全部成功。下载并复核两个验证归档。每个平台的启动、持续浏览记录均来自相同版本和二进制散列。下表按先后顺序列出应用入口到首次绘制后的帧回调中位数、切图中位数与 P95、浏览进程峰值及静置后的常驻集。每轮持续浏览含 32 个独立 JPEG，计时 32 次，最后一次返回第一张。macOS 运行器可用五个逻辑处理器，Windows 运行器有两个，未进入要求四个可用逻辑处理器的额外预载分支。
+
+| 托管系统与分辨率 | 停留 | 启动 | 切图中位 / P95 | 峰值 / 空闲 MiB | 空闲单核 CPU |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| macOS 1080p | 100 ms | 100.3 ms | 33.52 / 36.76 ms | 183.62 / 182.02 | 0.396% |
+| macOS 4K | 100 ms | 103.4 ms | 29.43 / 37.49 ms | 215.86 / 211.34 | 0.794% |
+| macOS 8192×5462 | 100 ms | 239.7 ms | 30.02 / 34.47 ms | 185.34 / 182.61 | 0.795% |
+| macOS 8192×5462 | 450 ms | 同上 | 28.20 / 38.42 ms | 178.03 / 177.97 | 0.000% |
+| Windows 1080p | 100 ms | 80.1 ms | 63.54 / 94.65 ms | 129.69 / 118.52 | 0.000% |
+| Windows 4K | 100 ms | 145.4 ms | 63.92 / 93.97 ms | 138.64 / 117.91 | 0.312% |
+| Windows 8192×5462 | 100 ms | 341.1 ms | 95.54 / 139.90 ms | 124.00 / 112.59 | 0.000% |
+| Windows 8192×5462 | 450 ms | 同上 | 55.52 / 94.12 ms | 125.56 / 114.37 | 0.000% |
+
+[macOS 启动](docs/benchmarks/v0.9.0-macos-arm64-startup.json) · [macOS 浏览](docs/benchmarks/v0.9.0-macos-arm64-gallery.json) · [Windows 启动](docs/benchmarks/v0.9.0-windows-x86_64-startup.json) · [Windows 浏览](docs/benchmarks/v0.9.0-windows-x86_64-gallery.json)
+
+macOS 使用 Metal，Windows 使用 Microsoft Basic Render Driver。均为 1 倍缩放，系统缓存未受控。0.000% 表示取样期间没有测得计数器变化。用户实际机器的 DPI、GPU、显示刷新率和照片组成会改变结果。
+
+### 万图持续浏览
+
+[Linux X11 长测数据](docs/benchmarks/v0.9.0-endurance-x11.json)来自 v0.9.0 本地 Release，使用 v0.9.1 引入的生成器和观察脚本。环境同上述 96 张 JPEG 试验。目录中有 9600 张 640×400、360 张 1920×1080、30 张 3840×2160、10 张 8192×5462。每张独立编码，用 16 个高反差方格记录序号和参考值。按右键前进，直到标题、目录位置与实际像素编号都符合才记录完成，每次停留 25 ms。一圈结束后再次核对全部 10000 个文件的 SHA-256 均未改变。
+
+- 打开目录到窗口映射 200.9 ms，到首张 8192×5462 JPEG 出现测试色块 289.8 ms。449.0 秒完成 10000 次切换，含停留时间。切换中位 21.51 ms，P95 为 34.14 ms，最大 423.89 ms。耗用进程 CPU 时间 175.07 秒。
+- 每 250 次记录一次，40 个采样点有 25 至 26 个文件描述符，均为 39 个线程。RSS 范围 209.46 至 248.14 MiB，内核记录的峰值 252.30 MiB。前十次与后十次采样的 RSS 中位数为 229.77 和 223.12 MiB。这段观察未发现持续上升趋势。
+- 静置 60.05 秒，RSS 从 218.42 到 218.21 MiB，CPU 约占单核 0.383%。XDamage 报告 0 个重绘事件，静置前的信息面板与静置后换图分别触发 2 个与 1 个事件。静置后再次核对目标编号。
+- 这是自动化混合尺寸负载。大型相机照片占比较低，大图密集切换见前一节。尚未覆盖多天运行或实体设备电池消耗。
+
+在专用 24 位 X11 会话中复现，需 XTEST、DAMAGE 与 python-xlib。生成器使用空闲磁盘空间约 1.5 GiB。
+
+```sh
+target/release/examples/measure /tmp/lv-numbered --endurance
+(cd /tmp/lv-numbered && sha256sum scene*.jpg) > /tmp/lv-before.sha256
+python3 scripts/endurance_x11.py --album /tmp/lv-numbered
+(cd /tmp/lv-numbered && sha256sum -c --quiet /tmp/lv-before.sha256)
+```
+
+## v0.9.1
+
+新增渐进 JPEG 的采样和系数估算、实际解码和局部 1:1 对照，包含 65×49、4:2:0 测试素材。SVG 检查深层嵌套、输入上限、滤镜复杂度与图案颜色。JPEG EXIF 摘要同原容器解析结果比对。默认 65 项和无桌面 53 项测试、格式、两组严格 Clippy、默认 Release 和独立图形回归特性构建通过。
+Linux 专用桌面的 X11 交互和五档 DPI、Weston 剪贴板、独立 native-session 也通过。

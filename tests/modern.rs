@@ -81,6 +81,43 @@ fn svg_scales_cleanly_and_never_reads_external_images() -> anyhow::Result<()> {
 }
 
 #[test]
+fn vector_layers_reduce_the_document_limit_and_reject_excessive_nesting() -> anyhow::Result<()> {
+    let root = tempfile::tempdir()?;
+    let path = root.path().join("composite.svg");
+    let svg = |content: &str| {
+        format!("<svg xmlns='http://www.w3.org/2000/svg' width='80' height='80'>{content}</svg>")
+    };
+    let tags = "<feOffset dx='0' dy='0'/>".repeat(18);
+    let effects = svg(&format!(
+        "<defs><filter id='test'>{tags}</filter></defs>\
+        <rect width='80' height='80' fill='red' filter='url(#test)'/>"
+    ));
+    fs::write(&path, effects)?;
+    let decoded = decode::load_for(&path, &Request::fit([96, 96]))?;
+    assert!(matches!(
+        decoded.scaling,
+        decode::Scaling::Vector { max_edge: 96..2048 }
+    ));
+    assert_eq!(decoded.frames[0].buffer().dimensions(), (96, 96));
+    assert_eq!(
+        decoded.frames[0].buffer().get_pixel(45, 45).0,
+        [0, 0, 255, 255]
+    );
+
+    let groups = |depth: usize| {
+        svg(&format!(
+            "{}<rect width='80' height='80'/>{}",
+            "<g>".repeat(depth),
+            "</g>".repeat(depth)
+        ))
+    };
+    assert!(decode::render_vector(&groups(12), 96).is_ok());
+    assert!(decode::render_vector(&groups(100), 96).is_err());
+    assert!(decode::render_vector(&svg(&" ".repeat(4 * 1024 * 1024)), 96).is_err());
+    Ok(())
+}
+
+#[test]
 fn rejects_invalid_containers_and_xml_without_panicking() -> anyhow::Result<()> {
     let root = tempfile::tempdir()?;
     for content in [

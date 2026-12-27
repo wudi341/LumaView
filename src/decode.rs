@@ -81,6 +81,14 @@ impl Request {
         self.first_frame || self.preload_budget.is_some()
     }
 
+    fn raster_budget(&self) -> u64 {
+        if self.speculative() {
+            128 * MIB
+        } else {
+            MAX_BUFFER_BYTES
+        }
+    }
+
     fn require_pixels(&self, w: u32, h: u32) -> Result<()> {
         if let Some(budget) = self.preload_budget {
             ensure!(
@@ -115,10 +123,10 @@ fn check_size(w: u32, h: u32, request: &Request) -> Result<()> {
 /// allocate an entire source canvas. Keep the same absolute file bounds
 /// and independently check the actual decoded allocation before use.
 fn check_dimensions(w: u32, h: u32, request: &Request, reduced: bool) -> Result<()> {
-    let max = if request.speculative() && !reduced {
-        128 * MIB
-    } else {
+    let max = if reduced {
         MAX_BUFFER_BYTES
+    } else {
+        request.raster_budget()
     };
     ensure!(
         w > 0 && h > 0 && w <= MAX_EDGE && h <= MAX_EDGE && u64::from(w) * u64::from(h) * 4 <= max,
@@ -166,6 +174,8 @@ pub enum Scaling {
 }
 
 pub struct Decoded {
+    /// Some(empty) means the decoder already checked for EXIF.
+    pub metadata: Option<crate::metadata::Summary>,
     /// BGRA (not RGBA): GPUI uploads these bytes without another conversion.
     pub frames: Vec<Frame>,
     pub dimensions: (u32, u32),
@@ -260,7 +270,7 @@ fn read_image(
     let mut limits = Limits::default();
     limits.max_image_width = Some(MAX_EDGE);
     limits.max_image_height = Some(MAX_EDGE);
-    limits.max_alloc = Some(MAX_BUFFER_BYTES);
+    limits.max_alloc = Some(request.raster_budget());
     match format {
         ImageFormat::Gif => {
             let mut decoder = GifDecoder::new(reader.into_inner()).context("Invalid GIF header")?;
@@ -316,7 +326,7 @@ fn still(
     let (w, h) = decoder.dimensions();
     check_dimensions(w, h, request, false)?;
     ensure!(
-        decoder.total_bytes() <= MAX_BUFFER_BYTES,
+        decoder.total_bytes() <= request.raster_budget(),
         "Image dimensions exceed safe limits"
     );
     let mut conversion = Conversion::new(decoder.icc_profile().ok().flatten());
@@ -338,6 +348,7 @@ fn still(
     let mut pixels = raster.into_rgba8();
     conversion.write_bgra(&mut pixels, Order::Rgba, &request.cancel)?;
     Ok(Decoded {
+        metadata: None,
         frames: vec![Frame::new(pixels)],
         dimensions,
         format: Format::Raster(format),
@@ -399,6 +410,7 @@ fn animation<'a, D: ImageDecoder>(
     }
     ensure!(!frames.is_empty(), "Animation contains no frames");
     Ok(Decoded {
+        metadata: None,
         frames,
         dimensions: crate::transform::Transform::from(orientation).dimensions((w, h)),
         format: Format::Raster(format),

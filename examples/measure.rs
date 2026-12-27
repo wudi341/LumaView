@@ -11,7 +11,11 @@ use std::{
 };
 
 fn pattern(path: &Path, width: u32, height: u32, seed: u32) -> Result<()> {
-    let image = RgbImage::from_fn(width, height, |x, y| {
+    write_photo(path, width, height, seed, false)
+}
+
+fn write_photo(path: &Path, width: u32, height: u32, seed: u32, numbered: bool) -> Result<()> {
+    let mut image = RgbImage::from_fn(width, height, |x, y| {
         // At 1:1 this detail resolves into distinct lines. At preview
         // resolution it averages to gray even when the preview is enlarged.
         if width > 3000
@@ -35,6 +39,23 @@ fn pattern(path: &Path, width: u32, height: u32, seed: u32) -> Result<()> {
             ((x * 255 / width) as u8).wrapping_add(noise / 16),
         ])
     });
+    if numbered {
+        // Encode the full sequence number in large high-contrast cells
+        // that survive reduced JPEG IDCT and GPU texture filtering.
+        for bit in 0..16 {
+            let value = if (seed | 0x8000) & (1 << bit) == 0 {
+                18
+            } else {
+                235
+            };
+            let start = 8 + 3 * bit;
+            for y in height * 11 / 16..height * 13 / 16 {
+                for x in width * start / 64..width * (start + 3) / 64 {
+                    image.put_pixel(x, y, Rgb([value; 3]));
+                }
+            }
+        }
+    }
     let mut writer = BufWriter::new(fs::File::create_new(path)?);
     if path.extension().is_some_and(|ext| ext == "png") {
         use image::{ImageEncoder, codecs::png::PngEncoder};
@@ -92,6 +113,28 @@ fn main() -> Result<()> {
             return Ok(());
         }
         Some(flag) if flag == "--4k" => (3840, 2160),
+        Some(flag) if flag == "--endurance" => {
+            let count: u32 = std::env::args()
+                .nth(3)
+                .map(|n| n.parse())
+                .transpose()?
+                .unwrap_or(10_000);
+            ensure!((2..=10_000).contains(&count), "Use 2 to 10000 images");
+            fs::create_dir(&root)?;
+            for n in 0..count {
+                let (w, h) = if n.is_multiple_of(1000) {
+                    (8192, 5462)
+                } else if n.is_multiple_of(250) {
+                    (3840, 2160)
+                } else if n.is_multiple_of(25) {
+                    (1920, 1080)
+                } else {
+                    (640, 400)
+                };
+                write_photo(&root.join(format!("scene{n}.jpg")), w, h, n, true)?;
+            }
+            return Ok(());
+        }
         Some(flag) if flag == "--galleries" => {
             fs::create_dir(&root)?;
             for (w, h) in [(1920, 1080), (3840, 2160), (8192, 5462)] {
@@ -127,7 +170,7 @@ fn main() -> Result<()> {
         }
         _ => {
             anyhow::bail!(
-                "Expected measure OUTPUT_DIR [--4k | --large [COUNT] | --native | --galleries | --png]"
+                "Expected measure OUTPUT_DIR [--4k | --large [COUNT] | --endurance [COUNT] | --native | --galleries | --png]"
             )
         }
     };

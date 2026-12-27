@@ -220,6 +220,8 @@ pub(super) fn read(
     let mut raster = DynamicImage::ImageRgba8(pixels);
     raster.apply_orientation(rows.orientation);
     Ok(Some(Decoded {
+        metadata: (!request.first_frame)
+            .then(|| crate::metadata::from_tiff(rows.reader.info().exif_metadata.as_deref())),
         frames: vec![Frame::new(raster.into_rgba8())],
         dimensions,
         format: Format::Raster(ImageFormat::Png),

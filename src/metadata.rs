@@ -1,4 +1,4 @@
-//! On-demand EXIF summary. No GPS, serial numbers, embedded thumbnails or
+//! Bounded EXIF summary. No GPS, serial numbers, embedded thumbnails or
 //! free-form comments are displayed or persisted.
 use exif::{In, Reader, Tag, Value};
 use std::{
@@ -38,6 +38,22 @@ pub fn read(path: &Path) -> Summary {
     let Ok(exif) = Reader::new().read_from_container(&mut Cursor::new(bytes)) else {
         return Vec::new();
     };
+    summary(&exif)
+}
+
+/// Consume the EXIF block the decoder already has. Retain only the
+/// displayable fields, never the original metadata block.
+pub(crate) fn from_tiff(data: Option<&[u8]>) -> Summary {
+    let Some(bytes) = data.filter(|bytes| bytes.len() <= 256 * 1024) else {
+        return Vec::new();
+    };
+    Reader::new()
+        .read_raw(bytes.to_vec())
+        .map(|exif| summary(&exif))
+        .unwrap_or_default()
+}
+
+fn summary(exif: &exif::Exif) -> Summary {
     let mut summary = Vec::new();
     for (field, tag) in [
         (Field::Make, Tag::Make),
@@ -70,7 +86,7 @@ pub fn read(path: &Path) -> Summary {
                 continue;
             }
             Value::Rational(values) if values.len() == 1 => {
-                entry.display_value().with_unit(&exif).to_string()
+                entry.display_value().with_unit(exif).to_string()
             }
             _ if field == Field::Iso => match entry.value.get_uint(0) {
                 Some(n) => n.to_string(),

@@ -125,6 +125,10 @@ fn scaled_jpeg_is_bgra_oriented_and_cancellable() -> anyhow::Result<()> {
     };
     let decoded = decode::load_for(&path, &request)?;
     assert_eq!(decoded.dimensions, (320, 640));
+    assert_eq!(
+        decoded.metadata.as_ref(),
+        Some(&lumaview::metadata::read(&path))
+    );
     assert!(
         lumaview::metadata::read(&path)
             .contains(&(lumaview::metadata::Field::Orientation, "6".into()))
@@ -137,6 +141,42 @@ fn scaled_jpeg_is_bgra_oriented_and_cancellable() -> anyhow::Result<()> {
     assert_eq!(portrait.frames[0].buffer().dimensions(), (80, 160));
     request.cancel.cancel();
     assert!(decode::load_for(&path, &request).is_err());
+    Ok(())
+}
+
+#[test]
+fn progressive_jpeg_supports_fit_and_detail_but_never_the_parallel_slot() -> anyhow::Result<()> {
+    use lumaview::{region::Region, transform::Transform};
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/jpeg/progressive.jpg");
+    let mut preview = decode::Request::fit([32, 24]);
+    preview.preload_budget = Some(1024 * 1024);
+    let small = decode::load_for(&path, &preview)?;
+    assert_eq!(small.dimensions, (65, 49));
+    assert!(small.frames[0].buffer().width() < 65);
+    assert!(decode::small_jpeg_preview(&path, &preview).is_err());
+    let image = decode::load(&path)?;
+    let area = Region {
+        x: 7,
+        y: 11,
+        width: 43,
+        height: 21,
+    };
+    let part = decode::read_region(
+        &path,
+        area,
+        Transform::default(),
+        &decode::Cancel::default(),
+    )?;
+    for (x, y, pixel) in part.buffer().enumerate_pixels() {
+        let expected = image.frames[0].buffer().get_pixel(x + area.x, y + area.y);
+        assert!(
+            pixel
+                .0
+                .iter()
+                .zip(expected.0)
+                .all(|(a, b)| a.abs_diff(b) <= 1)
+        );
+    }
     Ok(())
 }
 

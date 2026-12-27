@@ -14,3 +14,9 @@ ffmpeg -nostdin -hide_banner -loglevel error -f lavfi -i "$input" -pix_fmt rgb24
 ffmpeg -nostdin -hide_banner -loglevel error -f lavfi -i "$input" -pix_fmt bgra -c:v libwebp_anim -lossless 1 -loop 0 rgb.webp
 ffmpeg -nostdin -hide_banner -loglevel error -f lavfi -i "$input" -filter_complex '[0:v]split[x][y];[x]palettegen[p];[y][p]paletteuse' -loop 0 rgb.gif
 ```
+
+The progressive JPEG is an original odd-sized two-color pattern. It exercises 4:2:0 sampling, MCU padding, a reduced preview and a partial read. Generate it from scratch with ImageMagick.
+
+```sh
+convert -size 65x49 xc:'#b03723' -fill '#126f9d' -draw 'rectangle 32,0 64,48' -strip -sampling-factor 2x2 -interlace Plane -quality 92 jpeg/progressive.jpg
+```
