@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="760" viewBox="0 0 1120 760">
+<title>连续浏览 10000 张 JPEG 的进程内存</title>
+<desc>Linux 取私有分发包的首轮采样。macOS 和 Windows 取带渲染回读的优化验证程序。各系统取样方式不同。</desc>
+<rect width="1120" height="760" rx="14" fill="#fcfdff"/>
+<g font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif">
+<text x="32" y="46" font-size="29" font-weight="700" text-anchor="start" fill="#172337">连续浏览 10,000 张 JPEG 的进程内存</text>
+<text x="32" y="78" font-size="18" font-weight="400" text-anchor="start" fill="#536174">折线为浏览时的离散采样，右侧为进程峰值和静置后的读数。单位为 MiB。</text>
+<text x="1088" y="45" font-size="18" font-weight="700" text-anchor="end" fill="#5944bd">LumaView 1.0.0</text>
+<path d="M82,219.0 L824,219.0" stroke="#d7dfe9" stroke-width="1"/>
+<text x="69" y="224.0" font-size="15" font-weight="400" text-anchor="end" fill="#64748b">0</text>
+<path d="M82,169.0 L824,169.0" stroke="#e6eaf1" stroke-width="1"/>
+<text x="69" y="174.0" font-size="15" font-weight="400" text-anchor="end" fill="#64748b">200</text>
+<path d="M82,119.0 L824,119.0" stroke="#e6eaf1" stroke-width="1"/>
+<text x="69" y="124.0" font-size="15" font-weight="400" text-anchor="end" fill="#64748b">400</text>
+<path d="M82.0,119 L82.0,219" stroke="#dfe4ec" stroke-width="1"/>
+<path d="M267.5,119 L267.5,219" stroke="#dfe4ec" stroke-width="1"/>
+<path d="M453.0,119 L453.0,219" stroke="#dfe4ec" stroke-width="1"/>
+<path d="M638.5,119 L638.5,219" stroke="#dfe4ec" stroke-width="1"/>
+<path d="M824.0,119 L824.0,219" stroke="#dfe4ec" stroke-width="1"/>
+<polyline points="100.55,156.97 119.10,153.67 137.65,151.46 156.20,145.57 174.75,154.15 193.30,148.28 211.85,150.5 230.40,146.22 248.95,153.45 267.50,150.32 286.05,150.32 304.60,153.9 323.15,150.26 341.70,153.12 360.25,150.67 378.80,151.47 397.35,150.75 415.90,150.75 434.45,152.95 453.00,142.2 471.55,150.33 490.10,149.06 508.65,147.6 527.20,145.27 545.75,153.9 564.30,152.77 582.85,150.7 601.40,142.78 619.95,153.26 638.50,149.32 657.05,153.54 675.60,147.22 694.15,156.09 712.70,154.33 731.25,152.52 749.80,143.58 768.35,144.64 786.90,144.77 805.45,144.11 824.00,138.22" stroke="#60708b" stroke-width="2.6" stroke-linejoin="round" fill="none"/>
+<circle cx="100.55" cy="156.97" r="3.6" fill="#60708b"/>
+<circle cx="824.00" cy="138.22" r="3.6" fill="#60708b"/>
+<text x="855" y="136" font-size="19" font-weight="700" text-anchor="start" fill="#60708b">Linux   ·   v0.5.7</text>
+<text x="855" y="171" font-size="16" font-weight="400" text-anchor="start" fill="#536174">峰值</text>
+<text x="1080" y="171" font-size="19" font-weight="700" text-anchor="end" fill="#172337">335.82</text>
+<text x="855" y="201" font-size="16" font-weight="400" text-anchor="start" fill="#536174">静置后</text>
+<text x="1080" y="201" font-size="19" font-weight="700" text-anchor="end" fill="#172337">327.66</text>
+<path d="M82,360.0 L824,360.0" stroke="#d7dfe9" stroke-width="1"/>
+<text x="69" y="365.0" font-size="15" font-weight="400" text-anchor="end" fill="#64748b">0</text>
+<path d="M82,310.0 L824,310.0" stroke="#e6eaf1" stroke-width="1"/>
+<text x="69" y="315.0" font-size="15" font-weight="400" text-anchor="end" fill="#64748b">200</text>
+<path d="M82,260.0 L824,260.0" stroke="#e6eaf1" stroke-width="1"/>
+<text x="69" y="265.0" font-size="15" font-weight="400" text-anchor="end" fill="#64748b">400</text>
+<path d="M82.0,260 L82.0,360" stroke="#dfe4ec" stroke-width="1"/>
+<path d="M267.5,260 L267.5,360" stroke="#dfe4ec" stroke-width="1"/>
+<path d="M453.0,260 L453.0,360" stroke="#dfe4ec" stroke-width="1"/>
+<path d="M638.5,260 L638.5,360" stroke="#dfe4ec" stroke-width="1"/>
+<path d="M824.0,260 L824.0,360" stroke="#dfe4ec" stroke-width="1"/>
+<polyline points="100.55,303.74 119.10,301.57 137.65,300.72 156.20,302.39 174.75,302.13 193.30,304.43 211.85,302.6 230.40,304.03 248.95,302.17 267.50,301.77 286.05,303.8 304.60,303.12 323.15,298.18 341.70,297.35 360.25,303.77 378.80,304.14 397.35,301.9 415.90,300.6 434.45,301.67 453.00,302.17 471.55,304.25 490.10,301.37 508.65,304.0 527.20,303.2 545.75,299.14 564.30,301.5 582.85,302.76 601.40,303.82 619.95,302.35 638.50,303.25 657.05,302.63 675.60,304.21 694.15,302.94 712.70,302.82 731.25,303.72 749.80,300.61 768.35,300.77 786.90,303.57 805.45,303.56 824.00,302.97" stroke="#5a42c9" stroke-width="2.6" stroke-linejoin="round" fill="none"/>
+<circle cx="100.55" cy="303.74" r="3.6" fill="#5a42c9"/>
+<circle cx="824.00" cy="302.97" r="3.6" fill="#5a42c9"/>
+<text x="855" y="277" font-size="19" font-weight="700" text-anchor="start" fill="#5a42c9">Linux   ·   v1.0.0</text>
+<text x="855" y="312" font-size="16" font-weight="400" text-anchor="start" fill="#536174">峰值</text>
+<text x="1080" y="312" font-size="19" font-weight="700" text-anchor="end" fill="#172337">254.54</text>
+<text x="855" y="342" font-size="16" font-weight="400" text-anchor="start" fill="#536174">静置后</text>
+<text x="1080" y="342" font-size="19" font-weight="700" text-anchor="end" fill="#172337">205.24</text>
+<path d="M82,501.0 L824,501.0" stroke="#d7dfe9" stroke-width="1"/>
+<text x="69" y="506.0" font-size="15" font-weight="400" text-anchor="end" fill="#64748b">0</text>
+<path d="M82,451.0 L824,451.0" stroke="#e6eaf1" stroke-width="1"/>
+<text x="69" y="456.0" font-size="15" font-weight="400" text-anchor="end" fill="#64748b">200</text>
+<path d="M82,401.0 L824,401.0" stroke="#e6eaf1" stroke-width="1"/>
+<text x="69" y="406.0" font-size="15" font-weight="400" text-anchor="end" fill="#64748b">400</text>
+<path d="M82.0,401 L82.0,501" stroke="#dfe4ec" stroke-width="1"/>
+<path d="M267.5,401 L267.5,501" stroke="#dfe4ec" stroke-width="1"/>
+<path d="M453.0,401 L453.0,501" stroke="#dfe4ec" stroke-width="1"/>
+<path d="M638.5,401 L638.5,501" stroke="#dfe4ec" stroke-width="1"/>
+<path d="M824.0,401 L824.0,501" stroke="#dfe4ec" stroke-width="1"/>
+<polyline points="89.49,457.87 96.84,452.71 104.26,451.14 111.68,450.6 119.10,450.36 126.52,450.32 134.01,449.42 141.36,448.37 148.78,448.24 156.27,447.44 163.69,447.39 171.04,446.98 178.46,445.83 185.88,446.33 193.30,445.64 200.72,445.49 208.21,445.45 215.56,444.28 223.05,443.05 230.40,443.05 237.82,442.46 245.24,442.59 252.73,442.57 260.23,442.53 267.57,442.5 274.92,442.47 282.34,441.48 289.76,442.02 297.25,442.0 304.67,441.97 312.09,441.95 319.51,441.92 326.93,441.89 334.28,441.87 341.77,441.85 349.12,441.76 356.61,441.73 363.96,441.76 371.38,441.74 378.80,441.72 386.22,441.14 393.64,441.67 401.13,440.87 408.48,440.23 415.90,439.33 423.32,440.17 430.81,440.15 438.16,440.12 445.65,440.1 453.00,440.07 460.42,440.04 467.84,439.42 475.26,439.99 482.68,439.32 490.10,437.57 497.67,438.36 505.01,438.38 512.43,438.36 519.78,438.33 527.35,438.31 534.62,438.29 542.04,438.26 549.53,438.24 556.95,438.19 564.30,437.61 571.72,437.58 579.14,437.56 586.63,437.53 593.98,436.98 601.40,437.06 608.82,437.45 616.39,437.43 623.73,437.4 631.08,437.35 638.57,437.29 645.92,437.25 653.41,437.19 660.76,436.61 668.25,437.09 675.75,437.03 683.02,436.97 690.44,436.9 697.86,436.85 705.28,436.8 712.77,436.74 720.12,436.6 727.54,436.25 735.03,436.2 742.45,436.15 749.80,436.09 757.22,435.52 764.64,435.99 772.06,435.94 779.48,435.89 786.90,434.97 794.32,435.01 801.74,435.67 809.23,435.65 816.65,435.62 824.00,435.15" stroke="#08796d" stroke-width="2.6" stroke-linejoin="round" fill="none"/>
+<circle cx="89.49" cy="457.87" r="3.6" fill="#08796d"/>
+<circle cx="824.00" cy="435.15" r="3.6" fill="#08796d"/>
+<text x="855" y="418" font-size="19" font-weight="700" text-anchor="start" fill="#08796d">macOS   ·   验证程序</text>
+<text x="855" y="453" font-size="16" font-weight="400" text-anchor="start" fill="#536174">峰值</text>
+<text x="1080" y="453" font-size="19" font-weight="700" text-anchor="end" fill="#172337">267.12</text>
+<text x="855" y="483" font-size="16" font-weight="400" text-anchor="start" fill="#536174">静置后</text>
+<text x="1080" y="483" font-size="19" font-weight="700" text-anchor="end" fill="#172337">263.25</text>
+<path d="M82,642.0 L824,642.0" stroke="#d7dfe9" stroke-width="1"/>
+<text x="69" y="647.0" font-size="15" font-weight="400" text-anchor="end" fill="#64748b">0</text>
+<path d="M82,592.0 L824,592.0" stroke="#e6eaf1" stroke-width="1"/>
+<text x="69" y="597.0" font-size="15" font-weight="400" text-anchor="end" fill="#64748b">200</text>
+<path d="M82,542.0 L824,542.0" stroke="#e6eaf1" stroke-width="1"/>
+<text x="69" y="547.0" font-size="15" font-weight="400" text-anchor="end" fill="#64748b">400</text>
+<path d="M82.0,542 L82.0,642" stroke="#dfe4ec" stroke-width="1"/>
+<text x="82.0" y="668" font-size="16" font-weight="400" text-anchor="middle" fill="#536174">0</text>
+<path d="M267.5,542 L267.5,642" stroke="#dfe4ec" stroke-width="1"/>
+<text x="267.5" y="668" font-size="16" font-weight="400" text-anchor="middle" fill="#536174">2,500</text>
+<path d="M453.0,542 L453.0,642" stroke="#dfe4ec" stroke-width="1"/>
+<text x="453.0" y="668" font-size="16" font-weight="400" text-anchor="middle" fill="#536174">5,000</text>
+<path d="M638.5,542 L638.5,642" stroke="#dfe4ec" stroke-width="1"/>
+<text x="638.5" y="668" font-size="16" font-weight="400" text-anchor="middle" fill="#536174">7,500</text>
+<path d="M824.0,542 L824.0,642" stroke="#dfe4ec" stroke-width="1"/>
+<text x="824.0" y="668" font-size="16" font-weight="400" text-anchor="middle" fill="#536174">10,000</text>
+<polyline points="89.49,608.26 96.84,608.1 104.26,607.74 111.75,607.61 119.10,606.71 126.52,607.85 133.94,607.64 141.36,607.85 148.85,607.73 156.20,607.79 163.69,607.68 171.11,609.22 178.46,607.75 185.88,609.27 193.30,607.38 200.72,608.6 208.14,608.88 215.56,609.12 222.98,609.0 230.40,609.46 237.89,610.5 245.24,610.26 252.66,610.15 260.15,610.23 267.50,609.26 274.92,609.99 282.34,610.17 289.83,610.54 297.18,610.87 304.60,613.07 312.02,613.87 319.44,615.4 326.86,616.04 334.28,615.89 341.70,617.36 349.12,615.87 356.54,615.6 363.96,616.04 371.38,615.55 378.80,615.72 386.22,615.62 393.71,615.34 401.06,615.46 408.48,615.12 415.90,614.41 423.32,615.1 430.74,615.0 438.16,615.19 445.58,615.34 453.00,615.75 460.42,615.46 467.84,615.5 475.26,615.41 482.68,616.82 490.10,614.9 497.52,615.78 504.94,617.14 512.36,615.43 519.85,615.05 527.20,615.97 534.62,615.49 542.04,615.5 549.53,615.63 556.88,615.45 564.30,614.5 571.72,615.29 579.14,615.71 586.56,615.81 593.98,616.0 601.40,616.21 608.82,615.59 616.24,615.84 623.66,615.88 631.08,615.73 638.50,615.0 645.92,618.31 653.34,616.06 660.76,615.28 668.18,615.35 675.60,615.64 683.02,615.09 690.44,615.28 697.86,615.24 705.28,615.04 712.70,614.17 720.12,615.32 727.54,615.23 734.96,615.37 742.38,615.15 749.87,615.13 757.22,616.6 764.64,615.26 772.06,614.82 779.48,615.26 786.90,614.62 794.32,615.04 801.74,615.3 809.16,615.45 816.58,615.06 824.00,615.62" stroke="#265fb0" stroke-width="2.6" stroke-linejoin="round" fill="none"/>
+<circle cx="89.49" cy="608.26" r="3.6" fill="#265fb0"/>
+<circle cx="824.00" cy="615.62" r="3.6" fill="#265fb0"/>
+<text x="855" y="559" font-size="19" font-weight="700" text-anchor="start" fill="#265fb0">Windows   ·   验证程序</text>
+<text x="855" y="594" font-size="16" font-weight="400" text-anchor="start" fill="#536174">峰值</text>
+<text x="1080" y="594" font-size="19" font-weight="700" text-anchor="end" fill="#172337">143.14</text>
+<text x="855" y="624" font-size="16" font-weight="400" text-anchor="start" fill="#536174">静置后</text>
+<text x="1080" y="624" font-size="19" font-weight="700" text-anchor="end" fill="#172337">40.04</text>
+<path d="M32,687 L1088,687" stroke="#dfe4ec" stroke-width="1"/>
+<text x="32" y="715" font-size="16" font-weight="400" text-anchor="start" fill="#536174">横轴为累计切换张数。Linux 分发包每 250 张采样，最后静置 60 秒。</text>
+<text x="32" y="742" font-size="16" font-weight="400" text-anchor="start" fill="#536174">macOS 与 Windows 的独立验证程序每约 100 张采样，包含纹理回读，最后静置约 7 秒。</text>
+</g>
+</svg>
