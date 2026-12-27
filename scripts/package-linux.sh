@@ -13,6 +13,7 @@ desktop=io.github.wudi341.LumaView
 desktop-file-validate "packaging/linux/$desktop.desktop"
 mkdir -p dist
 staging=$(mktemp -d target/linux.XXXXXX)
+trap 'rm -rf -- "$staging"' EXIT
 name="LumaView-$version-linux-x86_64"
 root="$staging/$name"
 install -Dm755 target/release/lumaview "$root/bin/lumaview"
@@ -24,6 +25,16 @@ install -Dm644 assets/lumaview.svg "$root/share/icons/hicolor/scalable/apps/$des
 install -m644 LICENSE THIRD_PARTY.md target/THIRD-PARTY-NOTICES.txt target/RUST-COPYRIGHT.html "$root/"
 install -m644 QUICKSTART.md "$root/README.md"
 "$root/bin/lumaview" --version | grep -F "LumaView $version"
-tar --owner=0 --group=0 --numeric-owner -C "$staging" -czf "dist/$name.tar.gz" "$name"
-tar -tzf "dist/$name.tar.gz"
+# Make the archive independent of staging times, directory enumeration,
+# the packager's identity and local umask. Keep the executable bits.
+epoch=${SOURCE_DATE_EPOCH:-0}
+if [[ ! "$epoch" =~ ^[0-9]+$ ]]; then
+    echo 'SOURCE_DATE_EPOCH must be a non-negative integer.' >&2
+    exit 1
+fi
+LC_ALL=C tar --format=gnu --sort=name --mtime="@$epoch" \
+    --owner=0 --group=0 --numeric-owner --mode='u+rwX,go+rX,go-w' \
+    -C "$staging" -cf - "$name" | gzip -n > "$staging/package.tar.gz"
+tar -tzf "$staging/package.tar.gz"
+mv "$staging/package.tar.gz" "dist/$name.tar.gz"
 (cd dist && sha256sum "$name.tar.gz" > "$name.tar.gz.sha256")

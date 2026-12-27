@@ -20,7 +20,9 @@ python3 -m unittest discover -s scripts
 
 - On macOS, install Xcode. If the Metal compiler isn't available, pass `--features runtime-shaders` to both the Cargo build and the notice generator. The application is signed ad hoc after removing local symbols. CI verifies the signature, mounts the DMG read-only and checks its contents against the ZIP.
 - On Windows, use MSVC, the Windows SDK with rc.exe and fxc.exe, and Inno Setup 6. The package script inspects PE metadata and imported libraries. The installer registers Open With for the current user. CI uses a disposable desktop to check installation, file associations and removal.
-- On Linux, install binutils, desktop-file-utils and [the build prerequisites](../README.md#build-from-source). Only the copy in the staging directory is stripped. CI runs the extracted binary on isolated X11 and Wayland sessions.
+- On Linux, install binutils, GNU tar, gzip, desktop-file-utils and [the build prerequisites](../README.md#build-from-source). Only the copy in the staging directory is stripped. CI runs the extracted binary on isolated X11 and Wayland sessions.
+
+Linux archives use sorted names, numeric ownership, normalized modes and a common modification time. Set `SOURCE_DATE_EPOCH` to a non-negative Unix timestamp to choose it. The default is zero. gzip omits its source name and timestamp. Repacking identical payloads with the same tools and options should produce identical archive bytes. This does not guarantee that separate compilers, SDKs or independent builds produce the same executable.
 
 The default package excludes the optional HEVC decoder and the native test harness. `scripts/check_build.py` checks the real executable and required notices before packaging. Never publish the contents of an existing dist folder wholesale. Only the named application archives and Windows installer are distribution units. Keep the portable Windows ZIP intact.
 
@@ -63,6 +65,8 @@ python3 scripts/notices.py target/THIRD-PARTY-NOTICES.txt
 - `notices.py` 遍历本平台正常依赖，合并随包许可文本与 notices/index.json 中可核实的上游开源声明。旧版 objc2 系列按各自 crates.io 对应提交的 LICENSE.txt 收录。pathfinder_geometry 使用随包的源文件版权行及 MIT 条款。seahash 4.1.0 在 crates.io 上声明 MIT，未附单独的许可证。版权和条款取自 [Debian 同版本包](https://sources.debian.org/src/rust-seahash/4.1.0-1/debian/copyright/) 中的通用文件部分。已核对 Debian 的 librust-seahash-dev 4.1.0-1+b2 amd64 与 Cargo 包的 src 目录完全一致，前者 SHA-256 为 `84d7a84a4802198d9bf7336280feb1863c78adff1d1983fa2b11d3dff52b3bcd`。缺少必要许可时脚本停止。原创部分采用 [MIT](../LICENSE)，详见[第三方许可审查](../THIRD_PARTY.md)。默认测试包不含可选的 HEVC 解码器。
 
 ## 校验下载文件
+
+Linux 打包使用 GNU tar 和 gzip。成员名称排序，统一归属信息和权限，修改时间由非负整数 `SOURCE_DATE_EPOCH` 指定，默认取零。gzip 不写入源文件名和时间戳。相同文件、工具和选项重复打包时应得到相同的归档字节。不同编译器、SDK 或独立编译产生的程序仍需另行核验。
 
 macOS 打包时在签名前用 Xcode strip -x 移除副本中的局部符号。Linux 通过 binutils strip --strip-unneeded 精简归档内的程序。两者都保留 target/release 中的原始构建供本地诊断。Windows 检查静态 C 运行库、清单和多尺寸图标。便携版连同声明文件一起分发。打包前会直接检查程序的 --build-info，不接受包含 HEVC 解码器或 native-session 的分发构建。
 

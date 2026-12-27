@@ -29,7 +29,11 @@ DESKTOP_CHECKS = {
         "Install, check Open With, and uninstall on the disposable Windows runner",
         READBACK,
     },
-    "linux-x86_64": {"Check Linux D-Bus adapters", "Check the packaged Linux program in X11 and Wayland"},
+    "linux-x86_64": {
+        "Check Linux D-Bus adapters",
+        "Package Linux archive",
+        "Check the packaged Linux program in X11 and Wayland",
+    },
 }
 AUDIT_CHECKS = {"review": {
     "Check raw commit identities, tags and repository text",
@@ -178,15 +182,17 @@ def linux(files, prefix):
     with tarfile.open(fileobj=io.BytesIO(files[name]), mode="r:gz") as archive:
         for member in archive:
             check_member_path(member.name)
+            require(member.uid == 0 and member.gid == 0, "Unexpected Linux archive ownership")
             if member.isdir():
                 require(member.name == prefix or member.name.startswith(prefix + "/"),
                         "Unexpected Linux directory")
+                require(member.mode == 0o755, "Unexpected Linux directory permissions")
                 continue
             relative = member.name.removeprefix(prefix + "/")
             require(member.isfile() and relative in expected and member.name == prefix + "/" + relative
                     and relative not in items and member.size < 96 * 1024**2, "Unexpected Linux archive member")
-            if relative == "bin/lumaview":
-                require(member.mode & 0o111, "Missing executable bit")
+            require(member.mode == (0o755 if relative == "bin/lumaview" else 0o644),
+                    "Unexpected Linux file permissions")
             items[relative] = archive.extractfile(member).read()
     require(set(items) == expected, "Incomplete Linux archive")
     verify_docs(items, "Linux")

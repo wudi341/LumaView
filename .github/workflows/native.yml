@@ -150,7 +150,11 @@ jobs:
 
       - name: Package Linux archive
         if: runner.os == 'Linux'
-        run: bash scripts/package-linux.sh
+        run: |
+          (umask 077 && bash scripts/package-linux.sh)
+          cp dist/*.tar.gz.sha256 "$RUNNER_TEMP/first-package.sha256"
+          (umask 022 && bash scripts/package-linux.sh)
+          (cd dist && sha256sum -c "$RUNNER_TEMP/first-package.sha256")
 
       - name: Check the packaged Linux program in X11 and Wayland
         if: runner.os == 'Linux'
