@@ -1,6 +1,6 @@
 [package]
 name = "lumaview"
-version = "0.9.3"
+version = "0.9.4"
 edition = "2024"
 publish = false
 description = "An offline, native image viewer for macOS, Windows and Linux"
@@ -11,10 +11,9 @@ runtime-shaders = ["gpui_platform/runtime_shaders"]
 # Separate native renderer checks. Never enable in packaged builds.
 native-session = [
     "desktop", "gpui_platform/test-support",
-    "dep:objc2-foundation", "objc2-app-kit?/NSGraphicsContext",
     "objc2-app-kit?/NSOpenPanel", "objc2-app-kit?/NSSavePanel",
     "objc2-app-kit?/NSPanel", "objc2-app-kit?/NSWindow", "objc2-app-kit?/NSResponder",
-    "objc2-app-kit?/NSApplication", "objc2-app-kit?/NSEvent",
+    "objc2-app-kit?/NSApplication",
 ]
 desktop = [
     "dep:gpui", "dep:gpui_platform", "dep:async-channel", "dep:url",
@@ -51,7 +50,8 @@ debug = 0
 strip = "debuginfo"
 
 [lints.rust]
-unsafe_code = "forbid"
+# The application and library additionally forbid unsafe code at their roots.
+unsafe_code = "deny"
 
 [[bin]]
 name = "lumaview"
@@ -71,7 +71,6 @@ winapi-util = { version = "=0.1.11", optional = true }
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = { version = "=0.6.5", optional = true }
 objc2-app-kit = { version = "=0.3.2", default-features = false, features = ["std", "NSScreen", "objc2-core-foundation"], optional = true }
-objc2-foundation = { version = "=0.3.2", default-features = false, features = ["std", "NSString", "NSGeometry", "NSArray"], optional = true }
 
 [target.'cfg(windows)'.build-dependencies]
 embed-resource = "=3.0.12"

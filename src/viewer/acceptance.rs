@@ -287,10 +287,7 @@ async fn exercise(cx: &mut AsyncApp) -> Result<()> {
 impl Session<'_> {
     #[cfg(target_os = "macos")]
     async fn open_panels(&mut self) -> Result<()> {
-        use objc2_app_kit::{
-            NSApplication, NSEvent, NSEventModifierFlags, NSEventType, NSOpenPanel,
-        };
-        use objc2_foundation::{NSPoint, NSString};
+        use objc2_app_kit::{NSApplication, NSOpenPanel};
 
         for (key, directory) in [("cmd-o", false), ("cmd-shift-o", true)] {
             self.key(key)?;
@@ -310,16 +307,19 @@ impl Session<'_> {
                     && panel.allowsMultipleSelection() != directory,
                 "Incorrect NSOpenPanel selection mode"
             );
-            // Deliver Escape to this app's own panel. No system-wide event
-            // posting, Accessibility permission or default handler changes.
-            let escape = NSString::from_str("\u{1b}");
-            let event = NSEvent::keyEventWithType_location_modifierFlags_timestamp_windowNumber_context_characters_charactersIgnoringModifiers_isARepeat_keyCode(
-                NSEventType::KeyDown, NSPoint::ZERO, NSEventModifierFlags::empty(), 0.,
-                panel.windowNumber(), None, &escape, &escape, false, 53,
-            ).context("Could not create the panel Escape event")?;
-            if !panel.performKeyEquivalent(&event) {
-                panel.sendEvent(&event);
-            }
+            // Allow AppKit's remote view to complete its presentation.
+            self.cx
+                .background_executor()
+                .timer(Duration::from_millis(600))
+                .await;
+            ensure!(panel.isVisible(), "AppKit panel closed before cancellation");
+            // SAFETY: this is our own retained NSOpenPanel, on the main
+            // thread. AppKit allows a nil sender for programmatic cancel:.
+            // This call is compiled only in the separate macOS test driver.
+            #[expect(unsafe_code, reason = "objc2 marks the untyped action sender unsafe")]
+            unsafe {
+                panel.cancel(None)
+            };
             self.check("cancelled AppKit open panel", |v| {
                 v.jobs.picker.is_none()
                     && v.catalog.index() == 0

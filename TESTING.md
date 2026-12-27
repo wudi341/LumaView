@@ -512,3 +512,29 @@ Linux 专用桌面的 X11 交互和五档 DPI、Weston 剪贴板、独立 native
 - X11 五档缩放逐一读取 --check-window 的 8192×5462 JPEG 首张纹理报告，1 倍为 1024×683，1.25 倍为 1225×817，1.5、1.75、2 倍为 2048×1366。在 2 倍、1960×1360 客户区用 strace -f -e trace=openat -P 限定到一张独立的 3840×2160 JPEG。v0.9.2 在初次适应窗口、进入 1:1 和返回适应时的累计打开次数为 2、3、3，v0.9.3 为 1、2、2，均为只读。跟踪未参与计时。
 - 通过 GPUI 键盘事件切换到快捷键页并测试冲突、分配和重置。首次驱动只有 KeyDown，GPUI 的按钮在 KeyUp 激活。补上完整按键后在 1 倍和 2 倍专用桌面通过。实际双击 Linux 后备文件选择框的中文 AVIF、取消目录选择、原始素材散列也通过。
 - 本地默认 69 项、无桌面 57 项测试、格式、两组严格 Clippy、Release 构建、工作流语法、文档链接、X11 像素及 Weston 回归通过。
+
+[运行 52051307621](https://github.com/wudi341/LumaView/actions/runs/52051307621) 的 Linux 和 Windows 作业通过。Linux 四写入者与慢同步测试通过，五档 DPI 首帧复核成功。Windows 验证了实际的系统文件选择和目录取消，以及冲突、快捷键分配与重置。Mac 的成品启动、运行中打开、只读 DMG 和持续浏览通过。独立图形回归检测到原生文件面板和选择模式，但模拟 Esc 后等待取消回调超时，因此该作业未通过。
+
+两端都在 1 倍缩放下记录到 1080p、4K、8192×5462 的首次上传纹理分别为 1200×675、1440×810、1024×683。Windows 仅有两个可用逻辑处理器。100 ms 停留浏览大 JPEG 时，中位 157.08 ms，P95 为 202.78 ms，进程峰值 123.96 MiB，空闲工作集为 67.29 MiB。详见 [Windows 启动](docs/benchmarks/v0.9.3-windows-x86_64-startup.json)、[Windows 浏览](docs/benchmarks/v0.9.3-windows-x86_64-gallery.json)、[Mac 启动](docs/benchmarks/v0.9.3-macos-arm64-startup.json)、[Mac 浏览](docs/benchmarks/v0.9.3-macos-arm64-gallery.json)。
+
+## v0.9.4
+
+[双核限制实验](docs/benchmarks/v0.9.4-dual-core.json)只对新启动的测试进程使用 taskset --cpu-list 0,1，未更改系统 CPU 设置。使用与 v0.9.0 一样的 X11 环境、96 张大图和 100 ms 停留。v0.9.3 与允许双核预取的试验版按原版、试验、试验、原版交替，各合并 192 次。切换中位数从 106.65 ms 降到 29.47 ms，P95 从 152.79 ms 降到 91.03 ms。两轮导航 CPU 时间合计从 42.32 s 降到 39.45 s。原版两轮进程峰值 210.52、216.54 MiB，试验为 203.15、204.14 MiB。此项不能当作 Windows 实测。
+
+macOS 专用图形回归改为向当前进程的 NSOpenPanel 发送 AppKit 原生取消动作。常规构建和核心库保持禁止 unsafe，测试驱动仅这一处绑定有局部说明。Linux 本地默认 69 项、无桌面 57 项、格式、两个特性组合的严格 Clippy、Release 构建、X11 五档 DPI、Wayland 剪贴板及独立会话通过。
+
+### XDG Portal 与精确定位
+
+在嵌套 Xvfb、Openbox、独立 D-Bus 与临时配置下，使用 xdg-desktop-portal 1.20.3 和 GTK 后端 1.15.3。X11 直接使用测试桌面，Wayland 使用 Weston 桌面模式且查看器与 GTK 均移除 DISPLAY。两种环境都完成如下流程。
+
+1. 用 Ctrl+O 打开系统选择框，选择含中文、空格和 # 的 AVIF。将测试剪贴板替换成无关内容，再要求查看器复制路径并逐字节比对。
+2. 按 Ctrl+E 定位，读取 Thunar 所选项目的 text/uri-list，验证只选中一项且指向同一文件。
+3. 请求目录选择后取消，检查当前路径未改变。再前进到下一张 GIF，检查路径、两次 Portal 请求、正常退出和原文件散列。
+
+运行脚本需 xauth、Xvfb、Openbox、D-Bus、gdbus、xdotool、xclip、Weston、wl-clipboard、Portal 和 GTK 后端。--thunar 开启定位验证。非标准安装目录可以通过 --libexec 指定 Portal 可执行文件所在目录。脚本内部创建独立显示与临时 HOME，不会把对话框发送到调用者的桌面。
+
+```sh
+python3 scripts/verify_portal.py --binary target/release/lumaview --thunar
+```
+
+Weston 的 kiosk 模式会令 GTK 对话框全屏并截掉控件，因此选择器测试使用桌面模式。该合成器没有给 Portal 提供可关联的父窗口标识，文件返回成功，窗口层级仍需真实桌面验证。独立剪贴板回归沿用 kiosk 模式。

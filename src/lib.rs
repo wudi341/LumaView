@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! Image viewer primitives independent of the window system.
 use image::ImageFormat;
 

@@ -22,7 +22,7 @@ use std::{
 const MIB: usize = 1024 * 1024;
 
 static MULTICORE: LazyLock<bool> =
-    LazyLock::new(|| std::thread::available_parallelism().is_ok_and(|n| n.get() >= 4));
+    LazyLock::new(|| std::thread::available_parallelism().is_ok_and(|n| n.get() >= 2));
 
 /// The next request may target a file already being decoded. Hand its
 /// cancellation guard to the foreground instead of throwing away that work.

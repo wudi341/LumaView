@@ -1,3 +1,7 @@
+#![cfg_attr(
+    not(all(target_os = "macos", feature = "native-session")),
+    forbid(unsafe_code)
+)]
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod diagnostics;
