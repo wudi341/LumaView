@@ -1,0 +1,31 @@
+{
+  "source": "5dd07007fa48d24ca6dcdd27df355703e6710867",
+  "version": "1.0.0-beta.1",
+  "archive": "LumaView-1.0.0-beta.1-linux-x86_64-5dd0700.tar.gz",
+  "bytes": 15627309,
+  "sha256": "1c559c102cea16c3e3b630f2db63c77bb7a015429f324ee50af1bf41103c16cc",
+  "unstripped_sha256": "122d73d01c707a7108a09e18841680aa770402deb5b000ce8afbecfdd4448440",
+  "files_sha256": {
+    "LICENSE": "a7db7a7e5e2f87974b3471e01e6ac9d1cbb896841ce2a8732a573ff2d2f407a7",
+    "README.md": "183601a083a364fd3be92336a0ffcc855469ecec5826a301dfe48787f4683f5a",
+    "RUST-COPYRIGHT.html": "6ff267b906703be75054cd9148037ad347f3afa78f189108e60bd9933a0e3766",
+    "THIRD-PARTY-NOTICES.txt": "c21a7ba0d20ba369778bd4125f97f62fc25c4656986bc5faaeed03b361baca38",
+    "THIRD_PARTY.md": "5549a159314c5c5fcc7abde2b72a7123d7d17423f7732a263161faca11c8adec",
+    "bin/lumaview": "fa859d36378e50be92a74b1507eaed013bdb126a6c12187e5a0f13f9ae3279b1",
+    "share/applications/io.github.wudi341.LumaView.desktop": "e386a7f4e1f6c5af89bb7e7925bf68f09639256566a46ac1474ccb8ae073c695",
+    "share/icons/hicolor/scalable/apps/io.github.wudi341.LumaView.svg": "fbd69ab57763e5547872c6bc757c24237acd1230f20fefdde2e475f333243b0b"
+  },
+  "highest_glibc": "2.39",
+  "compile_inputs": {
+    "archive_inputs": 66,
+    "packages_in_build": 457,
+    "adapter_source_files": {"ashpd": 1, "accesskit_unix": 19},
+    "new_compiler_artifacts": 547,
+    "unstripped_sha256": "122d73d01c707a7108a09e18841680aa770402deb5b000ce8afbecfdd4448440"
+  },
+  "archive_rechecks": {
+    "umask_077": "1c559c102cea16c3e3b630f2db63c77bb7a015429f324ee50af1bf41103c16cc",
+    "umask_022": "1c559c102cea16c3e3b630f2db63c77bb7a015429f324ee50af1bf41103c16cc",
+    "epoch_1735603200": "f940720c1a86fe7a498f51f37fe03b83165ef5a190e0da73841125c1fe5a5a72"
+  }
+}

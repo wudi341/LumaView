@@ -87,6 +87,26 @@ python3 scripts/bench_large_x11.py --binary "$BIN" --fixtures target/bench-8k --
 
 Repeat the idle command three times. The cold script checks residency of file copies, leaving global caches untouched. The regular startup timer includes process creation and detects the first client pixel marker. The idle result measures RSS at both edges and CPU relative to one processor. The large test checks a visible marker and the displayed filename, with independent measurements for detail after stopping. Preserve raw samples and note OS, display server, driver and physical scale.
 
+### Paired Linux builds · Linux 同机交替对照
+
+Use two trusted builds in separate Cargo target directories. Check each package against its own provenance first, then supply the executable digests as `BASE_SHA` and `NEXT_SHA`. The two paths point to the extracted programs. Use only generated galleries, an isolated X11 display of at least 2100×1500 at scale 2, Openbox and the tools listed above. Avoid concurrent builds or other heavy work. The [5dd0700 comparison](docs/validation/1.0.0-beta.1/linux-x86_64/5dd0700/README.md) changed only the Cargo release LTO setting.
+
+分别在独立 Cargo 目标目录构建两个可信程序，先核验各自包的来源。两个路径指向解压的程序，`BASE_SHA` 和 `NEXT_SHA` 分别为其可执行文件摘要。仅使用生成的图库、独立 Openbox 桌面及上文列出的工具。双倍缩放时 X11 桌面至少为 2100×1500。测试期间避免并发编译和其他重负载。[5dd0700 同机对照](docs/validation/1.0.0-beta.1/linux-x86_64/5dd0700/README.md)仅切换 Cargo 的发行配置 LTO 选项。
+
+```bash
+pair=(python3 scripts/bench_pair_x11.py --blocks 2
+      --baseline "$BASE" --baseline-sha256 "$BASE_SHA"
+      --candidate "$NEXT" --candidate-sha256 "$NEXT_SHA")
+"${pair[@]}" --mode cold --fixtures target/bench-1080 >target/pair-cold-1080.json
+"${pair[@]}" --mode cold --fixtures target/bench-8k >target/pair-cold-8k.json
+"${pair[@]}" --mode browse --fixtures target/bench-8k --scale 1 >target/pair-browse-1.json
+"${pair[@]}" --mode browse --fixtures target/bench-8k --scale 2 >target/pair-browse-2.json
+```
+
+Each command alternates A and B in ABBA then BAAB order. Cold trials make five launches per condition. Browsing trials check 96 advances with 100 ms after each confirmation, a five-second rest, a resume and a reverse burst. P95 uses the nearest rank over the pooled observations. A failed input hash, unexpected window size, missing damage event or incorrect final selection invalidates the browsing comparison.
+
+每条命令依次使用 ABBA 和 BAAB 顺序。每轮冷启动的每种条件各测五次。每轮浏览验证 96 次前进，每次确认后停留 100 毫秒，另测五秒暂停、恢复与反向连按。P95 使用全部样本按最近秩计算。输入摘要不符、窗口尺寸不符、缺少画面变化事件或最后选图错误时，浏览对照失效。
+
 ### macOS and Windows measurements
 
 On a disposable native desktop use `scripts/bench_native.py` and `scripts/bench_gallery_native.py` with `--binary` and `--output`. The latter accepts `--library` to check a 10,000-entry scan and 1,000 separate image inputs. Timing ends at a native frame callback. It does not measure physical display scanout or a whole-machine cold boot. The sample counts, program hashes and raw JSON appear in the beta report above.

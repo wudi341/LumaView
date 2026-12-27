@@ -1,0 +1,95 @@
+{
+  "scan": {"scan_us": [15644, 15458, 10554, 14917, 18379, 23045, 10669, 11300, 10176, 11555, 10577]},
+  "smoke": {
+    "map_ms": {"n": 1, "median": 288.265, "p95": 288.265, "samples": [288.265]},
+    "first_pixels_ms": {"n": 1, "median": 1053.734, "p95": 1053.734, "samples": [1053.734]},
+    "next_pixels_ms": {
+      "n": 24,
+      "median": 15.704,
+      "p95": 34.424,
+      "samples": [80.582, 31.907, 7.579, 14.749, 16.945, 15.832, 15.198, 14.82, 18.239, 15.07, 13.818, 16.03, 15.218, 16.305, 15.896, 15.471, 15.576, 34.424, 19.296, 11.236, 13.743, 17.719, 16.077, 14.001]
+    },
+    "dwell_seconds": 0.08,
+    "before_idle_mib": {"VmHWM": 215.73, "VmRSS": 201.07},
+    "idle_mib": {"VmHWM": 215.73, "VmRSS": 201.07},
+    "idle_one_core_pct": 0.0,
+    "idle_seconds": 1.00735,
+    "large_first_pixels_ms": 282.314,
+    "large_1to1_sharp_ms": 291.971,
+    "large_fit_mib": {"VmHWM": 120.84, "VmRSS": 120.84},
+    "large_detail_mib": {"VmHWM": 138.56, "VmRSS": 136.87}
+  },
+  "directory": {
+    "binary_sha256": "fa859d36378e50be92a74b1507eaed013bdb126a6c12187e5a0f13f9ae3279b1",
+    "initial_images": 10000,
+    "burst": 800,
+    "scan_us": [10662, 10263, 10665, 12884, 11068, 10751, 10466, 10271, 11069, 10369, 10381],
+    "map_ms": 217.18,
+    "first_pixels_ms": 256.142,
+    "end_ms": {"n": 4, "median": 15.9865, "p95": 36.047, "samples": [36.047, 21.626, 7.84, 10.347]},
+    "wrap_ms": {"n": 4, "median": 23.441, "p95": 45.411, "samples": [38.238, 8.644, 7.116, 45.411]},
+    "second_ms": 19.242,
+    "insert_ms": 127.69,
+    "move_out_ms": 124.364,
+    "resident_mib": {"VmHWM": 146.02, "VmRSS": 136.55},
+    "final_selection": "image2.jpg  (2/10000)  —  LumaView",
+    "verified_inputs": 10000
+  },
+  "burst8k": {
+    "sha256": "fa859d36378e50be92a74b1507eaed013bdb126a6c12187e5a0f13f9ae3279b1",
+    "viewport": [1960, 1360],
+    "files": 8,
+    "groups": 2,
+    "keys": 3,
+    "dwell_s": 0.1,
+    "gap_s": 3.0,
+    "reverse": false,
+    "by_position_ms": [
+      {"n": 2, "median": 72.4975, "p95": 91.763, "samples": [91.763, 53.232]},
+      {"n": 2, "median": 94.1585, "p95": 159.497, "samples": [159.497, 28.82]},
+      {"n": 2, "median": 63.872499999999995, "p95": 106.618, "samples": [106.618, 21.127]}
+    ],
+    "overall_ms": {"n": 6, "median": 72.4975, "p95": 159.497, "samples": [91.763, 159.497, 106.618, 53.232, 28.82, 21.127]},
+    "settle_after_last_ms": {"n": 2, "median": 765.3075, "p95": 796.088, "samples": [796.088, 734.527]},
+    "cpu_s": 2.47,
+    "memory": {"VmHWM": 299.62, "VmRSS": 286.61}
+  },
+  "burst4k_reverse": {
+    "sha256": "fa859d36378e50be92a74b1507eaed013bdb126a6c12187e5a0f13f9ae3279b1",
+    "viewport": [1960, 1360],
+    "files": 8,
+    "groups": 2,
+    "keys": 3,
+    "dwell_s": 0.025,
+    "gap_s": 3.0,
+    "reverse": true,
+    "by_position_ms": [
+      {"n": 2, "median": 97.85399999999998, "p95": 146.408, "samples": [146.408, 49.3]},
+      {"n": 2, "median": 94.781, "p95": 163.489, "samples": [163.489, 26.073]},
+      {"n": 2, "median": 40.56, "p95": 46.688, "samples": [46.688, 34.432]}
+    ],
+    "overall_ms": {"n": 6, "median": 47.994, "p95": 163.489, "samples": [146.408, 163.489, 46.688, 49.3, 26.073, 34.432]},
+    "settle_after_last_ms": {"n": 2, "median": 466.1865, "p95": 497.548, "samples": [497.548, 434.825]},
+    "cpu_s": 1.34,
+    "memory": {"VmHWM": 329.05, "VmRSS": 317.49}
+  },
+  "burst_mixed": {
+    "sha256": "fa859d36378e50be92a74b1507eaed013bdb126a6c12187e5a0f13f9ae3279b1",
+    "viewport": [1960, 1360],
+    "files": 8,
+    "groups": 2,
+    "keys": 3,
+    "dwell_s": 0.025,
+    "gap_s": 3.0,
+    "reverse": false,
+    "by_position_ms": [
+      {"n": 2, "median": 123.904, "p95": 189.522, "samples": [189.522, 58.286]},
+      {"n": 2, "median": 35.585499999999996, "p95": 44.28, "samples": [44.28, 26.891]},
+      {"n": 2, "median": 90.2415, "p95": 159.836, "samples": [159.836, 20.647]}
+    ],
+    "overall_ms": {"n": 6, "median": 51.283, "p95": 189.522, "samples": [189.522, 44.28, 159.836, 58.286, 26.891, 20.647]},
+    "settle_after_last_ms": {"n": 2, "median": 295.1375, "p95": 590.09, "samples": [590.09, 0.185]},
+    "cpu_s": 1.35,
+    "memory": {"VmHWM": 290.16, "VmRSS": 277.69}
+  }
+}

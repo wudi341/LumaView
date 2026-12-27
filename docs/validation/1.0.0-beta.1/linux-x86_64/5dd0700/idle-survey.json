@@ -1,0 +1,66 @@
+{
+  "viewer_sha256": "fa859d36378e50be92a74b1507eaed013bdb126a6c12187e5a0f13f9ae3279b1",
+  "tick_hz": 100,
+  "trials": [
+    {
+      "at_spi_status": false,
+      "after_browsing": {
+        "process": 285,
+        "by_group": {"main": 53, "workers": 79, "Timer": 0, "others": 96, "async-io": 0, "Clipboard": 0, "zruntime": 0, "llvmpipe": 32, "swapchain": 14, "AT-SPI": 0},
+        "mib": {"VmHWM": 240.65, "VmRSS": 230.39}
+      },
+      "after_ten_seconds": {
+        "process": 290,
+        "by_group": {"main": 57, "workers": 79, "Timer": 0, "others": 96, "async-io": 0, "Clipboard": 0, "zruntime": 0, "llvmpipe": 32, "swapchain": 14, "AT-SPI": 0},
+        "mib": {"VmHWM": 240.65, "VmRSS": 230.39}
+      },
+      "idle": {
+        "seconds": 45.01,
+        "one_core_pct": 0.378,
+        "before": {
+          "process": 349,
+          "by_group": {"main": 66, "workers": 79, "Timer": 0, "others": 139, "async-io": 0, "Clipboard": 0, "zruntime": 0, "llvmpipe": 39, "swapchain": 15, "AT-SPI": 0},
+          "mib": {"VmHWM": 240.65, "VmRSS": 238.5}
+        },
+        "after": {
+          "process": 366,
+          "by_group": {"main": 84, "workers": 79, "Timer": 0, "others": 139, "async-io": 0, "Clipboard": 0, "zruntime": 0, "llvmpipe": 39, "swapchain": 15, "AT-SPI": 0},
+          "mib": {"VmHWM": 240.65, "VmRSS": 238.49}
+        },
+        "panel_events": 1,
+        "idle_events": 0,
+        "next_events": 1
+      }
+    },
+    {
+      "at_spi_status": true,
+      "after_browsing": {
+        "process": 280,
+        "by_group": {"main": 38, "workers": 73, "Timer": 0, "others": 103, "async-io": 0, "Clipboard": 0, "zruntime": 0, "llvmpipe": 41, "swapchain": 11, "AT-SPI": 0},
+        "mib": {"VmHWM": 238.24, "VmRSS": 238.24}
+      },
+      "after_ten_seconds": {
+        "process": 288,
+        "by_group": {"main": 45, "workers": 73, "Timer": 0, "others": 103, "async-io": 0, "Clipboard": 0, "zruntime": 0, "llvmpipe": 41, "swapchain": 11, "AT-SPI": 0},
+        "mib": {"VmHWM": 237.68, "VmRSS": 196.53}
+      },
+      "idle": {
+        "seconds": 45.086,
+        "one_core_pct": 0.466,
+        "before": {
+          "process": 349,
+          "by_group": {"main": 55, "workers": 73, "Timer": 0, "others": 148, "async-io": 0, "Clipboard": 0, "zruntime": 0, "llvmpipe": 47, "swapchain": 13, "AT-SPI": 0},
+          "mib": {"VmHWM": 237.68, "VmRSS": 203.52}
+        },
+        "after": {
+          "process": 370,
+          "by_group": {"main": 75, "workers": 73, "Timer": 0, "others": 148, "async-io": 0, "Clipboard": 0, "zruntime": 0, "llvmpipe": 47, "swapchain": 13, "AT-SPI": 0},
+          "mib": {"VmHWM": 237.68, "VmRSS": 203.51}
+        },
+        "panel_events": 1,
+        "idle_events": 0,
+        "next_events": 1
+      }
+    }
+  ]
+}

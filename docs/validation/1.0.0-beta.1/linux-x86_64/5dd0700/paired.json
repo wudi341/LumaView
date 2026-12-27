@@ -1,0 +1,80 @@
+{
+  "commit": "5dd07007fa48d24ca6dcdd27df355703e6710867",
+  "host": "Debian 13 x86_64, glibc 2.41, Xvfb, Openbox, Mesa llvmpipe",
+  "rustc": "rustc 1.101.0 (4fe83d837 2026-12-22)",
+  "codegen": {"A": "Cargo release defaults from this revision", "B": "CARGO_PROFILE_RELEASE_LTO=thin"},
+  "builds": {
+    "A": {
+      "archive_sha256": "1c559c102cea16c3e3b630f2db63c77bb7a015429f324ee50af1bf41103c16cc",
+      "archive_bytes": 15627309,
+      "executable_sha256": "fa859d36378e50be92a74b1507eaed013bdb126a6c12187e5a0f13f9ae3279b1",
+      "executable_bytes": 38691352,
+      "fresh_artifacts": 547
+    },
+    "B": {
+      "archive_sha256": "cfc37d508a7e4a0ea28e0ea5e2279f143eabb4a04409367e23422a32f7c6d81b",
+      "archive_bytes": 15641505,
+      "executable_sha256": "4d681f128f3c20d3e6103d67f253138a9dff1fc3dd828bdecfd1e5627fe0e9cc",
+      "executable_bytes": 38384496,
+      "fresh_artifacts": 547
+    }
+  },
+  "samples": {
+    "cold-fixtures-1": {
+      "A": {
+        "cold_files_empty_shaders": {"n": 20, "median": 1066.6765, "p95": 1303.517, "maximum": 1869.412},
+        "cold_files_reused_shaders": {"n": 20, "median": 210.212, "p95": 467.512, "maximum": 685.609},
+        "reused_files_and_shaders": {"n": 20, "median": 187.6875, "p95": 258.206, "maximum": 705.118}
+      },
+      "B": {
+        "cold_files_empty_shaders": {"n": 20, "median": 1062.55, "p95": 1351.537, "maximum": 1509.235},
+        "cold_files_reused_shaders": {"n": 20, "median": 195.6645, "p95": 248.35, "maximum": 250.418},
+        "reused_files_and_shaders": {"n": 20, "median": 198.003, "p95": 392.023, "maximum": 395.739}
+      }
+    },
+    "cold-large-1": {
+      "A": {
+        "cold_files_empty_shaders": {"n": 20, "median": 1139.4975, "p95": 1384.994, "maximum": 1523.193},
+        "cold_files_reused_shaders": {"n": 20, "median": 303.786, "p95": 384.893, "maximum": 532.709},
+        "reused_files_and_shaders": {"n": 20, "median": 277.74699999999996, "p95": 367.178, "maximum": 508.111}
+      },
+      "B": {
+        "cold_files_empty_shaders": {"n": 20, "median": 1087.0745, "p95": 1396.267, "maximum": 1458.242},
+        "cold_files_reused_shaders": {"n": 20, "median": 288.63149999999996, "p95": 347.7, "maximum": 552.64},
+        "reused_files_and_shaders": {"n": 20, "median": 273.426, "p95": 312.162, "maximum": 390.453}
+      }
+    },
+    "browse-large-1": {
+      "A": {
+        "switch_ms": {"n": 384, "median": 23.5785, "p95": 46.4, "maximum": 154.296},
+        "navigation_cpu_s": {"n": 4, "median": 21.795, "p95": 23.43, "maximum": 23.43},
+        "peak_mib": {"n": 4, "median": 253.555, "p95": 256.92, "maximum": 256.92},
+        "pause_mib": {"n": 4, "median": 195.59, "p95": 199.56, "maximum": 199.56},
+        "resume_ms": {"n": 4, "median": 27.962, "p95": 42.427, "maximum": 42.427}
+      },
+      "B": {
+        "switch_ms": {"n": 384, "median": 23.6635, "p95": 66.481, "maximum": 171.251},
+        "navigation_cpu_s": {"n": 4, "median": 22.745, "p95": 23.21, "maximum": 23.21},
+        "peak_mib": {"n": 4, "median": 253.78, "p95": 255.08, "maximum": 255.08},
+        "pause_mib": {"n": 4, "median": 189.805, "p95": 205.16, "maximum": 205.16},
+        "resume_ms": {"n": 4, "median": 22.575000000000003, "p95": 61.556, "maximum": 61.556}
+      }
+    },
+    "browse-large-2": {
+      "A": {
+        "switch_ms": {"n": 384, "median": 39.165, "p95": 82.581, "maximum": 301.31},
+        "navigation_cpu_s": {"n": 4, "median": 24.98, "p95": 25.41, "maximum": 25.41},
+        "peak_mib": {"n": 4, "median": 336.58, "p95": 349.55, "maximum": 349.55},
+        "pause_mib": {"n": 4, "median": 298.235, "p95": 307.64, "maximum": 307.64},
+        "resume_ms": {"n": 4, "median": 63.03, "p95": 426.086, "maximum": 426.086}
+      },
+      "B": {
+        "switch_ms": {"n": 384, "median": 38.795, "p95": 88.149, "maximum": 491.935},
+        "navigation_cpu_s": {"n": 4, "median": 27.240000000000002, "p95": 27.8, "maximum": 27.8},
+        "peak_mib": {"n": 4, "median": 332.925, "p95": 336.13, "maximum": 336.13},
+        "pause_mib": {"n": 4, "median": 271.675, "p95": 297.38, "maximum": 297.38},
+        "resume_ms": {"n": 4, "median": 61.664500000000004, "p95": 81.013, "maximum": 81.013}
+      }
+    }
+  }
+}

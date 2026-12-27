@@ -8,6 +8,8 @@
 
 Later source checks / 后续源码验证 · [Small-image preloading / 小图预载](PREFETCH.md) · [Windows and macOS / 两端交叉检查](CROSS-CHECKS.md) · [Linux zbus 6 measurements / Linux 依赖更新后实测](linux-x86_64/23e9077/README.md)
 
+[Linux recent-file tests, first image timing and ThinLTO comparison / Linux 最近记录、首图与链接优化对照](linux-x86_64/5dd0700/README.md)
+
 Several private builds use the same beta filename. Check the revision and use its own manifest. The earlier trials below retain their original hashes and timing boundaries.
 
 多个私有测试构建使用相同的文件名。请确认提交后选用对应的校验表。下方各轮记录保留原始校验值与计时条件。
