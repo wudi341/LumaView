@@ -732,3 +732,17 @@ GPUI_X11_SCALE_FACTOR=2 python3 scripts/bench_bursts_x11.py --fixtures /tmp/lv-b
 - 新增两组状态测试，覆盖短暂停顿、反向、未预载、继续快速翻页及连续两个慢速单步。默认与 Release 各 76 项、无桌面 58 项通过，三种配置的严格 Clippy、格式、Release、actionlint 和 Python 语法检查通过。
 - 使用已编译的独立 native-session 程序和 `scripts/native_session.py --large-detail`。另生成 2 张常规 JPEG 和 4 张独立编码的 8K JPEG，关闭循环，打开前方预载。在 GPUI 测试接口设置 2 倍缩放，连续向右到第一个 8K 文件，静置至少 600 ms 再向右，确认下一张的绿色中心和 1024 像素预览。等待其满足窗口清晰度，再按右方向键，确认退出快速模式。需要至少两个可用逻辑处理器和 980 像素宽的默认逻辑视口。
 - Debian 13 上的独立窗口测试实际目标为 1960 像素。通过 12 个原文件的 SHA-256 检查。用普通 Release 在独立 Xvfb 和 Openbox 中执行扩展后的 ci-x11.sh，全部通过。实际 2 倍窗口的短操作每组 3 次，两组停下后 620 和 653 ms 时与单独打开时的像素一致。此项使用窗口像素，不依赖应用的内部像素查询。
+
+### 固定两版分发程序复测 4K 启动
+
+f0e4943 的 Windows 4K 组只有 8 对启动样本，出现中位数变慢、均值变化较小的现象。为检验该现象是否能重复，在保留两份外层归档的隔离桌面运行如下命令。仍需 Release 的 measure 示例生成同一张照片。
+
+```sh
+python3 scripts/compare_native.py --archive ORIGINAL_057_ZIP --repeat-4k ORIGINAL_F0E4943_ZIP --output target/validation/repeat-4k.json
+```
+
+每份归档按仓库记录的 SHA-256 检查，再将程序与 3840×2160 JPEG 的 SHA-256 与首轮报告逐一比较。任何不匹配都在运行程序前报错。固定 v0.5.7 为 A、f0e4943 为 B，按 ABBA、BAAB 各一组交替 16 轮，共 128 个新进程。每版 64 个，启动先后顺序完全均衡。每次读取帧回调时间、进程全程和内存峰值。展示与首轮相同的中位数，并保留其他样本。这里保留系统文件及着色器缓存。
+
+两份原归档在 GitHub 有效期内，可在私有 main 的 Native desktop 选择 repeat_windows_4k，或在提交消息中加入 `[windows-4k]` 执行。归档来自固定的本库工作流产物，仅下载步骤收到只读 GitHub 凭据。复测结果中的 revision 是待测程序提交，harness_revision 是运行测试的提交。本地在工作流外运行时后者为空。
+
+[Linux 同程序复测](docs/benchmarks/v1.0.0-f0e4943-linux-x86_64-repeat4k.json)已完成 128 次。另用错误归档确认两种程序的散列检查都会拒绝解包，原来的三尺寸对照模式也重新运行通过。

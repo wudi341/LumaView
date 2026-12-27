@@ -16,6 +16,10 @@ on:
         description: Verify 10000 numbered photos in one optimized native test session on macOS and Windows
         type: boolean
         default: false
+      repeat_windows_4k:
+        description: Recheck the original v0.5.7 and f0e4943 packages on one Windows runner while both archives are available
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -208,6 +212,25 @@ jobs:
         env:
           LUMAVIEW_RUNNER: ${{ runner.environment }}
         run: python scripts/verify_windows_install.py
+
+      - name: Retrieve the original Windows pair for an explicit 4K rerun
+        if: >-
+          runner.os == 'Windows' && runner.environment == 'github-hosted' &&
+          github.repository == 'wudi341/LumaView' && github.event.repository.private &&
+          github.ref == 'refs/heads/main' &&
+          (inputs.repeat_windows_4k || (github.event_name == 'push' && contains(github.event.head_commit.message, '[windows-4k]')))
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17929288810/zip" > "$RUNNER_TEMP/lumaview-057.zip"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17959780540/zip" > "$RUNNER_TEMP/lumaview-f0e4943.zip"
+          echo "LUMAVIEW_REPEAT_4K=1" >> "$GITHUB_ENV"
+
+      - name: Compare 64 launches of each verified Windows package
+        if: runner.os == 'Windows' && env.LUMAVIEW_REPEAT_4K == '1'
+        run: |
+          python scripts/compare_native.py --archive "$RUNNER_TEMP/lumaview-057.zip" \
+            --repeat-4k "$RUNNER_TEMP/lumaview-f0e4943.zip" --output target/validation/repeat-4k.json
 
       - name: Exercise native windows and read back Metal or Direct3D textures
         if: runner.os != 'Linux' && runner.environment == 'github-hosted'
