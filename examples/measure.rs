@@ -93,10 +93,19 @@ fn main() -> Result<()> {
         }
         Some(flag) if flag == "--4k" => (3840, 2160),
         Some(flag) if flag == "--large" => {
+            let count: u32 = std::env::args()
+                .nth(3)
+                .map(|n| n.parse())
+                .transpose()?
+                .unwrap_or(12);
+            ensure!(
+                (4..=128).contains(&count) && count.is_multiple_of(2),
+                "Use an even number of large images between 4 and 128"
+            );
             fs::create_dir(&root)?;
             let browse = root.join("browse");
             fs::create_dir(&browse)?;
-            for i in 0..12 {
+            for i in 0..count {
                 pattern(&browse.join(format!("photo{i}.jpg")), 8192, 5462, i)?;
             }
             return Ok(());
@@ -105,7 +114,9 @@ fn main() -> Result<()> {
             fs::create_dir(&root)?;
             return pattern(&root.join("large.png"), 8192, 5462, 0);
         }
-        _ => anyhow::bail!("Expected measure OUTPUT_DIR [--4k | --large | --native | --png]"),
+        _ => {
+            anyhow::bail!("Expected measure OUTPUT_DIR [--4k | --large [COUNT] | --native | --png]")
+        }
     };
     fixtures(&root, resolution)?;
     let dir = root.join("scan");

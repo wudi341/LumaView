@@ -2,7 +2,7 @@
 
 A lightweight, native cross-platform image viewer built with Rust and GPUI.
 
-本地、离线、只读的桌面图片查看器。v0.8.0 支持命令行、文件和目录选择、拖放、自然排序与循环浏览。读图在后台进行，损坏或超限文件显示错误。可查看 JPEG、PNG、WebP、BMP、GIF、TIFF、ICO、AVIF、HEIC、HEIF 和 SVG，支持 GIF、动画 WebP 与 8 位 APNG 的播放、暂停和逐帧查看。
+本地、离线、只读的桌面图片查看器。v0.8.1 支持命令行、文件和目录选择、拖放、自然排序与循环浏览。读图在后台进行，损坏或超限文件显示错误。可查看 JPEG、PNG、WebP、BMP、GIF、TIFF、ICO、AVIF、HEIC、HEIF 和 SVG，支持 GIF、动画 WebP 与 8 位 APNG 的播放、暂停和逐帧查看。
 
 ![LumaView 查看照片与像素信息](docs/screenshots/viewer.png)
 
@@ -57,7 +57,7 @@ cargo run --locked --release -- "/path/to/photo.jpg"
 
 按 C 固定左侧参考帧，右侧自动显示相邻图片。也可以再打开文件作为右图。两边同步缩放和平移，再按 C 退出。按 T 可点选底部的相邻缩略图。
 
-在欢迎页、错误页和设置中，可用 Tab 或 Shift+Tab 切换焦点，用 Enter 或空格确认。移动指针显示工具栏，静置后自动隐藏。右键菜单提供常用操作。设置窗口可更改主题、语言、快捷键、循环浏览、窗口恢复、幻灯片间隔、预载和缓存上限。最近记录只存储在本机，最多 12 条，可一键清空或关闭。macOS 默认保存到 `~/Library/Application Support/LumaView`，Windows 为 `%APPDATA%\LumaView`，Linux 为 `$XDG_CONFIG_HOME/LumaView` 或 `~/.config/LumaView`。
+在欢迎页、错误页和设置中，可用 Tab 或 Shift+Tab 切换焦点，用 Enter 或空格确认。移动指针显示工具栏，静置后自动隐藏。右键菜单提供常用操作。设置窗口可更改主题、语言、快捷键、循环浏览、窗口恢复、幻灯片间隔、预载和缓存上限。最近记录只存储在本机，最多 12 条，可一键清空或关闭。多进程保存时会先读取本机最新设置，已关闭的历史记录不会因旧窗口切图而重新写入。macOS 默认保存到 `~/Library/Application Support/LumaView`，Windows 为 `%APPDATA%\LumaView`，Linux 为 `$XDG_CONFIG_HOME/LumaView` 或 `~/.config/LumaView`。
 
 [架构](ARCHITECTURE.md) · [路线](ROADMAP.md) · [验收](TESTING.md) · [变更](CHANGELOG.md)
 

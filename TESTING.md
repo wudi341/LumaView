@@ -393,3 +393,11 @@ python3 scripts/native_session.py --binary target/debug/lumaview --frames target
 scripts/probe.py 现在分别启动一张 HEIC 和一组 HEIC、PNG、SVG。要求三个独立窗口返回 64×48、192×192、512×512 的绘制记录。macOS 应用包还要通过 Launch Services 直接接收文件 URL，诊断命令行禁止携带图片路径。独立的 native-session 验证取消拖放、按键后投递三个外部文件、独立关闭其他窗口以及原图散列。
 
 本地默认 54 项、无桌面 44 项均通过。格式检查、两个特性组合的严格 Clippy、默认 Release 构建、独立 native-session、工作流语法和文档链接检查通过。Linux 以 Xvfb、Openbox 与 llvmpipe 检查三窗绘制、批量变更、五档 DPI 和原有回归，在 Weston 检查原生 Wayland 路径与透明剪贴板。
+
+[构建 e5cc791](https://github.com/wudi341/LumaView/actions/runs/52045063679) 三平台通过。Apple Silicon 上明确指定解压后的应用，由 Launch Services 先后交付一张和一组三张，三窗的尺寸正确。Windows 的便携和安装版均从三个独立窗口收到相同尺寸集合。两端独立测试版本均验证取消和提交多文件拖放、独立关窗和原图不变。此项拖放使用 GPUI 输入事件，尚未由人工从 Finder 或资源管理器拖入。
+
+## v0.8.1
+
+隔离的 X11 配置复现旧进程覆盖问题。先写入未知的顶层键，以当前进程打开图片，再将临时配置改为暗色并关闭历史，最后切图、等待写入并退出。v0.8.0 丢失未知键与新主题，恢复了两条最近路径。v0.8.1 保留未知键与暗色，关闭状态不变，最近路径为零。scripts/verify_x11.py 还启动两个独立进程，验证相同配置下的三条打开记录都能保留，并在关闭历史后检查落盘结果。
+
+默认 58 项、无桌面 48 项测试通过，包含四个写入者同时开始保存、其他进程清空历史、无效配置、写出超限保护。格式、严格 Clippy、Release 构建、独立窗口回归、X11 五档缩放及 Weston 剪贴板检查通过。为超过缓存容量的大图测试，measure 的 --large 可接受 4 到 128 之间的偶数，省略时生成 12 张。

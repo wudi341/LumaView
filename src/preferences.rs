@@ -1,7 +1,7 @@
 //! Preferences are shared across GPUI windows. One writer coalesces bursts
 //! of navigation and resize events and flushes the last state at shutdown.
 use gpui::{App, Bounds, Global, Window, WindowBounds, point, px, size};
-use lumaview::config::{Geometry, Settings};
+use lumaview::config::{Edits, Geometry, Settings};
 use std::{
     sync::{
         Arc,
@@ -9,27 +9,63 @@ use std::{
         mpsc,
     },
     thread,
-    time::Duration,
+    time::{Duration, Instant},
 };
 
+type Snapshot = Arc<Settings>;
+type Change = (Snapshot, Snapshot);
+
 pub struct Preferences {
-    settings: Settings,
-    writer: Option<mpsc::Sender<Settings>>,
+    settings: Snapshot,
+    writer: Option<mpsc::Sender<Change>>,
     worker: Option<thread::JoinHandle<()>>,
     failed: Arc<AtomicBool>,
 }
 
 impl Global for Preferences {}
 
+fn write_settings(
+    path: &std::path::Path,
+    edits: mpsc::Receiver<Change>,
+    updates: async_channel::Sender<Change>,
+    failed: &AtomicBool,
+) {
+    let mut pending = None;
+    while let Ok((before, mut after)) = edits.recv() {
+        let changes = pending.get_or_insert_with(|| Edits::new(before));
+        let start = Instant::now();
+        loop {
+            changes.record(after.clone());
+            if start.elapsed() >= Duration::from_secs(2) {
+                break;
+            }
+            let Ok((_, next)) = edits.recv_timeout(Duration::from_millis(220)) else {
+                break;
+            };
+            after = next;
+        }
+        match changes.save(path) {
+            Ok(merged) => {
+                failed.store(false, Ordering::Release);
+                pending = None;
+                if merged != *after {
+                    let _ = updates.try_send((after, Arc::new(merged)));
+                }
+            }
+            Err(_) => failed.store(true, Ordering::Release),
+        }
+    }
+}
+
 impl Preferences {
     pub fn temporary(cx: &mut App) {
         cx.set_global(Self {
-            settings: Settings {
+            settings: Arc::new(Settings {
                 history: false,
                 restore_window: false,
                 prefetch: false,
                 ..Default::default()
-            },
+            }),
             writer: None,
             worker: None,
             failed: Arc::new(AtomicBool::new(false)),
@@ -40,19 +76,13 @@ impl Preferences {
         let path = Settings::file();
         let loaded = path.as_ref().and_then(|p| Settings::load(p).ok());
         let failed = Arc::new(AtomicBool::new(loaded.is_none()));
-        let (tx, rx) = mpsc::channel::<Settings>();
+        let (tx, rx) = mpsc::channel();
+        let (updates, merged) = async_channel::unbounded();
         let flag = failed.clone();
         let worker = path.filter(|_| loaded.is_some()).and_then(|path| {
             thread::Builder::new()
                 .name("lumaview-settings".into())
-                .spawn(move || {
-                    while let Ok(mut settings) = rx.recv() {
-                        while let Ok(newer) = rx.recv_timeout(Duration::from_millis(220)) {
-                            settings = newer;
-                        }
-                        flag.store(settings.save(&path).is_err(), Ordering::Release);
-                    }
-                })
+                .spawn(move || write_settings(&path, rx, updates, &flag))
                 .ok()
         });
         if worker.is_none() {
@@ -61,11 +91,25 @@ impl Preferences {
         let settings = loaded.unwrap_or_default();
         crate::viewer::cache_budget(settings.cache_mib);
         cx.set_global(Self {
-            settings,
+            settings: Arc::new(settings),
             writer: worker.as_ref().map(|_| tx),
             worker,
             failed,
         });
+        cx.spawn(async move |cx| {
+            while let Ok((original, saved)) = merged.recv().await {
+                cx.update(|cx| {
+                    // Do not roll back edits made while the disk write was in flight.
+                    if Arc::ptr_eq(&cx.global::<Self>().settings, &original) {
+                        if saved.cache_mib != original.cache_mib {
+                            crate::viewer::cache_budget(saved.cache_mib);
+                        }
+                        cx.global_mut::<Self>().settings = saved;
+                    }
+                });
+            }
+        })
+        .detach();
         cx.on_app_quit(|cx| {
             let prefs = cx.global_mut::<Self>();
             prefs.writer.take();
@@ -97,8 +141,9 @@ impl Preferences {
             crate::viewer::cache_budget(next.cache_mib);
         }
         let this = cx.global_mut::<Self>();
+        let next = Arc::new(next);
         if let Some(tx) = &this.writer
-            && tx.send(next.clone()).is_err()
+            && tx.send((this.settings.clone(), next.clone())).is_err()
         {
             this.failed.store(true, Ordering::Release);
         }

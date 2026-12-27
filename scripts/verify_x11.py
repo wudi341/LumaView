@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import tempfile
 import time
+import tomllib
 from pathlib import Path
 from Xlib import X, error
 from bench_x11 import ROOT, Screen, TARGET, opened, until
@@ -153,6 +154,48 @@ def verify_bulk_changes(screen, binary, env, fixtures, root):
     print("Verified original-size zoom and same-size, same-mtime replacement during bulk changes.")
 
 
+def verify_shared_settings(screen, binary, env, fixtures, root):
+    config = root / "shared-config"
+    settings = config / "LumaView/settings.toml"
+    settings.parent.mkdir(parents=True)
+    settings.write_text("history=true\nfuture=23\n", encoding="utf-8")
+    shared = {**env, "XDG_CONFIG_HOME": str(config)}
+    album = fixtures / "browse"
+
+    def saved():
+        return tomllib.loads(settings.read_text(encoding="utf-8"))
+
+    with opened(screen, binary, album / "photo0.jpg", shared) as (proc, win, _, _):
+        until(proc, lambda: str(album.resolve() / "photo0.jpg") in saved().get("recent", []))
+        # An independent viewer joins and exits while the first stays alive.
+        child = subprocess.Popen([binary, album / "photo3.jpg"], env=shared)
+        try:
+            other = until(child, lambda: next((w for w in screen.windows()
+                                               if w != win and "photo3.jpg" in screen.name(w)), None))
+            until(child, lambda: str(album.resolve() / "photo3.jpg") in saved().get("recent", []))
+            screen.key(other, "w", control=True)
+            if child.wait(timeout=8) != 0:
+                raise AssertionError("Unclean exit from second process")
+        finally:
+            if child.poll() is None:
+                child.terminate()
+                child.wait(timeout=5)
+        screen.key(win, "Right")
+        until(proc, lambda: screen.has_photo(win, 1))
+        until(proc, lambda: len(saved().get("recent", [])) == 3)
+        if saved().get("future") != 23:
+            raise AssertionError("Unknown setting was dropped")
+        # Simulate a concurrent privacy change in this private config only.
+        settings.write_text('theme="dark"\nhistory=false\nfuture=23\n', encoding="utf-8")
+        screen.key(win, "Right")
+        until(proc, lambda: screen.has_photo(win, 2))
+        until(proc, lambda: "recent" in saved())
+    last = saved()
+    if last["theme"] != "dark" or last["history"] or last["recent"] or last.get("future") != 23:
+        raise AssertionError("A stale process restored settings or paths after a privacy change")
+    print("Verified two viewer processes preserve new settings and respect disabled history.")
+
+
 def settings_window(screen):
     ids = screen.root.get_full_property(screen.clients, X.AnyPropertyType)
     for wid in ids.value if ids else []:
@@ -250,6 +293,7 @@ def run(screen, binary, fixtures, root):
     # Do not restore the small geometry from the first test window.
     color_env = {**env, "XDG_CONFIG_HOME": str(root / "color-config")}
     verify_bulk_changes(screen, binary, color_env, fixtures, root)
+    verify_shared_settings(screen, binary, color_env, fixtures, root)
     with opened(screen, binary, patches / "p3.png", color_env, ready=visible_srgb_patches):
         print("Verified all four Display P3 patches against reference sRGB pixels.")
     verify_transparency(screen, binary, color_env, patches / "alpha.png")
