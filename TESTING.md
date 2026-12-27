@@ -11,9 +11,11 @@ cargo build --locked --release
 
 ## 已验证的 v1.0.0 私有包
 
-[成品报告与实测数据](docs/validation/1.0.0/README.md) · [原始归档校验值](docs/builds/v1.0.0-SHA256SUMS.txt) · [下载与使用](README.md#v100-私有测试包)
+[成品报告与实测数据](docs/validation/1.0.0/f0e4943.md) · [最新归档校验值](docs/builds/v1.0.0-f0e4943-SHA256SUMS.txt) · [下载与使用](README.md#v100-私有测试包)
 
-[构建 5d8bbb8](https://github.com/wudi341/LumaView/actions/runs/52058699076) 的 macOS、Windows、Linux 作业全部通过。三份下载包都已经解压核对。初版在 macOS 暴露的[失败退出状态](#诊断退出状态回归)已修复。下面按开发顺序保留历史记录，最新版本的验证与限制以成品报告为准。
+[推荐构建 f0e4943](https://github.com/wudi341/LumaView/actions/runs/52065176865) 修复了暂停后继续翻看大 JPEG 的延迟。三端通过 76 项默认测试、58 项无桌面测试、Release 构建与分发包验证。macOS 与 Windows 托管运行器分别核对 10000 张图片的纹理序号和抽样画面。Linux 下载包在一个窗口连续显示 10000 张，外部客户端逐一检查实际像素。详细时序和限制见[最新报告](docs/validation/1.0.0/f0e4943.md)。
+
+此前[成品记录](docs/validation/1.0.0/README.md)对应[构建 5d8bbb8](https://github.com/wudi341/LumaView/actions/runs/52058699076) 的 macOS、Windows、Linux 作业全部通过。三份下载包都已经解压核对。初版在 macOS 暴露的[失败退出状态](#诊断退出状态回归)已修复。下面按开发顺序保留历史记录，最新版本的验证与限制以成品报告为准。
 
 Linux 下载包使用独立的 X11 桌面，以 `strace -f -qq -e trace=socket,connect` 跟踪普通进程。通过真实键盘事件切换四个扩展名不同的 JPEG 共八次，并检查缩放、缩略图、信息和对比。只观察到本地 AF_UNIX，运行前后四份输入散列相同。见[本次记录](docs/benchmarks/v1.0.0-offline.json)。
 

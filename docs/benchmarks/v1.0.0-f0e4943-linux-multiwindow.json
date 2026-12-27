@@ -1,0 +1,18 @@
+{
+  "binary_sha256": "31b8f9ebbffe9299654526befb2d0d2621b9b15ae0a04dbfbb5ec2a7da8fb160",
+  "open": {
+    "VmHWM": 501.19,
+    "VmRSS": 501.19,
+    "descriptors": 70,
+    "threads": 85
+  },
+  "remaining": {
+    "VmHWM": 500.52,
+    "VmRSS": 317.52,
+    "descriptors": 25,
+    "threads": 40
+  },
+  "verified_titles_and_markers": 16,
+  "source_hashes_match": true,
+  "verified_navigation_after_closing_others": true
+}

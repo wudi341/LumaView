@@ -1,0 +1,64 @@
+{
+  "revision": "f0e4943f394eaa97cada16a9b0f38b88fdc536eb",
+  "binary_sha256": "31b8f9ebbffe9299654526befb2d0d2621b9b15ae0a04dbfbb5ec2a7da8fb160",
+  "platform": "Debian 13 x86_64; private Xvfb, Openbox, llvmpipe, injected input. Wayland uses a separate nested Weston compositor.",
+  "x11": [
+    "Verified sample.bmp at 79x53, source unchanged.",
+    "Verified sample.tiff at 79x53, source unchanged.",
+    "Verified portrait.JPG at 53x79, source unchanged.",
+    "Verified progressive.jpg at 65x49, source unchanged.",
+    "Verified rgb.apng at 64x48, source unchanged.",
+    "Verified rgb.gif at 64x48, source unchanged.",
+    "Verified rgb.webp at 64x48, source unchanged.",
+    "Verified tiles.avif at 64x48, source unchanged.",
+    "Verified lumaview.ico at 256x256, source unchanged.",
+    "Rejected damaged.jpg with an image error and no successful frame.",
+    "Rejected oversized.gif with an image error and no successful frame.",
+    "Verified failure status for incomplete --check-windows.",
+    "Verified failure status for incomplete --check-gallery.",
+    "Confirmed image paint and the next frame callback. No physical screen was inspected.",
+    "No IPv4 or IPv6 sockets or connections observed during AVIF rendering.",
+    "Verified original-size zoom and same-size, same-mtime replacement during bulk changes.",
+    "Verified two viewer processes preserve new settings and respect disabled history.",
+    "Verified save warning appearance, file preservation and recovery without further input.",
+    "Verified all four Display P3 patches against reference sRGB pixels.",
+    "Verified 1:1 detail without a second alpha blend. Center RGB [242, 163, 144].",
+    "Verified playback, pause and stepping in both directions for rgb.apng.",
+    "Verified playback, pause and stepping in both directions for rgb.gif.",
+    "Verified playback, pause and stepping in both directions for rgb.webp.",
+    "Verified directory opening, wrap, comparison pixels, live changes, rapid navigation, corrupt file recovery, keyboard menu, Tab settings, a second window and recents.",
+    "Verified fit, 1:1 fine lines and fit again for JPEG and PNG at 1x (980, 680).",
+    "Verified fit, 1:1 fine lines and fit again for JPEG and PNG at 1.25x (1225, 850).",
+    "Verified fit, 1:1 fine lines and fit again for JPEG and PNG at 1.5x (1470, 1020).",
+    "Verified fit, 1:1 fine lines and fit again for JPEG and PNG at 1.75x (1715, 1190).",
+    "Verified fit, 1:1 fine lines and fit again for JPEG and PNG at 2x (1960, 1360).",
+    "Verified 192x96 fit patch after paging and 1:1 at 1.25x, intermediate preview seen=True, settled after 0.671 s.",
+    "Verified 192x96 fit patch after paging and 1:1 at 2x, intermediate preview seen=True, settled after 0.714 s.",
+    "Verified toolbar navigation, zoom, strip, compare, rotation, grid, info, fullscreen, menu and hiding.",
+    "Verified toolbar pause, forward step and resumed playback."
+  ],
+  "wayland": [
+    "Verified native Wayland window, Unicode clipboard path and all 192x192 RGBA pixels."
+  ],
+  "portal": [
+    "Verified selected Thunar file on x11.",
+    "Verified x11 portal selection, folder cancellation, navigation and original hashes.",
+    "Verified selected Thunar file on wayland.",
+    "Verified wayland portal selection, folder cancellation, navigation and original hashes."
+  ],
+  "thunar": [
+    "Opened 图 01 #.png by double click from bin/lumaview title 图 01 #.png  —  LumaView",
+    "All 240,000 pixels equal, samples (47, 8, 3) (23, 15, 9)",
+    "Clipboard matched 图 01 #.png",
+    "Opened 图 02 #.jfif by double click from bin/lumaview title 图 02 #.jfif  —  LumaView",
+    "Clipboard matched 图 02 #.jfif",
+    "Opened 图 03 #.JpE by double click from bin/lumaview title 图 03 #.JpE  —  LumaView",
+    "Clipboard matched 图 03 #.JpE",
+    "Checked source hashes after all launches"
+  ],
+  "context_menu_png_sha256": "3063a37f85a5249a02f21ec7d7c613aaab8de3b966338797581568503f88c961",
+  "setup_retries": [
+    "Weston needed an explicit LD_LIBRARY_PATH and module directory for its local, unpacked libraries.",
+    "D-Bus activation failed with a temporary directory of uninstalled service definitions on its search path. Retested with the Portal started explicitly and a separate service search path."
+  ]
+}

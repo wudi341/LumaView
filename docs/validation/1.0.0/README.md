@@ -1,6 +1,8 @@
-# LumaView 1.0.0 私有构建验收
+# LumaView 1.0.0 · 5d8bbb8 阶段验收
 
-[构建提交 5d8bbb8](https://github.com/wudi341/LumaView/commit/5d8bbb89483b1585852e89f822860a0332484d19) · [工作流](https://github.com/wudi341/LumaView/actions/runs/52058699076) · [下载与校验](../../../README.md#v100-私有测试包) · [构建清单](../../builds/v1.0.0-archives.json) · [复现方法](../../../TESTING.md#v100)
+当前推荐使用[同一版本的后续构建 f0e4943](f0e4943.md)，它修复了暂停后恢复同方向翻页时的额外等待。下文只记录此前的 5d8bbb8 及其独立复测。
+
+[构建提交 5d8bbb8](https://github.com/wudi341/LumaView/commit/5d8bbb89483b1585852e89f822860a0332484d19) · [工作流](https://github.com/wudi341/LumaView/actions/runs/52058699076) · [本轮校验值](../../builds/v1.0.0-SHA256SUMS.txt) · [构建清单](../../builds/v1.0.0-archives.json) · [复现方法](../../../TESTING.md#v100)
 
 本次验收使用私有归档。macOS、Windows、Linux 都通过了构建、基本看图、错误处理与自动化交互测试。对比 v0.5.7，8K JPEG 的首图进程峰值中位数下降约 26% 至 36%。在 Linux 的 96 张 8K 连续浏览测试中，1 倍与 2 倍缩放下的切换 P95 分别为 57 和 78 ms。快速浏览的预览响应与停下后的细节恢复分开测量。
 

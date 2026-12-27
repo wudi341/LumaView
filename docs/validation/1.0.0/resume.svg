@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="570" viewBox="0 0 1120 570">
+<title>2 倍缩放下每组连续按键的切换中位数</title>
+<desc>首键响应从 297 毫秒缩短到 54 毫秒，最明显的变化集中在每组开头的三次切换。</desc>
+<rect width="1120" height="570" rx="14" fill="#fcfdff"/>
+<g font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif">
+<text x="32" y="45" text-anchor="start" font-size="28" font-weight="700" fill="#182339">8K JPEG 连续切图，按键到正确画面的中位时间</text>
+<text x="1088" y="44" text-anchor="end" font-size="18" font-weight="700" fill="#5945c7">LumaView 1.0.0</text>
+<text x="32" y="80" text-anchor="start" font-size="18" font-weight="400" fill="#52617a">Linux 软件渲染  ·  2 倍缩放  ·  每张停留 100 ms  ·  每 6 张暂停 1.5 秒</text>
+<text x="34" y="127" text-anchor="start" font-size="17" font-weight="400" fill="#52617a">按键顺序</text>
+<text x="142.0" y="127" text-anchor="middle" font-size="16" font-weight="400" fill="#52617a">0</text>
+<rect x="142.0" y="140" width="1.0" height="331" rx="0" fill="#e4e8f1"/>
+<text x="243.5" y="127" text-anchor="middle" font-size="16" font-weight="400" fill="#52617a">50</text>
+<rect x="243.5" y="140" width="1.0" height="331" rx="0" fill="#e4e8f1"/>
+<text x="345.0" y="127" text-anchor="middle" font-size="16" font-weight="400" fill="#52617a">100</text>
+<rect x="345.0" y="140" width="1.0" height="331" rx="0" fill="#e4e8f1"/>
+<text x="446.5" y="127" text-anchor="middle" font-size="16" font-weight="400" fill="#52617a">150</text>
+<rect x="446.5" y="140" width="1.0" height="331" rx="0" fill="#e4e8f1"/>
+<text x="548.0" y="127" text-anchor="middle" font-size="16" font-weight="400" fill="#52617a">200</text>
+<rect x="548.0" y="140" width="1.0" height="331" rx="0" fill="#e4e8f1"/>
+<text x="649.5" y="127" text-anchor="middle" font-size="16" font-weight="400" fill="#52617a">250</text>
+<rect x="649.5" y="140" width="1.0" height="331" rx="0" fill="#e4e8f1"/>
+<text x="751.0" y="127" text-anchor="middle" font-size="16" font-weight="400" fill="#52617a">300</text>
+<rect x="751.0" y="140" width="1.0" height="331" rx="0" fill="#e4e8f1"/>
+<text x="930" y="127" text-anchor="end" font-size="17" font-weight="700" fill="#718199">5d8bbb8  (ms)</text>
+<text x="1076" y="127" text-anchor="end" font-size="17" font-weight="700" fill="#5945c7">f0e4943  (ms)</text>
+<text x="35" y="173" text-anchor="start" font-size="19" font-weight="500" fill="#182339">第 1 次</text>
+<rect x="142" y="152" width="602.9" height="13" rx="3" fill="#718199"/>
+<text x="930" y="174" text-anchor="end" font-size="20" font-weight="700" fill="#718199">297.0</text>
+<rect x="142" y="170" width="109.1" height="13" rx="3" fill="#5945c7"/>
+<text x="1076" y="174" text-anchor="end" font-size="20" font-weight="700" fill="#5945c7">53.8</text>
+<text x="35" y="228" text-anchor="start" font-size="19" font-weight="500" fill="#182339">第 2 次</text>
+<rect x="142" y="207" width="297.4" height="13" rx="3" fill="#718199"/>
+<text x="930" y="229" text-anchor="end" font-size="20" font-weight="700" fill="#718199">146.5</text>
+<rect x="142" y="225" width="70.3" height="13" rx="3" fill="#5945c7"/>
+<text x="1076" y="229" text-anchor="end" font-size="20" font-weight="700" fill="#5945c7">34.6</text>
+<text x="35" y="283" text-anchor="start" font-size="19" font-weight="500" fill="#182339">第 3 次</text>
+<rect x="142" y="262" width="181.4" height="13" rx="3" fill="#718199"/>
+<text x="930" y="284" text-anchor="end" font-size="20" font-weight="700" fill="#718199">89.4</text>
+<rect x="142" y="280" width="79.6" height="13" rx="3" fill="#5945c7"/>
+<text x="1076" y="284" text-anchor="end" font-size="20" font-weight="700" fill="#5945c7">39.2</text>
+<text x="35" y="338" text-anchor="start" font-size="19" font-weight="500" fill="#182339">第 4 次</text>
+<rect x="142" y="317" width="72.6" height="13" rx="3" fill="#718199"/>
+<text x="930" y="339" text-anchor="end" font-size="20" font-weight="700" fill="#718199">35.7</text>
+<rect x="142" y="335" width="72.5" height="13" rx="3" fill="#5945c7"/>
+<text x="1076" y="339" text-anchor="end" font-size="20" font-weight="700" fill="#5945c7">35.7</text>
+<text x="35" y="393" text-anchor="start" font-size="19" font-weight="500" fill="#182339">第 5 次</text>
+<rect x="142" y="372" width="72.1" height="13" rx="3" fill="#718199"/>
+<text x="930" y="394" text-anchor="end" font-size="20" font-weight="700" fill="#718199">35.5</text>
+<rect x="142" y="390" width="64.2" height="13" rx="3" fill="#5945c7"/>
+<text x="1076" y="394" text-anchor="end" font-size="20" font-weight="700" fill="#5945c7">31.6</text>
+<text x="35" y="448" text-anchor="start" font-size="19" font-weight="500" fill="#182339">第 6 次</text>
+<rect x="142" y="427" width="67.0" height="13" rx="3" fill="#718199"/>
+<text x="930" y="449" text-anchor="end" font-size="20" font-weight="700" fill="#718199">33.0</text>
+<rect x="142" y="445" width="64.7" height="13" rx="3" fill="#5945c7"/>
+<text x="1076" y="449" text-anchor="end" font-size="20" font-weight="700" fill="#5945c7">31.9</text>
+<rect x="32" y="489" width="1056.0" height="1" rx="0" fill="#dbe1ea"/>
+<text x="32" y="518" text-anchor="start" font-size="16" font-weight="400" fill="#52617a">每个构建分两轮测量，每轮 8 组，每个位置取 16 次中位数。计时从按键到标题和中心像素均正确。</text>
+<text x="32" y="546" text-anchor="start" font-size="16" font-weight="400" fill="#52617a">快速预览计入响应时间。每组结束后再核对 192×96 区域是否与单独打开时逐像素一致。</text>
+</g>
+</svg>

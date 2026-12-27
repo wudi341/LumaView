@@ -8,19 +8,19 @@ A lightweight, native cross-platform image viewer built with Rust and GPUI.
 
 [欢迎页、图片对比、右键菜单、设置及截图来源](docs/screenshots/README.md)
 
-[v0.5.7 审查](docs/REVIEW-0.5.7.md) · [v1.0.0 成品实测](docs/validation/1.0.0/README.md) · [高 DPI 预览](TESTING.md#v095) · [万图持续浏览](TESTING.md#万图持续浏览) · [原生验证方法](TESTING.md#v070)
+[v0.5.7 审查](docs/REVIEW-0.5.7.md) · [v1.0.0 成品实测](docs/validation/1.0.0/f0e4943.md) · [高 DPI 预览](TESTING.md#v095) · [万图持续浏览](TESTING.md#万图持续浏览) · [原生验证方法](TESTING.md#v070)
 
 ## v1.0.0 私有测试包
 
-[构建 5d8bbb8](https://github.com/wudi341/LumaView/actions/runs/52058699076) 已通过三平台自动验收。下载需要登录有仓库权限的 GitHub 账号。选择系统获取对应 ZIP。
+[构建 f0e4943](https://github.com/wudi341/LumaView/actions/runs/52065176865) 已通过三平台自动验收。各测试包按提交号区分。下载需要登录有仓库权限的 GitHub 账号。选择系统获取对应 ZIP。
 
 | 系统 | 下载内容 |
 | --- | --- |
-| [macOS Apple Silicon](https://github.com/wudi341/LumaView/actions/runs/52058699076/artifacts/17955980583) | 应用 ZIP 与 DMG，目标系统为 macOS 12.0 起。挂载 DMG 后可将应用拖入 Applications |
-| [Windows x86_64](https://github.com/wudi341/LumaView/actions/runs/52058699076/artifacts/17956246002) | 便携 EXE 与当前用户安装器。程序使用静态 VC 运行库。安装器仅添加到“打开方式”，不替换默认应用 |
-| [Linux x86_64](https://github.com/wudi341/LumaView/actions/runs/52058699076/artifacts/17955437826) | 解压 tar.gz 后运行 bin/lumaview。需要 glibc 2.39、桌面图形库与驱动 |
+| [macOS Apple Silicon](https://github.com/wudi341/LumaView/actions/runs/52065176865/artifacts/17959080828) | 应用 ZIP 与 DMG，目标系统为 macOS 12.0 起。挂载 DMG 后可将应用拖入 Applications |
+| [Windows x86_64](https://github.com/wudi341/LumaView/actions/runs/52065176865/artifacts/17959780540) | 便携 EXE 与当前用户安装器。程序使用静态 VC 运行库。安装器仅添加到“打开方式”，不替换默认应用 |
+| [Linux x86_64](https://github.com/wudi341/LumaView/actions/runs/52065176865/artifacts/17958855261) | 解压 tar.gz 后运行 bin/lumaview。需要 glibc 2.39、桌面图形库与驱动 |
 
-先核对 [GitHub ZIP 的 SHA-256](docs/builds/v1.0.0-SHA256SUMS.txt)，再解压并核对[随包校验值](packaging/README.md#校验下载文件)。归档预计于 2027 年 1 月 10 日 UTC 到期，之后可在 [Native desktop](https://github.com/wudi341/LumaView/actions/workflows/native.yml) 重新构建。新构建需核对它自己的校验值。
+先核对 [GitHub ZIP 的 SHA-256](docs/builds/v1.0.0-f0e4943-SHA256SUMS.txt)，再解压并核对[随包校验值](packaging/README.md#校验下载文件)。归档预计于 2027 年 1 月 10 日 UTC 到期，之后可在 [Native desktop](https://github.com/wudi341/LumaView/actions/workflows/native.yml) 重新构建。新构建需核对它自己的校验值。
 
 macOS 仅有本地 ad hoc 签名，无开发者证书及公证。Windows 程序与安装器未签名。系统可能限制下载后的首次打开。保留系统安全策略。
 
@@ -65,9 +65,9 @@ cargo run --locked --release -- "/path/to/photo.jpg"
 
 ## 性能和边界
 
-在相应平台的同一台测试机上与 v0.5.7 交替运行，8192×5462 JPEG 的首图帧回调中位数从 315 降至 225 ms（macOS），从 411 降至 355 ms（Windows），从 418 降至 244 ms（Linux）。此组保留文件和驱动缓存。
+在相应平台的同一台测试机上与 v0.5.7 交替运行，8192×5462 JPEG 的首图帧回调中位数从 330 降至 226 ms（macOS），从 420 降至 375 ms（Windows），从 432 降至 229 ms（Linux）。此组保留文件和驱动缓存。
 
-独立的 Linux 软件渲染测试中，1080p JPEG 和程序临时副本均无驻留页、着色器缓存为空时，首次可见像素从 1118 降至 881 ms。980×680 的窗口以 100 ms 停留时间连续查看 96 张 8K JPEG，切换中位数从 266 降至 20 ms。详见[测量边界、尾延迟和原始数据](docs/validation/1.0.0/README.md)。
+独立的 Linux 软件渲染测试中，1080p JPEG 和程序临时副本均无驻留页、着色器缓存为空时，首次可见像素从 1148 降至 947 ms。980×680 的窗口以 100 ms 停留时间连续查看 96 张 8K JPEG，切换中位数从 265 降至 20 ms。详见[测量边界、尾延迟和原始数据](docs/validation/1.0.0/f0e4943.md)。
 
 连续快速翻看大 JPEG 时，大窗口会先显示较小的预览，停下后自动补足适应窗口所需的清晰度。暂停后再沿同一方向翻页，会尝试使用已预取的图片。继续慢速单步时恢复常规浏览。直接打开、原始尺寸起始模式和双图对比不采用此优化。详见[高 DPI 连续切换对照](TESTING.md#v095)和[暂停后继续浏览](TESTING.md#暂停后继续翻看-8k-jpeg)。
 

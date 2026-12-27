@@ -1,0 +1,80 @@
+{
+  "run": 52065176865,
+  "revision": "f0e4943f394eaa97cada16a9b0f38b88fdc536eb",
+  "archives": [
+    {
+      "id": 17959780540,
+      "name": "LumaView-windows-x86_64-f0e4943f394eaa97cada16a9b0f38b88fdc536eb",
+      "sha256": "a7a0581b46cd4dcd44bb16b4dceca7106fc7ae82be3685910e8d5503ba458a04",
+      "bytes": 17185441,
+      "expires_at": "2027-01-10T06:24:47Z",
+      "files": {
+        "LumaView-1.0.0-windows-x86_64-setup.exe": "7e5b4780d017e4d6779e80462bcb96f86d81c6e65a5518a456c4f9a270847334",
+        "LumaView.exe": "06e272e7d01f6c83afc6a0b7f8a62db7c77994afdbb3374c8137db8b496a15cd",
+        "SHA256SUMS.txt": "1501e275412d6e11187fdd7f45833d656ee3365344a3e02a9bfe5e624a25452a",
+        "THIRD-PARTY-NOTICES.txt": "bda3fe04f55c9d31716e543fefc335a4832bd01f6084402c6727fc2b115d96eb"
+      },
+      "executable_type": "PE32+ AMD64 GUI",
+      "executable_sha256": "06e272e7d01f6c83afc6a0b7f8a62db7c77994afdbb3374c8137db8b496a15cd",
+      "executable_bytes": 23843328,
+      "verified_measurement_identity": true,
+      "endurance_test_executable_sha256": "bfc1a95dda9daadbd6270e76e3571ab32c23572f3bf572fd5101aea997784919",
+      "baseline_executable_sha256": "86bafcfc7ca63d19acdbb21394257ec8dd1688fcaad7e32ba48574d36a002c1c",
+      "artifact_url": "https://github.com/wudi341/LumaView/actions/runs/52065176865/artifacts/17959780540"
+    },
+    {
+      "id": 17959080828,
+      "name": "LumaView-macos-arm64-f0e4943f394eaa97cada16a9b0f38b88fdc536eb",
+      "sha256": "e5584b92a2403e4bffca79e926a0c26cd7d63e50b39c2d9106b878f1683af7c9",
+      "bytes": 17771509,
+      "expires_at": "2027-01-10T06:04:41Z",
+      "files": {
+        "LumaView-1.0.0-macos-arm64.app.zip": "10e1e4e06c3514b3992c79ccc2d68326925e3e8a08ce804d15995492623dc7fb",
+        "LumaView-1.0.0-macos-arm64.dmg": "61528454b457502162ef3add61058935f75d35a6cceb87805d7fa976e3cf9351",
+        "LumaView-1.0.0-macos-arm64.sha256": "3f9dda2e6bddc28a352ce0fa8c4ce7ae467bc39917f0802afacfe611170fe680"
+      },
+      "executable_type": "Mach-O 64-bit ARM64",
+      "extensions": [
+        "jpg",
+        "jpeg",
+        "jfif",
+        "jpe",
+        "png",
+        "apng",
+        "webp",
+        "bmp",
+        "gif",
+        "tif",
+        "tiff",
+        "ico",
+        "heic",
+        "heif",
+        "avif",
+        "svg"
+      ],
+      "executable_sha256": "0f1df57915c1a2563b500a331f41b68df031b99b5f05f0360041feb57cc8f2c0",
+      "executable_bytes": 19081728,
+      "verified_measurement_identity": true,
+      "endurance_test_executable_sha256": "23f895f53ddc314ecf394fe6d46fa36309676d24a784c39f5410101bfc780660",
+      "baseline_executable_sha256": "5a9741523cd5f514aa59220118f877a3187a4a6824dec75cfa1b2455e65421d3",
+      "artifact_url": "https://github.com/wudi341/LumaView/actions/runs/52065176865/artifacts/17959080828"
+    },
+    {
+      "id": 17958855261,
+      "name": "LumaView-linux-x86_64-f0e4943f394eaa97cada16a9b0f38b88fdc536eb",
+      "sha256": "a5d888e5a7bd53c2cc096f0ab2814958cdc4d088cc15e9d2e024d50a55e1ad49",
+      "bytes": 19023740,
+      "expires_at": "2027-01-10T05:56:45Z",
+      "files": {
+        "LumaView-1.0.0-linux-x86_64.tar.gz": "8a401cfc75edd9f1b7d3c6d26ce8af8bac5a5d649839f17e5339081923d30440",
+        "LumaView-1.0.0-linux-x86_64.tar.gz.sha256": "f2d8a208f5e414e4e0dacbe77dc885769937b31ed8e44409a64f8fb7f7a15cc2"
+      },
+      "executable_type": "ELF64 x86-64",
+      "executable_sha256": "31b8f9ebbffe9299654526befb2d0d2621b9b15ae0a04dbfbb5ec2a7da8fb160",
+      "executable_bytes": 41817936,
+      "verified_measurement_identity": true,
+      "baseline_executable_sha256": "e999febc63448d4e554ec84b0179e8ffd1b0bd0d534ba9fc0d84b95e3febd8da",
+      "artifact_url": "https://github.com/wudi341/LumaView/actions/runs/52065176865/artifacts/17958855261"
+    }
+  ]
+}

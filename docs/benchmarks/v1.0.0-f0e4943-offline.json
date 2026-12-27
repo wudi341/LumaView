@@ -1,0 +1,28 @@
+{
+  "binary_sha256": "31b8f9ebbffe9299654526befb2d0d2621b9b15ae0a04dbfbb5ec2a7da8fb160",
+  "trace": "strace -f -qq -e trace=socket,connect",
+  "extensions": [
+    ".jpg",
+    ".jpeg",
+    ".JFiF",
+    ".jpe"
+  ],
+  "syscall_families": {
+    "AF_UNIX": 12
+  },
+  "verified_inputs": 4,
+  "next_steps": 8,
+  "compare_markers": true,
+  "verified_clipboard_path": true,
+  "actions": [
+    "open directory",
+    "arrows",
+    "actual pixels",
+    "information",
+    "fit",
+    "thumbnail strip",
+    "compare",
+    "copy path",
+    "close"
+  ]
+}
