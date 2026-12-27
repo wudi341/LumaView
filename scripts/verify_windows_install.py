@@ -81,8 +81,12 @@ def main():
             subprocess.run([sys.executable, ROOT / "scripts/probe.py", "--binary", exe],
                            check=True, timeout=90)
             photo = Path(tmp) / "图 01 #.heic"
+            second = Path(tmp) / "图 2 #.avif"
+            third = Path(tmp) / "图 10 #.gif"
             shutil.copyfile(ROOT / "tests/fixtures/tiles.heic", photo)
-            check_installed(exe, photo, PROG_ID)
+            shutil.copyfile(ROOT / "tests/fixtures/tiles.avif", second)
+            shutil.copyfile(ROOT / "tests/fixtures/animated/rgb.gif", third)
+            check_installed(exe, (photo, second, third), PROG_ID)
         finally:
             if uninstall.is_file():
                 subprocess.run([uninstall, *FLAGS], check=True, timeout=120)

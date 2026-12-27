@@ -50,8 +50,9 @@ jobs:
       - name: Install Linux build and display dependencies
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends build-essential pkg-config \
+          apt_options=(-o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30)
+          sudo apt-get "${apt_options[@]}" update
+          sudo apt-get "${apt_options[@]}" install -y --no-install-recommends build-essential pkg-config \
             libfontconfig1-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev \
             libxcb1-dev libx11-dev libvulkan1 mesa-vulkan-drivers desktop-file-utils \
             xvfb xauth dbus-daemon openbox x11-utils python3-xlib python3-pil fonts-dejavu-core \
@@ -134,6 +135,8 @@ jobs:
           ditto -x -k dist/*.app.zip "$temp"
           codesign --verify --strict "$temp/LumaView.app"
           python3 scripts/probe.py --binary "$temp/LumaView.app/Contents/MacOS/LumaView"
+          python3 scripts/bench_native.py --binary "$temp/LumaView.app/Contents/MacOS/LumaView" \
+            --output target/validation/startup.json
           volume=$(mktemp -d)
           hdiutil attach -readonly -nobrowse -noautoopen -mountpoint "$volume" dist/*.dmg
           trap 'hdiutil detach "$volume"' EXIT
@@ -150,6 +153,7 @@ jobs:
           (cd dist && sha256sum -c SHA256SUMS.txt)
           python scripts/windows_resources.py dist/LumaView.exe
           python scripts/probe.py --binary dist/LumaView.exe
+          python scripts/bench_native.py --binary dist/LumaView.exe --output target/validation/startup.json
 
       - name: Install, check Open With, and uninstall on the disposable Windows runner
         if: runner.os == 'Windows' && runner.environment == 'github-hosted'
@@ -157,6 +161,26 @@ jobs:
         env:
           LUMAVIEW_RUNNER: ${{ runner.environment }}
         run: python scripts/verify_windows_install.py
+
+      - name: Exercise native windows and read back Metal or Direct3D textures
+        if: runner.os != 'Linux' && runner.environment == 'github-hosted'
+        run: |
+          cargo clippy --locked --features native-session ${GPUI_FEATURES:-} --bin lumaview -- -D warnings
+          cargo build --locked --features native-session ${GPUI_FEATURES:-} --bin lumaview
+          if [[ "$RUNNER_OS" = Windows ]]; then
+            python scripts/native_session.py --binary target/debug/lumaview.exe --frames target/validation
+          else
+            python3 scripts/native_session.py --binary target/debug/lumaview --frames target/validation
+          fi
+
+      - name: Keep private measurements and test-fixture readbacks
+        if: always() && runner.os != 'Linux' && github.event.repository.private && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verification-${{ matrix.arch }}-${{ github.sha }}
+          path: target/validation/
+          retention-days: 14
+          if-no-files-found: ignore
 
       - name: Store private test build
         if: github.event.repository.private && github.event_name != 'pull_request'

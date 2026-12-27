@@ -359,3 +359,20 @@ python3 scripts/bench_large_x11.py --fixtures /tmp/lv-large --dwell .1
 ```
 
 通过本地 fmt、严格 Clippy、51 个默认测试、43 个无桌面测试和 Release 构建。X11 图形回归覆盖五档缩放、大 JPEG 与 PNG 的原始尺寸细线、色彩、动画、损坏文件、设置与多窗。Wayland 在独立 Weston 上回读路径及完整透明图片。
+
+[首次 CI](https://github.com/wudi341/LumaView/actions/runs/52042408236) 在 macOS 发现 Linux 专用的 AppContext 导入，在修复提交 fdefdf3 推送后由工作流并发策略替代。[修复后 CI](https://github.com/wudi341/LumaView/actions/runs/52042620954) 的 Apple Silicon 与 Windows 两个作业通过，均实际运行了打包程序。Ubuntu 作业在软件包安装阶段长时间等待。Linux 本地验证结果单独列于上文。
+
+## v0.7.0
+
+新增独立的原生交互回归和成品测量。准备专用桌面会话，以下命令会在测试时覆盖该会话的剪贴板。macOS 如需运行时编译着色器，在两次构建中同时开启 runtime-shaders。Windows 使用 python，给可执行文件名追加 .exe。测量成品时把第一条脚本的程序路径改成解压后的程序，图形回归用单独的开发构建。
+
+```sh
+cargo build --locked --release --bins --examples
+python3 scripts/bench_native.py --binary target/release/lumaview --output target/validation/startup.json
+cargo build --locked --features native-session --bin lumaview
+python3 scripts/native_session.py --binary target/debug/lumaview --frames target/validation
+```
+
+- 成品计时从应用入口到首图绘制之后的下一个 GPUI 帧回调。每个文件使用新进程，记录到退出为止的外部时间。macOS 使用 wait4 返回的进程峰值常驻集，Windows 每约 3 ms 读取该子进程的峰值工作集计数器，最后一次取样至进程退出有短窗口。5 次 1080p、3 次 4K 和 3 次 8192×5462 JPEG。未清空系统缓存，不能当作整机冷启动或物理扫描输出时间。
+- 交互回归覆盖自然排序、顺逆时针、镜像与翻转、锚点缩放、捏合、拖动、双击、动画暂停和双向逐帧、缩略图、对比、信息、菜单、设置及第二窗口。先从剪贴板读取特殊文件名，再读回旋转后的图片，要求尺寸和上下颜色正确。进程退出后校验三个源文件的 SHA-256。macOS 和 Windows 还要求原有帧与旋转后帧通过 RGBA 读回。
+- Linux 此回归在独立 X11 的五档窗口缩放下通过。首次运行定位到按键后没有移动指针会丢失捏合事件，改用捕获阶段的手势坐标后通过。正式程序的 X11 窗口像素回归与 Weston 检查也已通过。默认 51 项、无桌面 43 项测试，严格 Clippy、独立测试特性构建和默认 Release 构建通过。

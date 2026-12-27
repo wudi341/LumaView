@@ -1,7 +1,7 @@
 """Target LumaView's own Open With class for an isolated installer test."""
 
 
-def check_installed(exe, photo, prog_id):
+def check_installed(exe, photos, prog_id):
     import ctypes as ct
     from ctypes import wintypes as w
     from pathlib import Path
@@ -40,7 +40,7 @@ def check_installed(exe, photo, prog_id):
     # default association, or dispatch to an unspecified default application.
     info = ShellExecuteInfo(cbSize=ct.sizeof(ShellExecuteInfo),
                             fMask=0x1 | 0x40 | 0x100 | 0x400,
-                            lpVerb="open", lpFile=str(photo), lpClass=prog_id, nShow=1)
+                            lpVerb="open", lpFile=str(photos[0]), lpClass=prog_id, nShow=1)
     if ole.CoInitializeEx(None, 0x2 | 0x4) < 0:
         raise RuntimeError("COM initialization failed")
     try:
@@ -53,19 +53,33 @@ def check_installed(exe, photo, prog_id):
         if not Path(path.value).samefile(exe):
             raise RuntimeError("Shell did not start the installed LumaView")
         pid = process_id(info.hProcess)
-        deadline = time.monotonic() + 30
-        while time.monotonic() < deadline:
-            # The album contains one file, so the title has no index.
-            hwnd = find(None, f"{photo.name}  —  LumaView")
-            actual = w.DWORD()
-            if hwnd and owner(hwnd, ct.byref(actual)) and actual.value == pid:
-                if not post(hwnd, 0x0010, 0, 0) or wait(info.hProcess, 10000) != 0:
-                    raise RuntimeError("Could not close the verified LumaView window")
-                print("Verified Windows Shell Open With and the Unicode window title.")
-                return
-            if wait(info.hProcess, 100) == 0:
-                break
-        raise RuntimeError("Installed LumaView did not show the selected filename")
+
+        def selected(index):
+            deadline = time.monotonic() + 25
+            title = f"{photos[index].name}  ({index + 1}/{len(photos)})  —  LumaView"
+            while time.monotonic() < deadline:
+                hwnd = find(None, title)
+                actual = w.DWORD()
+                if hwnd and owner(hwnd, ct.byref(actual)) and actual.value == pid:
+                    return hwnd
+                if wait(info.hProcess, 50) == 0:
+                    break
+            raise RuntimeError(f"Installed LumaView did not show file {index + 1}")
+
+        hwnd = selected(0)
+        print("Verified Windows Shell Open With and the Unicode window title.", flush=True)
+        # Post only to the installed test process's verified HWND. These
+        # are extended arrow keys with one press, followed by a key release.
+        for vk, scan, index in [(0x27, 0x4D, 1), (0x27, 0x4D, 2),
+                                (0x27, 0x4D, 0), (0x25, 0x4B, 2)]:
+            flags = (scan << 16) | 0x01000001
+            if not post(hwnd, 0x0100, vk, flags) or not post(hwnd, 0x0101, vk, flags | 0xC0000000):
+                raise ct.WinError(ct.get_last_error())
+            if selected(index) != hwnd:
+                raise RuntimeError("Navigation did not use the original installed window")
+        print("Verified installed Win32 arrow-key navigation and wrap in both directions.")
+        if not post(hwnd, 0x0010, 0, 0) or wait(info.hProcess, 10000) != 0:
+            raise RuntimeError("Could not close the verified LumaView window")
     finally:
         if info.hProcess:
             release(info.hProcess)

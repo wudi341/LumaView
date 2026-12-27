@@ -1,3 +1,5 @@
+#[cfg(feature = "native-session")]
+pub(crate) mod acceptance;
 mod actions;
 mod browse;
 mod comparison;

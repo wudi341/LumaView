@@ -80,6 +80,16 @@ fn main() -> std::process::ExitCode {
     let success = ready.clone();
     let mut args = std::env::args_os().skip(1).peekable();
     if let Some(arg) = args.peek() {
+        #[cfg(feature = "native-session")]
+        if arg == "--native-session" {
+            args.next();
+            if args.len() == 1
+                && let Some(folder) = args.next()
+            {
+                return viewer::acceptance::run(folder.into());
+            }
+            return ExitCode::FAILURE;
+        }
         if arg == "--version" || arg == "-V" {
             println!("LumaView {}", env!("CARGO_PKG_VERSION"));
             return ExitCode::SUCCESS;

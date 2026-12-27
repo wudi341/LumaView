@@ -78,15 +78,23 @@ impl Render for Viewer {
             )
             .on_mouse_move(cx.listener(Self::moved))
             .on_scroll(cx.listener(Self::scroll))
-            .on_pinch(cx.listener(|this, event: &gpui::PinchEvent, window, cx| {
-                if let Some(space) = this.space(window) {
-                    this.view.zoom_at(
-                        space,
-                        this.pane_point(window, coords(event.position)),
-                        1. + event.delta,
-                    );
+            // The normal pinch handler requires hover. GPUI suppresses
+            // hover after a keystroke until the pointer moves, even when
+            // a trackpad supplies a valid magnify gesture at that point.
+            .capture_pinch(cx.listener(|this, event: &gpui::PinchEvent, window, cx| {
+                let [x, y] = coords(event.position);
+                if this.popup.is_none()
+                    && !this.over_controls
+                    && event.delta != 0.
+                    && let Some(space) = this.space(window)
+                    && (0.0..f32::from(window.viewport_size().width)).contains(&x)
+                    && (0.0..space.viewport[1]).contains(&y)
+                {
+                    this.view
+                        .zoom_at(space, this.pane_point(window, [x, y]), 1. + event.delta);
                     this.refine(window, cx);
                     cx.notify();
+                    cx.stop_propagation();
                 }
             }))
             // GPUI 0.3 suppresses hover after keyboard input. A platform

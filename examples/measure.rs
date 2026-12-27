@@ -84,6 +84,13 @@ fn main() -> Result<()> {
     );
     let resolution = match std::env::args_os().nth(2) {
         None => (1920, 1080),
+        Some(flag) if flag == "--native" => {
+            fs::create_dir(&root)?;
+            for (w, h) in [(1920, 1080), (3840, 2160), (8192, 5462)] {
+                pattern(&root.join(format!("{w}x{h}.jpg")), w, h, 0)?;
+            }
+            return Ok(());
+        }
         Some(flag) if flag == "--4k" => (3840, 2160),
         Some(flag) if flag == "--large" => {
             fs::create_dir(&root)?;
@@ -98,7 +105,7 @@ fn main() -> Result<()> {
             fs::create_dir(&root)?;
             return pattern(&root.join("large.png"), 8192, 5462, 0);
         }
-        _ => anyhow::bail!("Expected measure OUTPUT_DIR [--4k | --large | --png]"),
+        _ => anyhow::bail!("Expected measure OUTPUT_DIR [--4k | --large | --native | --png]"),
     };
     fixtures(&root, resolution)?;
     let dir = root.join("scan");
