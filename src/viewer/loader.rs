@@ -167,6 +167,9 @@ impl Photo {
         let (w, h) = self.dimensions;
         let edge = match self.scaling {
             Scaling::Vector { max_edge } => request.edge.min(max_edge),
+            _ if self.format == decode::Format::Raster(image::ImageFormat::Jpeg) => {
+                request.jpeg_edge(w, h)
+            }
             Scaling::Raster | Scaling::Regions => request.output_edge(w, h),
         };
         u32::from(size.width).max(size.height.into()) >= edge
@@ -632,6 +635,7 @@ pub(super) async fn thumbnail(path: PathBuf, cancel: Cancel) -> Result<Arc<Rende
     let request = Request {
         edge: 160,
         viewport: None,
+        rapid_jpeg: false,
         first_frame: true,
         preload_budget: None,
         cancel,
@@ -720,6 +724,59 @@ mod tests {
                 assert_eq!(result?.dimensions, (12, 4));
             }
         }
+        Ok(())
+    }
+
+    #[test]
+    fn jpeg_prefetch_charges_the_idct_size_and_reuses_only_matching_fits() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let path = dir.path().join("wide.jpg");
+        image::RgbImage::new(3840, 64).save(&path)?;
+        let rapid = Request {
+            rapid_jpeg: true,
+            ..Request::fit([1960, 1360])
+        };
+        // 1024 × 18 projected pixels fit. The nearest IDCT step is
+        // 1440 × 24 and must pass a second budget check before allocating.
+        let mut prefetch = Request {
+            preload_budget: Some(90 * 1024),
+            ..rapid.clone()
+        };
+        assert!(decode::small_jpeg_preview(&path, &prefetch).is_err());
+        prefetch.preload_budget = Some(160 * 1024);
+        let warm = futures_lite::future::block_on(fetch_on(path.clone(), &prefetch, true))?;
+        assert_eq!(u32::from(warm.base.size(0).width), 1440);
+        assert!(warm.decoded_bytes() <= 160 * 1024);
+        let next = futures_lite::future::block_on(fetch(path.clone(), &rapid))?;
+        assert!(Arc::ptr_eq(&warm.base, &next.base));
+        let full = Request::fit([1960, 1360]);
+        let settled = futures_lite::future::block_on(fetch(path.clone(), &full))?;
+        assert!(u32::from(settled.base.size(0).width) >= 1960);
+        assert!(!Arc::ptr_eq(&settled.base, &warm.base));
+        assert!(settled.covers(&rapid));
+        invalidate(&path);
+        Ok(())
+    }
+
+    #[test]
+    fn a_filename_cannot_enable_the_jpeg_preview_for_png_data() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let path = dir.path().join("actually-png.jpg");
+        image::RgbImage::new(3840, 64).save_with_format(&path, image::ImageFormat::Png)?;
+        let small = Request::fit([1024, 800]);
+        let prior = futures_lite::future::block_on(fetch(path.clone(), &small))?;
+        let rapid = Request {
+            rapid_jpeg: true,
+            ..Request::fit([1960, 1360])
+        };
+        assert!(!prior.covers(&rapid));
+        let large = futures_lite::future::block_on(fetch(path.clone(), &rapid))?;
+        assert_eq!(u32::from(large.base.size(0).width), 1960);
+        assert_eq!(
+            large.format,
+            decode::Format::Raster(image::ImageFormat::Png)
+        );
+        invalidate(&path);
         Ok(())
     }
 

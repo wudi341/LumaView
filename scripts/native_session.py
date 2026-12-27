@@ -48,6 +48,9 @@ def main():
             sequence = root / "sequence/browse"
             for photo in ("1920x1080.jpg", "3840x2160.jpg"):
                 shutil.copyfile(root / "large" / photo, sequence / photo)
+            # The next fit must depend on the arriving photo, even when
+            # the preceding photo had a different resolution.
+            shutil.copyfile(root / "large/1920x1080.jpg", root / "compact/browse/photo1b.jpg")
             extra = list((root / "large").iterdir())
             extra.extend(sequence.iterdir())
             extra.extend((root / "compact/browse").iterdir())
@@ -90,6 +93,8 @@ def main():
                 raise SystemExit("Missing burst navigation checks")
             if "Verified 4K fit matches a fresh decode" not in result.stdout:
                 raise SystemExit("Missing 4K preview recovery")
+            if "Verified full 1080p between 4K photos" not in result.stdout:
+                raise SystemExit("Missing mixed-resolution fit check")
             if "Verified stable 4K PNG texture" not in result.stdout:
                 raise SystemExit("Missing single-decode PNG fit check")
             if platform.system() in ("Darwin", "Windows") and not all(

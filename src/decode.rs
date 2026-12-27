@@ -22,6 +22,7 @@ use image::{
 
 const MIB: u64 = 1024 * 1024;
 pub const MAX_PARALLEL_PREVIEW_BYTES: usize = 12 * MIB as usize;
+pub const LARGE_JPEG_EDGE: u32 = 3072;
 const MAX_FILE_BYTES: u64 = 256 * MIB;
 const MAX_BUFFER_BYTES: u64 = 384 * MIB;
 const MAX_EDGE: u32 = 65_535;
@@ -50,6 +51,8 @@ pub struct Request {
     /// Physical window bounds when decoding a fit preview. Apply these
     /// after resolving EXIF orientation, before choosing a native IDCT step.
     pub viewport: Option<[u32; 2]>,
+    /// Allow large JPEGs to use a smaller intermediate fit during fast paging.
+    pub rapid_jpeg: bool,
     /// Decoded byte allowance for an adjacent image. Never applied to a user-opened file.
     pub preload_budget: Option<usize>,
     pub first_frame: bool,
@@ -61,6 +64,7 @@ impl Default for Request {
         Self {
             edge: TEXTURE_EDGE,
             viewport: None,
+            rapid_jpeg: false,
             preload_budget: None,
             first_frame: false,
             cancel: Cancel::default(),
@@ -81,9 +85,21 @@ impl Request {
         }
     }
 
-    /// True only when navigation has lowered the normal fit target.
-    pub fn reduced_fit(&self) -> bool {
-        self.viewport.is_some_and(|v| self.edge < Self::fit_edge(v))
+    /// A neighbor's dimensions are unknown until the decoder reads its header.
+    pub fn may_reduce_jpeg(&self) -> bool {
+        self.rapid_jpeg && self.viewport.is_some() && self.edge > 1024
+    }
+
+    /// The cache, preload budget and IDCT selection must agree on the target.
+    /// This limit applies only after confirming the format, including for files
+    /// whose extension does not match their contents.
+    pub fn jpeg_edge(&self, w: u32, h: u32) -> u32 {
+        let edge = self.output_edge(w, h);
+        if self.may_reduce_jpeg() && w.max(h) > LARGE_JPEG_EDGE {
+            edge.min(self.edge.div_ceil(2).max(1024))
+        } else {
+            edge
+        }
     }
 
     fn speculative(&self) -> bool {
@@ -104,6 +120,15 @@ impl Request {
                 u64::from(w) * u64::from(h) <= budget as u64 / 4,
                 "Preview exceeds preload budget"
             );
+        }
+        Ok(())
+    }
+
+    fn check_projection(&self, w: u32, h: u32, edge: u32) -> Result<()> {
+        if self.preload_budget.is_some() {
+            let projected =
+                |value| (u64::from(value) * u64::from(edge)).div_ceil(u64::from(w.max(h))) as u32;
+            self.require_pixels(projected(w), projected(h))?;
         }
         Ok(())
     }
@@ -146,12 +171,7 @@ fn check_dimensions(w: u32, h: u32, request: &Request, reduced: bool) -> Result<
 
 fn check_source(w: u32, h: u32, request: &Request, reduced: bool) -> Result<()> {
     check_dimensions(w, h, request, reduced)?;
-    if request.preload_budget.is_some() {
-        let edge = u64::from(request.output_edge(w, h));
-        let projected = |value| (u64::from(value) * edge).div_ceil(u64::from(w.max(h))) as u32;
-        request.require_pixels(projected(w), projected(h))?;
-    }
-    Ok(())
+    request.check_projection(w, h, request.output_edge(w, h))
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -236,6 +256,18 @@ fn decode(source: impl BufRead + Seek, file_bytes: u64) -> Result<Decoded> {
     read_image(source, file_bytes, &Request::default())
 }
 
+fn identify<R: BufRead + Seek>(mut source: R) -> Result<ImageReader<R>> {
+    // ImageReader 0.25 probes 16 bytes then seeks back to the start, which
+    // discards the first 64 KiB of a BufReader. Borrow the buffered header
+    // when available. Short reads still need the multi-read probing path.
+    if let Some(header) = source.fill_buf()?.get(..16) {
+        let format = image::guess_format(header).context("Unknown or unsupported image format")?;
+        Ok(ImageReader::with_format(source, format))
+    } else {
+        Ok(ImageReader::new(source).with_guessed_format()?)
+    }
+}
+
 fn read_image(
     mut source: impl BufRead + Seek,
     file_bytes: u64,
@@ -263,7 +295,7 @@ fn read_image(
         ensure!(!large_preload, "Large file deferred");
         source.rewind()?;
     }
-    let mut reader = ImageReader::new(source).with_guessed_format()?;
+    let mut reader = identify(source)?;
     let format = reader
         .format()
         .filter(|format| crate::supported(*format))
@@ -482,6 +514,20 @@ mod tests {
     use std::io::Cursor;
 
     #[test]
+    fn probing_preserves_the_file_buffer_and_handles_partial_headers() -> Result<()> {
+        let bytes = include_bytes!("../tests/fixtures/jpeg/progressive.jpg");
+        let source = BufReader::with_capacity(65536, Cursor::new(bytes.as_slice()));
+        let reader = identify(source)?;
+        assert_eq!(reader.format(), Some(ImageFormat::Jpeg));
+        assert_eq!(reader.into_inner().buffer(), bytes.as_slice());
+        let source = BufReader::with_capacity(2, Cursor::new(bytes.as_slice()));
+        let reader = identify(source)?;
+        assert_eq!(reader.format(), Some(ImageFormat::Jpeg));
+        assert_eq!(reader.into_inner().stream_position()?, 0);
+        Ok(())
+    }
+
+    #[test]
     fn fit_targets_the_displayed_pixels_after_orientation() {
         let request = Request::fit([980, 680]);
         assert_eq!(request.output_edge(8192, 5462), 980);
@@ -490,6 +536,26 @@ mod tests {
         assert_eq!(request.output_edge(1200, 1200), 680);
         assert_eq!(Request::fit([3600, 2120]).output_edge(4000, 3000), 2827);
         assert_eq!(Request::fit([8000, 7000]).output_edge(8000, 6000), 4096);
+    }
+
+    #[test]
+    fn rapid_fit_uses_the_incoming_jpeg_dimensions_and_respects_the_viewport() {
+        let paging = Request {
+            rapid_jpeg: true,
+            ..Request::fit([1960, 1360])
+        };
+        assert_eq!(paging.jpeg_edge(1920, 1080), 1920);
+        assert_eq!(paging.jpeg_edge(1080, 1920), 1360);
+        assert_eq!(paging.jpeg_edge(3072, 1728), 1960);
+        assert_eq!(paging.jpeg_edge(3840, 2160), 1024);
+        assert_eq!(paging.jpeg_edge(2160, 3840), 1024);
+        assert_eq!(paging.output_edge(3840, 2160), 1960);
+        let small = Request {
+            rapid_jpeg: true,
+            ..Request::fit([500, 300])
+        };
+        assert_eq!(small.jpeg_edge(3840, 2160), 500);
+        assert_eq!(small.jpeg_edge(2160, 3840), 300);
     }
 
     #[test]

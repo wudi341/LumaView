@@ -95,6 +95,45 @@ def verify_dpi(screen, binary, fixtures, root):
     verify_rapid_fit(screen, binary, root)
     if shutil.which("strace"):
         verify_fit_reads(screen, binary, root)
+        verify_mixed_reads(screen, binary, root)
+
+
+def check_one_pass(trace, size, label, allowance=65536):
+    matches = re.findall(r"\)\s+=\s+(\d+)$", trace.read_text(encoding="utf-8"), re.M)
+    consumed = sum(map(int, matches))
+    # Require a positive control. Small decoder lookbacks can reread bytes.
+    if abs(consumed - size) > allowance or not matches:
+        raise AssertionError(f"Read {consumed} bytes for a {size}-byte {label}")
+    print(f"Verified one pass for {label}. File size {size} bytes, reads returned {consumed} bytes.")
+
+
+def verify_mixed_reads(screen, binary, root):
+    """A large previous photo must not trigger a second read of a smaller JPEG."""
+    folder = root / "mixed"
+    subprocess.run([TARGET / "examples/measure", folder, "--mixed", "4"], check=True)
+    album = folder / "browse"
+    path = album / "photo2.jpg"
+    original = hashlib.sha256(path.read_bytes()).digest()
+    size = path.stat().st_size
+    (folder / "LumaView").mkdir()
+    (folder / "LumaView/settings.toml").write_text(
+        "prefetch=false\nhistory=false\nrestore_window=false\n", encoding="utf-8")
+    env = {**os.environ, "GPUI_X11_SCALE_FACTOR": "2", "XDG_CONFIG_HOME": str(folder)}
+    env.pop("WAYLAND_DISPLAY", None)
+    trace = folder / "reads.log"
+    prefix = ["strace", "-qq", "-f", "-P", path, "-s", "0", "-e", "trace=read,pread64", "-o", trace]
+    with opened(screen, binary, album / "photo0.jpg", env, prefix=prefix) as (proc, win, _, _):
+        until(proc, lambda: "(1/4)" in screen.name(win))
+        for i in (1, 2):
+            screen.key(win, "Right")
+            until(proc, lambda: screen.name(win).startswith(f"photo{i}.jpg ") and screen.has_photo(win, i))
+        time.sleep(.8)
+        if not screen.has_photo(win, 2) or not screen.name(win).startswith("photo2.jpg "):
+            raise AssertionError("Lost the selected photo after paging")
+    # A second format probe would reread 64 KiB even if no refinement ran.
+    check_one_pass(trace, size, "1080p JPEG after 4K at 2x", allowance=4096)
+    if hashlib.sha256(path.read_bytes()).digest() != original:
+        raise AssertionError("The JPEG changed during mixed browsing")
 
 
 def verify_fit_reads(screen, binary, root):
@@ -119,14 +158,9 @@ def verify_fit_reads(screen, binary, root):
             area = win.get_geometry()
             if (area.width, area.height) != (round(980 * scale), round(680 * scale)) or not screen.has_photo(win, 0):
                 raise AssertionError(f"Unexpected 4K PNG fit at {scale}x")
-        matches = re.findall(r"\)\s+=\s+(\d+)$", trace.read_text(encoding="utf-8"), re.M)
-        consumed = sum(map(int, matches))
-        # Require a positive control and allow one 64 KiB read of overhead.
-        if abs(consumed - size) > 65536 or not matches:
-            raise AssertionError(f"Read {consumed} bytes for a {size}-byte PNG at {scale}x")
+        check_one_pass(trace, size, f"4K PNG at {scale}x")
         if hashlib.sha256(path.read_bytes()).digest() != original:
             raise AssertionError("The PNG changed while viewing it")
-        print(f"Verified one 4K PNG pass at {scale}x, {consumed} of {size} bytes.")
 
 
 def verify_rapid_fit(screen, binary, root):

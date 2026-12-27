@@ -59,12 +59,15 @@ impl Session<'_> {
             let actual = window.scale_factor();
             window.set_scale_factor(2.);
             // An already warmed full-fit image would bypass the preview.
-            Preferences::edit(cx, |prefs| prefs.prefetch = false);
+            Preferences::edit(cx, |prefs| {
+                prefs.prefetch = false;
+                prefs.wrap = false;
+            });
             viewer.open(folder, window, cx);
             actual
         })?;
-        self.check("four 4K photos", |v| {
-            v.catalog.len() == 4 && v.catalog.index() == 0 && v.display.is_some()
+        self.check("mixed 4K and 1080p folder", |v| {
+            v.catalog.len() == 5 && v.catalog.index() == 0 && v.display.is_some()
         })
         .await?;
         let target = self
@@ -83,6 +86,34 @@ impl Session<'_> {
         .await?;
         self.key("right")?;
         let handle = self.handle;
+        let small = wait(self.cx, "1080p between 4K photos", |cx| {
+            let v = handle.read(cx).ok()?;
+            let d = v.display.as_ref()?;
+            (v.catalog.index() == 2
+                && v.jobs.load.is_none()
+                && d.dimensions() == (1920, 1080)
+                && v.paging == Paging::Rapid)
+                .then_some((u32::from(d.pixels.size(0).width), v.jobs.refine.is_some()))
+        })
+        .await?;
+        ensure!(
+            small == (1920, false),
+            "1080p texture width {} with refinement pending = {}",
+            small.0,
+            small.1
+        );
+        println!("Verified full 1080p between 4K photos without refinement");
+        self.cx
+            .update(|cx| Preferences::edit(cx, |p| p.prefetch = true));
+        let dual = std::thread::available_parallelism().is_ok_and(|n| n.get() >= 2);
+        wait(self.cx, "mixed-resolution prefetch", |cx| {
+            let v = handle.read(cx).ok()?;
+            let warm = v.jobs.warm.as_ref()?;
+            (warm.can_resume(&selected) && (!dual || warm.can_resume(v.catalog.at(4)?)))
+                .then_some(())
+        })
+        .await?;
+        self.key("right")?;
         let preview = wait(self.cx, "4K preview", |cx| {
             let v = handle.read(cx).ok()?;
             let d = v.display.as_ref()?;
@@ -96,8 +127,6 @@ impl Session<'_> {
             preview < target,
             "Expected reduced 4K preview, got {preview} for {target}"
         );
-        self.cx
-            .update(|cx| Preferences::edit(cx, |p| p.prefetch = true));
         self.check("4K fit after a pause", |v| {
             v.jobs.refine.is_none()
                 && v.display
@@ -106,7 +135,7 @@ impl Session<'_> {
                 && v.jobs
                     .warm
                     .as_ref()
-                    .is_some_and(|warm| v.catalog.at(3).is_some_and(|path| warm.can_resume(path)))
+                    .is_some_and(|warm| v.catalog.at(4).is_some_and(|path| warm.can_resume(path)))
         })
         .await?;
         let settled = handle
@@ -116,7 +145,7 @@ impl Session<'_> {
         wait(self.cx, "4K resume", |cx| {
             let v = handle.read(cx).ok()?;
             let d = v.display.as_ref()?;
-            (v.catalog.index() == 3
+            (v.catalog.index() == 4
                 && v.jobs.load.is_none()
                 && v.paging == Paging::Resumed
                 && u32::from(d.pixels.size(0).width) == preview)
@@ -124,7 +153,7 @@ impl Session<'_> {
         })
         .await?;
         self.check("4K fit after using a preloaded preview", |v| {
-            v.catalog.index() == 3
+            v.catalog.index() == 4
                 && v.jobs.refine.is_none()
                 && v.display
                     .as_ref()

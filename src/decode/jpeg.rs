@@ -13,6 +13,7 @@ struct Header<R> {
     layout: ColorSpace,
     orientation: Orientation,
     dimensions: (u32, u32),
+    fit_edge: u32,
     sequential_rows: bool,
     coefficients: u64,
 }
@@ -76,7 +77,9 @@ fn open<R: BufRead + Seek>(reader: R, request: &Request) -> Result<Header<R>> {
     // A sequential multi-scan JPEG can require whole-image coefficients
     // just like a progressive one. Ask the decoder, not only the SOF marker.
     let rows = info.sof.is_sequential_dct() && decoder.buffers_all_coefficients() == Some(false);
-    check_source(ow, oh, request, rows)?;
+    check_dimensions(ow, oh, request, rows)?;
+    let fit_edge = request.jpeg_edge(ow, oh);
+    request.check_projection(ow, oh, fit_edge)?;
     let coefficients = if decoder.buffers_all_coefficients() == Some(true) {
         let planes = decoder
             .raw_output()
@@ -96,6 +99,7 @@ fn open<R: BufRead + Seek>(reader: R, request: &Request) -> Result<Header<R>> {
         layout,
         orientation,
         dimensions: (w, h),
+        fit_edge,
         sequential_rows: rows,
         coefficients,
     })
@@ -114,6 +118,7 @@ pub(super) fn read(
         layout,
         orientation,
         dimensions: (w, h),
+        fit_edge: limit,
         sequential_rows,
         coefficients,
     } = open(reader, request)?;
@@ -123,7 +128,6 @@ pub(super) fn read(
     );
     let mut conversion = Conversion::new(decoder.icc_profile());
     let original = Transform::from(orientation).dimensions((w, h));
-    let limit = request.output_edge(original.0, original.1);
     let scale = [
         JpegScale::Eighth,
         JpegScale::Quarter,

@@ -43,9 +43,35 @@ GPUI_X11_SCALE_FACTOR=2 python3 scripts/bench_bursts_x11.py --binary "$BIN" \
 
 The native test with `--large-detail` also disables prefetch for one test group, overrides the view scale to 2×, inspects the transient texture and waits for full fit. After invalidating the cache it independently opens the same file. Every byte of the settled texture must match the new decode. The scale override tests application behavior. Actual native display scaling still requires separate device coverage.
 
-To check the 4K PNG rounding case, use `scripts/verify_x11.py --check-dpi` with strace on a disposable X11 display. It generates a local 3840×2160 PNG with `measure --png-4k`. At each of five scales the trace covers only the generated file and counts bytes after allowing time for an unwanted second pass. The native test separately checks that the texture remains identical by reference after the resize delay. See [the two measurements](docs/validation/1.0.0-beta.1/NAVIGATION.md#a-second-read-of-the-same-png--适应窗口时的重复读取).
-
 在专用的 24 位 X11 桌面生成 32 张不同的 4K 图片。上面的命令使用两倍显示比例。另以一倍比例、100 毫秒停留时间复测。每轮启动独立进程，计时到标题和颜色标记正确。反向连按时，每组末张的 192×96 像素区必须与直接打开的画面一致。独立原生回归另在临时禁用预载、覆盖视图比例的条件下验证预览，再清除该项缓存重新打开同一文件，对比完整像素缓冲。仍需在实体显示器检查真实缩放。
+
+### Mixed-resolution navigation · 混合分辨率切换
+
+Generate 32 distinct JPEGs in repeated groups of four. Each group contains 1080p, 4K, 1080p and 8K in that order. The generator uses the same pixel pattern and seed as the corresponding index in `measure --galleries`. Use an empty, isolated X11 display with a window manager and Python Xlib. Set BIN to an absolute path. For a comparison use the same files and run the original, changed, changed and original executable in that order. Run one process at a time. Repeat with scale 1 and retain individual samples, including outliers.
+
+用新的空目录生成 32 张独立 JPEG，每组依次为 1080p、4K、1080p、8K，图案及种子与原有分辨率图库中同编号的文件一致。在独立 X11 桌面使用窗口管理器和 Python Xlib，BIN 指向被测程序绝对路径。比较两版时按旧、新、新、旧的顺序逐个运行，再以一倍缩放重复，保留全部慢样本。
+
+```sh
+target/release/examples/measure target/bench-mixed --mixed 32
+(cd target/bench-mixed/browse && sha256sum photo*.jpg) > target/bench-mixed.sha256
+GPUI_X11_SCALE_FACTOR=2 python3 scripts/bench_large_x11.py --binary "$BIN" \
+  --fixtures target/bench-mixed --steps 96 --dwell .025 --cache-mib 64 --damage
+GPUI_X11_SCALE_FACTOR=2 python3 scripts/bench_bursts_x11.py --binary "$BIN" \
+  --fixtures target/bench-mixed --groups 5 --keys 3 --dwell .025 --gap 3
+(cd target/bench-mixed/browse && sha256sum --quiet -c ../../bench-mixed.sha256)
+```
+
+The first test times the display of a matching title and center marker. Report the incoming size for step `i` using `i % 4`, starting at step 1. The second compares each final 192×96 patch against a direct open. The native test starts with prefetch disabled, verifies that an intervening 1080p image fits in one decode, then enables prefetch for the next 4K images with wrapping off. On X11 the separate strace check disables prefetch throughout and measures bytes returned by read calls for just the 1080p input.
+
+第一组按标题和中央像素标记计时。从第 1 步开始，步号除以 4 的余数为 1 时是 4K、3 时是 8K，其余是 1080p。第二组将每组末张的 192×96 像素与直接打开的结果比较。原生回归先关闭预载，验证两张 4K 之间的 1080p 以完整尺寸显示，再打开预载，在关闭循环的情况下检查末尾两张 4K 的预览和恢复。X11 另在全程关闭预载时用 strace 只统计目标 1080p 图片的读取字节数。
+
+In two local X11 comparisons in original–changed–changed–original order, the same 753,300-byte JPEG returned 1,637,690 bytes per original run and 753,309 per changed run. An earlier control also returned 818,845 bytes once. The extra decode was timing dependent. The native test independently observed a 1,200-pixel transient texture and a pending refinement before the fix, then a 1,920-pixel texture with no pending work afterwards. In the Linux read trace, allow up to 4 KiB of decoder lookbacks. This catches a second format probe that would otherwise reread the 64 KiB input buffer. Read calls do not measure physical disk traffic.
+
+本地 X11 两次按旧、新、新、旧交叉复测。同一张 753,300 字节的 JPEG，旧程序四轮各返回 1,637,690 字节，新程序四轮各返回 753,309 字节。早期另一次对照读到 818,845 字节，说明重复解码与时机有关。独立原生回归在修改前观察到宽 1200 的临时纹理且已排队补细节，修改后直接为 1920 且无待执行的补读。JPEG 读取检查允许解码器回看最多 4 KiB，足以识别重复读取 64 KiB 文件头缓冲的情况。统计的是读取调用返回值，实际磁盘流量还取决于文件页缓存。
+
+### Exact PNG fit · PNG 适应窗口
+
+To check the 4K PNG rounding case, use `scripts/verify_x11.py --check-dpi` with strace on a disposable X11 display. It generates a local 3840×2160 PNG with `measure --png-4k`. At each of five scales the trace covers only the generated file and counts bytes after allowing time for an unwanted second pass. The native test separately checks that the texture remains identical by reference after the resize delay. See [the two measurements](docs/validation/1.0.0-beta.1/NAVIGATION.md#a-second-read-of-the-same-png--适应窗口时的重复读取).
 
 使用装有 strace 的独立 X11 桌面复查 4K PNG。开启 `--check-dpi` 后，脚本在五档缩放下只跟踪生成的测试文件，覆盖可能触发二次读取的延迟区间，检查字节数与文件散列。独立原生回归用两倍视图比例检查纹理引用在等待后是否仍相同。
 
@@ -92,6 +118,8 @@ cargo build --locked --release
 ## 1.0.0-beta.1 本地预检
 
 [三端 CI 成品与散列](docs/validation/1.0.0-beta.1/5358352/README.md) · [仓库审查](docs/SECURITY-REVIEW.md) · [实体设备要求](docs/ACCEPTANCE.md)
+
+混合分辨率与文件头缓冲修正后，默认和 Release 各 88 项测试，无桌面 63 项，可选 HEIC 另测 18 项，Python 20 项。使用新的 `--mixed 32` 生成图库，与 `--galleries` 对应尺寸和编号的 32 张 JPEG 逐字节一致。混排要求四张一组，数量不完整时拒绝生成。独立原生优化构建验证了 18 张原图与暂停后的像素。
 
 Debian 13 云端 x86_64，Rust 1.101.0。首个私有候选包默认与 Release 各 78 项测试，无桌面 59 项。增加快速切换、预取恢复与整数像素边界测试后，默认与 Release 各 83 项，无桌面 61 项，Python 检查 20 项。可选 HEIC 的 files 与 modern 两套测试另跑 18 项。格式、三个功能组合的严格 Clippy、release 程序与示例构建、许可和来源检查通过。版本及功能由二进制的 `--build-info` 确认。默认依赖图不含 HEVC 解码器。
 

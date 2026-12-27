@@ -1,5 +1,5 @@
-//! At rest, preload both neighbors. When fast paging through large JPEGs,
-//! keep two in the travel direction with an independent, restricted slot.
+//! At rest, preload both neighbors. During a JPEG run, use the second
+//! slot in the travel direction. A small image can precede a large one.
 use super::{
     Photo, Viewer,
     loader::{Job, fetch_on, viewport},
@@ -49,7 +49,7 @@ impl Paging {
     }
 
     // When keys repeat faster than the ordinary 65 ms delay, the timer
-    // can be cancelled on every step. Start only the next JPEG early.
+    // can be cancelled on every step. Even a single available slot is useful.
     // Keep the opposite neighbor delayed and use the existing worker.
     fn eager_neighbor(self, index: usize, format: decode::Format, next: &Path) -> bool {
         index == 0
@@ -150,35 +150,47 @@ fn neighbor_paths(
 
 impl Photo {
     pub(super) fn large_jpeg(&self) -> bool {
-        // Texture size depends on the dimensions, even when a 4K photo
-        // compresses below the separate two-worker threshold.
         self.format == decode::Format::Raster(image::ImageFormat::Jpeg)
-            && self.dimensions.0.max(self.dimensions.1) > 3072
+            && self.dimensions.0.max(self.dimensions.1) > decode::LARGE_JPEG_EDGE
     }
 }
 
 fn navigation_request(pixels: [u32; 2], path: &Path, rapid: bool) -> Request {
-    let mut request = Request::fit(pixels);
-    // Limit only transient images while paging. The current image returns
-    // to the native fit resolution after the last navigation event.
-    if rapid && lumaview::catalog::jpeg_path(path) {
-        request.edge = request.edge.min(request.edge.div_ceil(2).max(1024));
+    Request {
+        rapid_jpeg: rapid && lumaview::catalog::jpeg_path(path),
+        ..Request::fit(pixels)
     }
-    request
+}
+
+fn preload_paths(
+    catalog: &lumaview::catalog::Catalog,
+    backward: bool,
+    wrap: bool,
+    try_ahead: bool,
+) -> (Vec<PathBuf>, bool) {
+    if try_ahead {
+        let paths = neighbor_paths(catalog, backward, wrap, true);
+        if paths.len() == 2 && paths.iter().all(|p| lumaview::catalog::jpeg_path(p)) {
+            return (paths, true);
+        }
+    }
+    (neighbor_paths(catalog, backward, wrap, false), false)
 }
 
 impl Viewer {
+    fn paging_fit(&self, cx: &Context<Self>) -> bool {
+        self.paging.active()
+            && self.reference.is_none()
+            && Preferences::get(cx).start_size != StartSize::Original
+    }
+
     pub(super) fn request_for_step(
         &self,
         path: &Path,
         window: &Window,
         cx: &Context<Self>,
     ) -> Request {
-        let rapid = self.paging.active()
-            && self.reference.is_none()
-            && Preferences::get(cx).start_size != StartSize::Original
-            && self.display.as_ref().is_some_and(|d| d.photo.large_jpeg());
-        navigation_request(viewport(window), path, rapid)
+        navigation_request(viewport(window), path, self.paging_fit(cx))
     }
 
     pub(super) fn prefetch(&mut self, window: &Window, cx: &mut Context<Self>) {
@@ -199,20 +211,22 @@ impl Viewer {
         };
         let large =
             display.photo.scaling == Scaling::Regions && display.photo.bytes >= 4 * MIB as u64;
-        let ahead = large
-            && self.paging.active()
+        let try_ahead = self.paging_fit(cx)
             && count == 2
             && budget >= 64 * MIB
             && active <= MAX_PARALLEL_PREVIEW_BYTES
             && *MULTICORE
             && display.photo.format == decode::Format::Raster(image::ImageFormat::Jpeg);
-        let paths = neighbor_paths(&self.catalog, self.backward, prefs.wrap, ahead);
+        let (paths, ahead) = preload_paths(&self.catalog, self.backward, prefs.wrap, try_ahead);
         let mut warm = Preload {
             directional: ahead,
             ..Default::default()
         };
         for (i, path) in paths.into_iter().take(count).enumerate() {
-            if ahead
+            // The last neighbor can move from second to first even when the
+            // next slot disappears at a non-wrapping end of the folder.
+            if try_ahead
+                && previous.directional
                 && i == 0
                 && let Some(item) = previous.take(&path)
             {
@@ -238,7 +252,7 @@ impl Viewer {
             let source = path.clone();
             let rapid_neighbor =
                 !large && *MULTICORE && self.paging.eager_neighbor(i, display.photo.format, &path);
-            let reduced_fit = i == 0 && request.reduced_fit();
+            let reduced_fit = (i == 0 || ahead) && request.may_reduce_jpeg();
             let delay = if ahead || rapid_neighbor {
                 0
             } else if large {
@@ -333,7 +347,7 @@ mod tests {
     #[test]
     fn rapid_jpeg_navigation_preserves_fit_bounds_and_other_formats() {
         let file = Path::new("picture.JPG");
-        let edge = |size, rapid| navigation_request(size, file, rapid).output_edge(8192, 5462);
+        let edge = |size, rapid| navigation_request(size, file, rapid).jpeg_edge(8192, 5462);
         assert_eq!(edge([980, 680], true), 980);
         assert_eq!(edge([1960, 1360], false), 1960);
         assert_eq!(edge([1960, 1360], true), 1024);
@@ -341,10 +355,10 @@ mod tests {
         assert_eq!(edge([1280, 400], true), 600);
         let request = navigation_request([1960, 1360], Path::new("wide.png"), true);
         assert_eq!(request.output_edge(8192, 5462), 1960);
-        assert!(!request.reduced_fit());
-        assert!(!navigation_request([980, 680], file, true).reduced_fit());
-        assert!(!navigation_request([8000, 4000], file, false).reduced_fit());
-        assert!(navigation_request([1960, 1360], file, true).reduced_fit());
+        assert!(!request.may_reduce_jpeg());
+        assert!(!navigation_request([980, 680], file, true).may_reduce_jpeg());
+        assert!(!navigation_request([8000, 4000], file, false).may_reduce_jpeg());
+        assert!(navigation_request([1960, 1360], file, true).may_reduce_jpeg());
     }
 
     #[test]
@@ -459,6 +473,42 @@ mod tests {
         assert_eq!(
             neighbor_paths(&catalog, true, true, true),
             [photo(4), photo(3)]
+        );
+    }
+
+    #[test]
+    fn two_forward_slots_require_consecutive_jpegs_and_room_to_continue() {
+        let mut catalog = lumaview::catalog::Catalog::default();
+        let files = ["1.jpg", "2.JPEG", "3.jpe", "4.png", "5.jfif"].map(PathBuf::from);
+        catalog.apply(files.iter().cloned().map(|path| (path, true)));
+        let pair = |a: usize, b: usize| vec![files[a].clone(), files[b].clone()];
+        catalog.select(0);
+        assert_eq!(
+            preload_paths(&catalog, false, true, true),
+            (pair(1, 2), true)
+        );
+        assert_eq!(
+            preload_paths(&catalog, false, true, false),
+            (pair(1, 4), false)
+        );
+        catalog.select(1);
+        assert_eq!(
+            preload_paths(&catalog, false, true, true),
+            (pair(2, 0), false)
+        );
+        catalog.select(2);
+        assert_eq!(
+            preload_paths(&catalog, true, false, true),
+            (pair(1, 0), true)
+        );
+        catalog.select(4);
+        assert_eq!(
+            preload_paths(&catalog, false, true, true),
+            (pair(0, 1), true)
+        );
+        assert_eq!(
+            preload_paths(&catalog, false, false, true),
+            (vec![files[3].clone()], false)
         );
     }
 

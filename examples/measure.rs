@@ -164,12 +164,7 @@ fn main() -> Result<()> {
             }
             return Ok(());
         }
-        Some(flag) if flag == "--large" || flag == "--large-4k" => {
-            let (width, height) = if flag == "--large-4k" {
-                (3840, 2160)
-            } else {
-                (8192, 5462)
-            };
+        Some(flag) if flag == "--large" || flag == "--large-4k" || flag == "--mixed" => {
             let count: u32 = std::env::args()
                 .nth(3)
                 .map(|n| n.parse())
@@ -179,10 +174,27 @@ fn main() -> Result<()> {
                 (4..=128).contains(&count) && count.is_multiple_of(2),
                 "Use an even number of large images between 4 and 128"
             );
+            ensure!(
+                flag != "--mixed" || count.is_multiple_of(4),
+                "Use complete groups of four images for --mixed"
+            );
             fs::create_dir(&root)?;
             let browse = root.join("browse");
             fs::create_dir(&browse)?;
             for i in 0..count {
+                // Preserve the same per-index pixels as --galleries, including
+                // alternating center markers for independent X11 observation.
+                let (width, height) = if flag == "--mixed" {
+                    match i % 4 {
+                        1 => (3840, 2160),
+                        3 => (8192, 5462),
+                        _ => (1920, 1080),
+                    }
+                } else if flag == "--large-4k" {
+                    (3840, 2160)
+                } else {
+                    (8192, 5462)
+                };
                 pattern(&browse.join(format!("photo{i}.jpg")), width, height, i)?;
             }
             return Ok(());
@@ -198,7 +210,7 @@ fn main() -> Result<()> {
         }
         _ => {
             anyhow::bail!(
-                "Expected measure OUTPUT_DIR [--4k | --large [COUNT] | --large-4k [COUNT] | --endurance [COUNT] | --native | --galleries | --formats | --png | --png-4k]"
+                "Expected measure OUTPUT_DIR [--4k | --large [COUNT] | --large-4k [COUNT] | --mixed [COUNT] | --endurance [COUNT] | --native | --galleries | --formats | --png | --png-4k]"
             )
         }
     };

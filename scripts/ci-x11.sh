@@ -69,4 +69,11 @@ if [[ ${2:-} == --check-dpi ]]; then
     GPUI_X11_SCALE_FACTOR=2 /usr/bin/python3 scripts/bench_bursts_x11.py \
         --binary "$binary" --fixtures "$compact" --keys 3 --groups 2 --dwell .025 --gap 3 --reverse
     (cd "$compact/browse" && sha256sum --quiet -c ../sources.sha256)
+    mixed="$XDG_RUNTIME_DIR/mixed"
+    target/release/examples/measure "$mixed" --mixed 8
+    (cd "$mixed/browse" && sha256sum photo*.jpg) > "$mixed/sources.sha256"
+    GPUI_X11_SCALE_FACTOR=2 /usr/bin/python3 scripts/bench_bursts_x11.py \
+        --binary "$binary" --fixtures "$mixed" --keys 3 --groups 2 --dwell .025 --gap 3
+    (cd "$mixed/browse" && sha256sum --quiet -c ../sources.sha256)
+    echo 'Verified 8K and 1080p detail after mixed-resolution bursts and all eight source hashes.'
 fi
