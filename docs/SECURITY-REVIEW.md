@@ -1,0 +1,64 @@
+# Publication review · 开源前审查
+
+**2026-12-27 · 1.0.0-beta.1 · Public release on hold / 暂缓公开**
+
+This is a scoped technical review. A clean scan cannot prove that a repository contains no sensitive information or that a decoder has no vulnerabilities. No private addresses, support records or raw account exports belong here.
+
+本记录描述技术检查范围和已知限制。扫描通过不能保证不存在敏感信息或所有解码缺陷。仓库不保存私人邮箱、支持工单或原始账号导出文件。
+
+## History · 版本历史
+
+| Review | Result | 检查结果 |
+| --- | --- | --- |
+| Remote scope | One branch, no tags, pull requests, forks or releases at the initial review. The full clone was not shallow. | 初查仅 main，一个完整历史，无标签、PR、分叉或发布。 |
+| Git integrity | Strict full fsck passed. The pre-beta baseline had 39 commits, 278 trees, 766 reachable file objects and 258 unique paths. No LFS pointers or submodules. | 严格完整性检查通过。基线 39 次提交、278 棵树、766 个可达文件对象、258 个路径，无 LFS 指针及子模块。 |
+| Identity remediation | 38 commits had their author and committer addresses replaced with GitHub noreply. All 39 trees, messages, names, timestamps and the signed root commit were preserved. A fresh mirror and the branch API returned the sanitized history. | 38 次提交的身份字段已脱敏。文件树、说明、姓名、时间和初始签名保留。新镜像及分支 API 验证通过。 |
+| Credentials | Local Gitleaks 8.30.1 scanned full diffs, complete file objects, raw commit headers and paths. No reported secrets. A separate address check distinguished a reviewed third-party copyright notice. | 历史差异、完整对象、元数据及路径均在本地扫描。未报告凭据。上游版权署名单独核对。 |
+| Binary material | The 23 distinct binary objects in the baseline were app icons, original codec fixtures, screen captures or renderer readbacks. Image metadata checks found no camera or GPS records. | 23 个二进制对象均为图标、测试素材、窗口或渲染回读图。未见相机或定位元数据。 |
+| Retained build output | 26 prior run log archives and 101 artifacts were checked. All artifact SHA-256 values matched GitHub. No matches for the removed address in the inspected log content or package checks. | 核验历史 26 份日志归档和 101 个附件，SHA-256 全部吻合。日志内容和受检包未见原地址。 |
+
+The artifact review covered ZIP and tar contents, filenames, text and metadata, plus targeted byte checks. It did not decompile or exhaustively unpack every executable, disk image or installer. Public source releases must use a fresh checkout with an explicit file list.
+
+附件复查包括 ZIP、tar 内的文件、名称、文本、元数据和定向字节检查，未反编译或完整解包每个二进制、磁盘映像或安装器。对外分发必须使用全新检出和明确的文件清单。
+
+**Server-side check is still open.** A clean clone does not cover discarded Git objects, cached commit pages or the separate metadata for historical workflow runs. Direct API checks found private identity information on these surfaces. Keep the repository private, retain any migration records outside the worktree and repeat access checks after server-side cleanup. Do not include affected IDs, original addresses or support correspondence in public reports. See [GitHub's removal guidance](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository).
+
+**服务端检查尚未通过。** 干净克隆无法反映不可达对象、缓存提交页及历史工作流的独立元数据。直接查询仍可看到私人身份信息。继续保持私有，迁移资料留在工作树外，待服务端清理后重新核验。公开报告不附受影响 ID、原地址或支持工单内容。
+
+## Dependency review · 依赖审查
+
+The lockfile contained 709 external packages plus LumaView. All external sources use the crates.io registry. See [the distribution review](../THIRD_PARTY.md) for license choices, nested notices, source availability and the optional HEVC decoder.
+
+锁文件包含 709 个外部包及 LumaView 本身，外部包全部来自 crates.io。[分发审查](../THIRD_PARTY.md)记录许可选择、嵌套版权、源码提供方式与可选 HEVC 解码器。
+
+cargo-deny 0.22.3 passed license and source checks. cargo-audit 0.23.0 with the [RustSec snapshot](https://github.com/RustSec/advisory-db/commit/3efcfee55d810116c8a14adfd04077b56cf006b0) reported zero known vulnerabilities and five unmaintained transitive packages. These remain maintenance risks. Recheck releases of the upstream text, accessibility and desktop libraries before each release. The workflow uses current advisory data, so its result can change.
+
+许可和来源检查通过。指定 RustSec 快照中没有命中已知漏洞，有五个停止维护的间接依赖。每次发布前需要跟进字体、辅助功能和桌面集成上游。CI 使用当时的公告库，结果可能变化。
+
+| Dependency | Advisory |
+| --- | --- |
+| paste 1.0.15 | [RUSTSEC-2024-0436](https://rustsec.org/advisories/RUSTSEC-2024-0436.html) |
+| ttf-parser 0.25.1 | [RUSTSEC-2026-0192](https://rustsec.org/advisories/RUSTSEC-2026-0192.html) |
+| zbus_names 4.3.5 | [RUSTSEC-2026-0371](https://rustsec.org/advisories/RUSTSEC-2026-0371.html) |
+| zvariant 5.15.1 | [RUSTSEC-2026-0370](https://rustsec.org/advisories/RUSTSEC-2026-0370.html) |
+| zvariant_derive 5.15.1 | [RUSTSEC-2026-0372](https://rustsec.org/advisories/RUSTSEC-2026-0372.html) |
+
+## Recheck · 复查
+
+Use a full, up-to-date clone. Compare advertised remote refs with fetched refs before auditing. Run the staged variant only in a working tree with your own noreply identity configured. The Python check reviews raw identities, ref names, commit and tag text, paths and text blobs. New binaries need separate inspection for embedded metadata, paths and attribution. Gitleaks and the address check are complementary.
+
+使用最新的完整克隆，先比对远端公布的引用与本地已取回的引用。在使用个人 noreply 身份的工作树中增加暂存区检查。Python 检查原始身份、引用名、提交和标签文本、路径及文本文件。新增二进制文件还需单独核查元数据、路径与来源。
+
+```sh
+git ls-remote --refs origin
+git fsck --full --strict
+python3 scripts/audit_history.py
+python3 scripts/audit_history.py --staged
+gitleaks git --redact=100 --ignore-gitleaks-allow --log-opts='--all --full-history -m' --max-archive-depth=3 .
+cargo deny --locked check licenses sources
+cargo audit --file Cargo.lock
+```
+
+Do not print scan matches to shared CI logs, upload working directories or reuse build credentials in program tests. A prerelease requires a clean server-side review, passing native jobs and verified package hashes. Stable additionally requires [physical device acceptance](ACCEPTANCE.md).
+
+扫描命中内容不写入共享日志。禁止上传整个工作目录或把构建凭据传给被测程序。预发布前需完成服务端隐私复查、原生构建和散列核验。正式版还需完成[实体设备验收](ACCEPTANCE.md)。

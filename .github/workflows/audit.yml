@@ -1,0 +1,60 @@
+name: Repository audit
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check raw commit identities, tags and repository text
+        run: |
+          python3 -m unittest discover -s scripts
+          python3 scripts/audit_history.py
+
+      - name: Verify pinned scanner downloads
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl --fail --show-error --silent --location --retry 3 \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz -o gitleaks.tgz
+          curl --fail --show-error --silent --location --retry 3 \
+            https://github.com/EmbarkStudios/cargo-deny/releases/download/0.22.3/cargo-deny-0.22.3-x86_64-unknown-linux-musl.tar.gz -o deny.tgz
+          curl --fail --show-error --silent --location --retry 3 \
+            https://github.com/RustSec/rustsec/releases/download/cargo-audit/v0.23.0/cargo-audit-x86_64-unknown-linux-musl-v0.23.0.tgz -o audit.tgz
+          echo '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tgz' | sha256sum -c
+          echo 'f035cdae94653ba549241b4ef9e442b35649e9f7f5c1ee462381571763a9ff8c  deny.tgz' | sha256sum -c
+          echo '4f01c74ed84b2dffd0b1d37012a62cdf2a92c96e25bdf8eec7fcc0d4d3eb7811  audit.tgz' | sha256sum -c
+          mkdir -p scanners
+          tar -xzf gitleaks.tgz -C scanners gitleaks
+          tar -xzf deny.tgz -C scanners --strip-components=1 --wildcards '*/cargo-deny'
+          tar -xzf audit.tgz -C scanners --strip-components=1 --wildcards '*/cargo-audit'
+          echo "$RUNNER_TEMP/scanners" >> "$GITHUB_PATH"
+
+      - name: Scan all fetched history for credentials
+        run: |
+          gitleaks git --no-banner --redact=100 --ignore-gitleaks-allow \
+            --log-opts='--all --full-history -m' --max-archive-depth=3 --max-decode-depth=5 .
+
+      - name: Check licensed dependencies, sources and advisories
+        run: |
+          cargo deny --locked check licenses sources
+          cargo audit --file Cargo.lock

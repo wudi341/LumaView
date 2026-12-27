@@ -7,9 +7,33 @@ import unittest
 
 from check_build import ROOT, check_report, package_version, TARGETS
 import notices
+from release_assets import REPOSITORY, REPOSITORY_ID, check_manifest, sha, validate_run
 
 
 class DistributionTests(unittest.TestCase):
+    def test_only_verified_main_pushes_qualify(self):
+        revision = "a" * 40
+        repo = {"full_name": REPOSITORY, "id": REPOSITORY_ID}
+        run = {"repository": repo, "head_repository": repo, "head_branch": "main",
+               "event": "push", "head_sha": revision, "status": "completed",
+               "conclusion": "success", "path": ".github/workflows/native.yml"}
+        validate_run(run, revision)
+        for change in ({"conclusion": "failure"}, {"status": "in_progress"},
+                       {"event": "pull_request"}, {"head_branch": "other"},
+                       {"head_repository": {**repo, "id": 0}}, {"head_sha": "b" * 40},
+                       {"path": ".github/workflows/audit.yml"}):
+            with self.assertRaises(ValueError):
+                validate_run({**run, **change}, revision)
+
+    def test_checksums_are_exact_and_complete(self):
+        files = {"first": b"first", "second": b"second"}
+        a, b = [f"{sha(content)}  {name}\n".encode("ascii") for name, content in files.items()]
+        check_manifest(a + b, files)
+        for invalid in (a, b, a + b + b, b + a[:1] + b"0" * 63 + b"  first\n",
+                        (a + b).replace(b"first", b"../first")):
+            with self.assertRaises(ValueError):
+                check_manifest(invalid, files)
+
     def test_reports_reject_mislabelled_or_instrumented_builds(self):
         for system, (os_name, arch, _) in TARGETS.items():
             report = (f"LumaView {package_version()}\nos={os_name}\narch={arch}\n"

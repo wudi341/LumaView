@@ -3,9 +3,21 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 binary="${1:-target/release/lumaview}"
-export XDG_RUNTIME_DIR
-XDG_RUNTIME_DIR=$(mktemp -d)
+test_root=$(mktemp -d -t lumaview-x11.XXXXXXXX)
+export XDG_RUNTIME_DIR="$test_root"
+wm=''
+cleanup() {
+    if [[ -n "${wm:-}" ]]; then
+        kill "$wm" 2>/dev/null || true
+        wait "$wm" 2>/dev/null || true
+    fi
+    # This session generates 10,000 files and large JPEGs on every run.
+    rm -rf -- "$test_root"
+}
+trap cleanup EXIT
 export XDG_CACHE_HOME="$XDG_RUNTIME_DIR/cache"
+export XDG_CONFIG_HOME="$XDG_RUNTIME_DIR/config"
+export XDG_STATE_HOME="$XDG_RUNTIME_DIR/state"
 shopt -s nullglob
 drivers=(/usr/share/vulkan/icd.d/lvp_icd*.json)
 if [[ ${#drivers[@]} -gt 0 ]]; then
@@ -13,7 +25,6 @@ if [[ ${#drivers[@]} -gt 0 ]]; then
 fi
 openbox --sm-disable >"$XDG_RUNTIME_DIR/openbox.log" 2>&1 &
 wm=$!
-trap 'kill "$wm" 2>/dev/null || true' EXIT
 for _ in {1..60}; do
     if xprop -root _NET_SUPPORTING_WM_CHECK | grep -q 'window id'; then break; fi
     sleep 0.1

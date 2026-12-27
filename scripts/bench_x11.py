@@ -170,12 +170,15 @@ def run(args, workspace, screen):
                 raise RuntimeError("Incorrect file was displayed")
             time.sleep(args.dwell)
         time.sleep(1)
-        rss = memory(proc.pid)
+        # Idle reclamation is delayed. Keep both boundaries so the number
+        # called idle_mib describes the end of the measured interval.
+        before_idle = memory(proc.pid)
         start_ticks = ticks(proc.pid)
         before = CLOCK()
         time.sleep(args.idle)
         used_ticks = ticks(proc.pid) - start_ticks
         idle_s = elapsed_ms(before) / 1000
+        idle = memory(proc.pid)
         percent = 100 * used_ticks / os.sysconf("SC_CLK_TCK") / idle_s
     with opened(screen, args.binary, fixtures / "large/large.jpg", variables) as (proc, win, _, large_ms):
         time.sleep(1)
@@ -188,7 +191,8 @@ def run(args, workspace, screen):
         large_detail = memory(proc.pid)
     return {"map_ms": summary(start), "first_pixels_ms": summary(first),
             "next_pixels_ms": summary(times), "dwell_seconds": args.dwell,
-            "idle_mib": rss, "idle_one_core_pct": round(percent, 3), "idle_seconds": idle_s,
+            "before_idle_mib": before_idle, "idle_mib": idle,
+            "idle_one_core_pct": round(percent, 3), "idle_seconds": idle_s,
             "large_first_pixels_ms": large_ms, "large_1to1_sharp_ms": sharp_ms, "large_fit_mib": large_fit,
             "large_detail_mib": large_detail, **scan}
 
@@ -201,6 +205,10 @@ def main():
     parser.add_argument("--idle", type=float, default=5)
     parser.add_argument("--dwell", type=float, default=.2)
     args = parser.parse_args()
+    if args.runs < 1 or not math.isfinite(args.idle) or args.idle <= 0:
+        parser.error("Runs and idle interval must be positive")
+    if not math.isfinite(args.dwell) or args.dwell < 0:
+        parser.error("Dwell time must be finite and nonnegative")
     with tempfile.TemporaryDirectory(prefix="lumaview-bench-") as tmp:
         print(json.dumps(run(args, Path(tmp), Screen()), indent=2))
 
