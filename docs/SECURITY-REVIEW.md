@@ -89,7 +89,11 @@ The [target tree comparison](validation/1.0.0-beta.1/README.md#license-inventory
 
 Use a full, up-to-date clone. Compare advertised remote refs with fetched refs before auditing. Run the staged variant only in a working tree with your own noreply identity configured. The Python check reviews raw identities, ref names, commit and tag text, tree entry names, text, binary strings and NUL-separated ASCII addresses. It flags submodules for separate review. Check compressed metadata, embedded paths and attribution separately. Gitleaks and the address check are complementary.
 
+The staged check also inspects display names before the next commit. The development scanner checks common escapes for the address separator, including percent encoding, numeric HTML entities, character escapes and the full-width symbol. It also handles NUL-interleaved bytes. This is a limited check for common representations. Multiple layers, arbitrary encodings and compressed data still require review.
+
 使用最新的完整克隆，先比对远端公布的引用与本地已取回的引用。在使用个人 noreply 身份的工作树中增加暂存区检查。Python 检查原始身份、引用名、提交和标签文本、目录项名称、文本、二进制字符串和空字节分隔的 ASCII 邮箱，同时标记需单独审查的子模块。压缩元数据、内嵌路径与来源仍需另行核对。
+
+提交前额外核对作者与提交者的显示名。开发版扫描器也检查邮箱分隔符常见的百分号编码、HTML 数字实体、字符转义及全角写法，覆盖间插空字节的数据。多层编码、其他字符集和压缩内容仍需另行核对。
 
 At [6833d5c](https://github.com/wudi341/LumaView/commit/6833d5c8c2b928470683be55c8dc9f5a93b3d0c3), an independent mirror contained 45 commits, 334 trees and 919 blobs, including 28 binary objects. Gitleaks reported no findings across full diffs or the object export. The 22 PNG objects had no text or EXIF chunks. One nine-byte sequence in the compressed pixel data of the viewer screenshot resembled an address. The scanner recognizes the SHA-256 of this reviewed file and the upstream seahash notice. A modified file receives a full scan.
 

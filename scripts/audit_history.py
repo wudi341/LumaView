@@ -3,10 +3,12 @@
 import argparse
 from collections import Counter
 import hashlib
+import html
 import os
 import re
 import subprocess
 import sys
+from urllib.parse import unquote_to_bytes
 
 
 # Only these exact byte sequences have been reviewed. Editing even one
@@ -23,16 +25,44 @@ ADDRESS = re.compile(rb"(?<![\w.%+-])[\w.%+-]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}
 NOREPLY = re.compile(rb"(?:[A-Za-z0-9_+.\[\]-]+@users\.noreply\.github\.com|noreply@github\.com)", re.I)
 LFS = b"version https://git-lfs.github.com/spec/v1"
 MAX_OBJECT = 64 * 1024 * 1024
+ESCAPE = re.compile(rb"\\(?:x|u00|U000000)([0-9A-Fa-f]{2})")
+CHUNK = 64 * 1024
 
 
 def git(*args):
     return subprocess.check_output(["git", "--no-replace-objects", *args])
 
 
+def has_address(data):
+    return b"@" in data and any(not NOREPLY.fullmatch(m[0]) for m in ADDRESS.finditer(data))
+
+
+def encoded_address(data):
+    """One layer of common URL, HTML and literal escapes. Never execute input."""
+    if not any(mark in data for mark in (b"%40", b"&#", b"&commat;", b"\\x40",
+                                          b"\\u0040", b"\\U00000040", b"\xef\xbc\xa0")):
+        return False
+    # Avoid building an unbounded intermediate list of percent-encoded
+    # fragments. Overlap covers an encoded address spanning a chunk edge.
+    for offset in range(0, len(data), CHUNK):
+        part = data[offset:offset + CHUNK + 4096]
+        if b"%" in part:
+            part = unquote_to_bytes(part)
+        if b"&" in part:
+            part = html.unescape(part.decode("utf-8", "replace")).encode()
+        part = ESCAPE.sub(lambda m: bytes([int(m[1], 16)]), part)
+        if has_address(part.replace(b"\xef\xbc\xa0", b"@")):
+            return True
+    return False
+
+
 def unsafe_identity(line):
     """Check the raw identity, even if a mailmap masks it in formatted output."""
     match = re.search(rb"<([^<>\n]+)> -?\d+ [+-]\d{4}$", line)
-    return not match or not NOREPLY.fullmatch(match[1])
+    if not match or not NOREPLY.fullmatch(match[1]):
+        return True
+    display_name = line[:match.start()]
+    return has_address(display_name) or encoded_address(display_name)
 
 
 def inspect_tree(data, oid_bytes):
@@ -65,14 +95,15 @@ def inspect(kind, data, oid_bytes=20):
             identities = [line for line in headers if line.startswith(prefix)]
             if len(identities) != 1 or unsafe_identity(identities[0]):
                 return "non-noreply or invalid identity"
-    if b"@" not in data:
-        return None
-    if any(not NOREPLY.fullmatch(m[0]) for m in ADDRESS.finditer(data)):
+    if has_address(data):
         return "unreviewed email address"
+    if encoded_address(data):
+        return "unreviewed encoded address"
     # Inspect plain ASCII in binary metadata and NUL-interleaved ASCII
     # (e.g. UTF-16 LE/BE). Compressed metadata still needs format review.
     if kind == b"blob" and b"\0" in data:
-        if any(not NOREPLY.fullmatch(m[0]) for m in ADDRESS.finditer(data.replace(b"\0", b""))):
+        joined = data.replace(b"\0", b"")
+        if has_address(joined) or encoded_address(joined):
             return "unreviewed NUL-separated address"
     return None
 

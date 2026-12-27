@@ -1,7 +1,7 @@
 """Small, independent privacy checks. No credentials or live user data."""
 from pathlib import Path
 import unittest
-from audit_history import inspect, unsafe_identity
+from audit_history import CHUNK, inspect, unsafe_identity
 
 
 class HistoryTests(unittest.TestCase):
@@ -30,6 +30,24 @@ class HistoryTests(unittest.TestCase):
         self.assertTrue(unsafe_identity(self.user.replace(b"github.com", b"github.com.example.org")))
         self.assertTrue(unsafe_identity(b"missing email"))
         self.assertFalse(unsafe_identity(self.user))
+
+    def test_staged_identity_cannot_embed_an_address_in_the_display_name(self):
+        for address in (self.address, self.address.replace(b"@", b"%40")):
+            self.assertTrue(unsafe_identity(address + b" " + self.user))
+
+    def test_encoded_addresses_across_object_types_and_chunk_boundaries(self):
+        for separator in (b"%40", b"&#64;", b"&#x40;", b"&commat;", "＠".encode(),
+                          rb"\x40", rb"\u0040", rb"\U00000040"):
+            payload = self.address.replace(b"@", separator)
+            for kind in (b"blob", b"path", b"ref"):
+                self.assertTrue(inspect(kind, payload), (separator, kind))
+            self.assertTrue(inspect(b"blob", b" " * (CHUNK - 7) + payload))
+            self.assertTrue(inspect(b"blob", b"\0".join(bytes([c]) for c in payload)))
+        escaped = b"".join(b"%%%02X" % c for c in self.address)
+        self.assertTrue(inspect(b"blob", escaped))
+        self.assertTrue(inspect(b"tag", b"tagger " + self.user + b"\n\n" + escaped))
+        self.assertIsNone(inspect(b"blob", b"Use &#64; in text. Example: foo%40localhost."))
+        self.assertIsNone(inspect(b"blob", self.user.replace(b"@", b"%40")))
 
     def test_tree_handles_binary_ids_and_rejects_unexamined_submodules(self):
         for width in (20, 32):
