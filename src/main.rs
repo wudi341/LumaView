@@ -179,6 +179,7 @@ fn main() -> std::process::ExitCode {
     }
     let mut arguments: Vec<_> = args.take(MAX_OPEN).map(PathBuf::from).collect();
     let application = gpui_platform::application();
+    let platform_ready = started.elapsed();
     let (send, openings) = async_channel::bounded(16);
     application.on_open_urls(move |urls| {
         let paths: Vec<_> = urls
@@ -200,7 +201,7 @@ fn main() -> std::process::ExitCode {
             Preferences::edit(cx, |settings| settings.prefetch = true);
             diagnostics::Gallery::install(dwell, success, cx);
         } else if check > 0 {
-            diagnostics::Check::install(started, check, success, cx);
+            diagnostics::Check::install(started, platform_ready, check, success, cx);
             Preferences::temporary(cx);
         } else {
             Preferences::install(cx);

@@ -4,6 +4,7 @@ import argparse
 import ctypes as ct
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import platform
@@ -17,6 +18,22 @@ ROOT = Path(__file__).resolve().parents[1]
 OS = platform.system()
 FRAME = re.compile(r"LumaView frame ready \| (\d+x\d+) \| ([0-9.]+) ms \| (.*)")
 RASTER = re.compile(r"LumaView initial raster \| (\d+x\d+) \| (\d+x\d+) \| ([0-9.]+)")
+STARTUP = re.compile(r"LumaView startup \| ([0-9.]+) \| ([0-9.]+) \| ([0-9.]+) ms")
+
+
+def startup_times(text, frame_ms):
+    """Cumulative boundaries from entry to main. Older builds lack this line."""
+    if not math.isfinite(frame_ms) or frame_ms <= 0:
+        raise ValueError("Invalid first frame time")
+    if "LumaView startup" not in text:
+        return None
+    events = STARTUP.findall(text)
+    if len(events) != 1 or text.count("LumaView startup") != 1:
+        raise ValueError("Expected one startup record")
+    platform, launch, paint = map(float, events[0])
+    if not 0 <= platform <= launch <= paint <= frame_ms:
+        raise ValueError("Inconsistent startup times")
+    return dict(platform_ms=platform, launch_callback_ms=launch, paint_ms=paint)
 
 
 def windows_peak(proc, observer=None, timeout=60):
@@ -92,6 +109,9 @@ def measure(binary, photo, *, legacy=False):
         raise RuntimeError(f"Frame or process check failed ({proc.returncode}): {text[-1500:]}")
     result = dict(frame_ms=float(event[2]), process_ms=round(total, 2),
                   peak_mib=round(peak / 2**20, 2), device=event[3].strip())
+    times = startup_times(text, result["frame_ms"])
+    if times is not None:
+        result["startup"] = times
     if texture:
         result.update(initial_texture=texture[1], viewport_pixels=texture[2], scale=float(texture[3]))
     return result

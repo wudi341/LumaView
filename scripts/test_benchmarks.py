@@ -6,7 +6,19 @@ import unittest
 from bench_gallery_native import numbered_hashes, retained_memory, timing_by_resolution, verify_markers
 from bench_linux_memory import child_counters, mapping_totals
 from bench_macos_memory import totals
+from bench_native import startup_times
 from native_session import driver_digest, last_checkpoint
+
+
+class StartupTests(unittest.TestCase):
+    def test_boundaries_are_cumulative_and_older_reports_remain_readable(self):
+        event = "LumaView startup | 1.0 | 20.0 | 68.5 ms"
+        self.assertEqual(startup_times(event, 70), dict(platform_ms=1, launch_callback_ms=20, paint_ms=68.5))
+        self.assertIsNone(startup_times("Older report", 70))
+        for bad, frame in [(event, 65), (event, float("inf")), (event + "\n" + event, 80),
+                           (event.replace("20.0", "0.5"), 70), (event.replace("20.0", "nan"), 70)]:
+            with self.assertRaises(ValueError):
+                startup_times(bad, frame)
 
 
 class ReadbackTests(unittest.TestCase):

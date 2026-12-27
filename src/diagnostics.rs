@@ -16,6 +16,8 @@ use std::{
 
 pub struct Check {
     started: Instant,
+    platform_ready: Duration,
+    launch_callback: Duration,
     submitted: HashSet<WindowId>,
     remaining: usize,
     success: Arc<AtomicBool>,
@@ -48,9 +50,17 @@ pub fn failed(error: &str, cx: &mut App) {
 }
 
 impl Check {
-    pub fn install(started: Instant, count: usize, success: Arc<AtomicBool>, cx: &mut App) {
+    pub fn install(
+        started: Instant,
+        platform_ready: Duration,
+        count: usize,
+        success: Arc<AtomicBool>,
+        cx: &mut App,
+    ) {
         cx.set_global(Self {
             started,
+            platform_ready,
+            launch_callback: started.elapsed(),
             submitted: HashSet::new(),
             remaining: count,
             success,
@@ -83,6 +93,7 @@ impl Check {
         {
             return;
         }
+        let submitted = cx.global::<Self>().started.elapsed();
         let raster = image.size(0);
         let (tw, th): (u32, u32) = (raster.width.into(), raster.height.into());
         window.on_next_frame(move |window, cx| {
@@ -100,6 +111,14 @@ impl Check {
             let vw = (f32::from(size.width) * scale).round() as u32;
             let vh = (f32::from(size.height) * scale).round() as u32;
             println!("LumaView initial raster | {tw}x{th} | {vw}x{vh} | {scale}");
+            // Report after the timed callback. Off-thread file work can overlap
+            // platform startup. These are wall-clock boundaries, not CPU costs.
+            println!(
+                "LumaView startup | {:.1} | {:.1} | {:.1} ms",
+                check.platform_ready.as_secs_f64() * 1000.,
+                check.launch_callback.as_secs_f64() * 1000.,
+                submitted.as_secs_f64() * 1000.
+            );
             check.remaining = check.remaining.saturating_sub(1);
             if check.remaining == 0 {
                 check.success.store(true, Ordering::Release);
