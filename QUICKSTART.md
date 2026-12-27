@@ -1,6 +1,6 @@
-# LumaView 1.0.0-beta.1
+# LumaView 1.0.0-beta.2
 
-**Testing build · 测试版**
+**Development build · 开发测试构建**
 [Project / 项目](https://github.com/wudi341/LumaView) · [License / 许可](LICENSE) · [Third parties / 第三方声明](THIRD_PARTY.md)
 
 ## English

@@ -10,6 +10,8 @@ English · [简体中文](README.zh-CN.md) · [Contributing](CONTRIBUTING.md) ·
 
 ## Beta status
 
+The `main` branch identifies new test builds as `1.0.0-beta.2` during development. For the published beta use the links below or [build from its tag](https://github.com/wudi341/LumaView/tree/v1.0.0-beta.1).
+
 **[v1.0.0-beta.1](https://github.com/wudi341/LumaView/releases/tag/v1.0.0-beta.1) is available for testing.** Close older LumaView windows before upgrading. Compare your download with [SHA256SUMS.txt](https://github.com/wudi341/LumaView/releases/download/v1.0.0-beta.1/SHA256SUMS.txt) using the [verification steps](packaging/README.md#verify-downloads).
 
 **Avoid the old Linux test packages containing zbus 5.19.0.** [RUSTSEC-2026-0724](https://rustsec.org/advisories/RUSTSEC-2026-0724.html) affects that version. Current [Linux desktop services](platform/linux/README.md) use zbus 6.9.0.

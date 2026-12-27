@@ -1,4 +1,4 @@
-"""Recreate this beta's dependency inventory with Python 3.11+ at the repository root."""
+"""Compare the current locked dependencies with the reviewed beta inventory."""
 import csv
 import hashlib
 import json
@@ -11,6 +11,7 @@ import tomllib
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "scripts"))
+from check_build import package_version
 from notices import LOCAL, dependencies, local_source, notice_files
 from tool_env import run_local
 
@@ -37,8 +38,8 @@ def normal_tree(target, *extra):
         "cargo", "tree", "--locked", "--target", target, "--edges", "normal",
         "--color", "never", "--prefix", "none", "--format", "{p}", *extra,
     ], cwd=ROOT, text=True, encoding="utf-8").splitlines()
-    if not listing or not listing[0].startswith("lumaview v1.0.0-beta.1 ("):
-        raise ValueError("Expected the beta.1 application as tree root")
+    if not listing or listing[0] != f"lumaview v{package_version()} ({ROOT})":
+        raise ValueError("Expected the application in this checkout as tree root")
     keys = set()
     for line in listing[1:]:
         match = re.fullmatch(r"([\w-]+) v([\w.+-]+)(?: \((.+?)\))?(?: \(\*\))?", line)
@@ -85,8 +86,8 @@ def local_digest(directory):
 
 def generate():
     lock = tomllib.loads((ROOT / "Cargo.lock").read_text(encoding="utf-8"))
-    if ("lumaview", "1.0.0-beta.1") not in {key(p) for p in lock["package"]}:
-        raise ValueError("Run from the beta.1 checkout")
+    if [key(p) for p in lock["package"] if p["name"] == "lumaview"] != [("lumaview", package_version())]:
+        raise ValueError("Expected one application matching the checked-out manifest")
     packages = {key(p): p for p in metadata("--all-features")["packages"]}
     if len(packages) != len(lock["package"]) or set(packages) != {key(p) for p in lock["package"]}:
         raise ValueError("The package identities do not match Cargo.lock")
