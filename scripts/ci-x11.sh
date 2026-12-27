@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Invoke under an isolated Xvfb and D-Bus session.
 set -euo pipefail
+unset GH_TOKEN GITHUB_TOKEN GH_ENTERPRISE_TOKEN GITHUB_ENTERPRISE_TOKEN GIT_ASKPASS
+unset ACTIONS_RUNTIME_TOKEN ACTIONS_ID_TOKEN_REQUEST_TOKEN CARGO_REGISTRY_TOKEN
 cd "$(dirname "$0")/.."
 binary="${1:-target/release/lumaview}"
 test_root=$(mktemp -d -t lumaview-x11.XXXXXXXX)

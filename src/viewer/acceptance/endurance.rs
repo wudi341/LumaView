@@ -3,6 +3,14 @@
 use super::Viewer;
 use anyhow::{Context as _, Result, ensure};
 use gpui::{AnyWindowHandle, AsyncApp};
+use std::sync::LazyLock;
+
+// Only this test harness can switch off GPU readback. Keep the same
+// dispatch, rendering, texture checks and frame timing in both trials.
+static TEXTURES_ONLY: LazyLock<bool> = LazyLock::new(|| {
+    std::env::var_os("LUMAVIEW_TEST_ENDURANCE").as_deref()
+        == Some(std::ffi::OsStr::new("textures-only"))
+});
 
 /// The 14-bit number is followed by dark and light reference cells. Sample
 /// green at the center of each cell in either BGRA or RGBA byte order.
@@ -40,7 +48,10 @@ pub(crate) fn verify_number(
         check_cells(index, data, texture, texture).context("Submitted texture")?;
         // Read back every large image and the first small photo after it.
         // The native tests start in auto fit mode, without rotation or pan.
-        if cfg!(any(target_os = "macos", target_os = "windows")) && index % 25 < 2 {
+        if cfg!(any(target_os = "macos", target_os = "windows"))
+            && index % 25 < 2
+            && !*TEXTURES_ONLY
+        {
             let image = window.render_to_image()?;
             check_cells(
                 index,

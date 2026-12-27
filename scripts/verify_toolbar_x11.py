@@ -5,20 +5,21 @@ import os
 from pathlib import Path
 import tempfile
 import time
+import tomllib
 
 from Xlib import X
 from Xlib.ext import xtest
 
 from bench_x11 import ROOT, TARGET, Screen, opened, until
-from verify_x11 import animation_channel, marker
+from verify_x11 import animation_channel, marker, settings_window
 
 
 class Pointer:
-    def __init__(self, screen, window):
+    def __init__(self, screen, window, expected=(980, 680)):
         self.screen, self.window = screen, window
         size = window.get_geometry()
-        if (size.width, size.height) != (980, 680):
-            raise RuntimeError("Unexpected window geometry for toolbar test")
+        if (size.width, size.height) != expected:
+            raise RuntimeError(f"Unexpected window geometry. Expected {expected}.")
 
     def move(self, x, y):
         pos = self.screen.root.translate_coords(self.window, x, y)
@@ -119,6 +120,46 @@ def animated(screen, binary, env):
         print("Verified toolbar pause, forward step and resumed playback.")
 
 
+def history_controls(screen, binary, env, album, settings):
+    """Click settings, check persisted state and reopen in an independent process."""
+    settings.write_text('language="english"\nhistory=true\nrestore_window=false\n', encoding="utf-8")
+    first = album / "photo0.jpg"
+    second = album / "photo1.jpg"
+
+    def state(enabled, paths):
+        data = tomllib.loads(settings.read_text(encoding="utf-8"))
+        return (data.get("history") is enabled
+                and data.get("recent") == [str(p.resolve()) for p in paths])
+
+    def click(proc, win, x, y):
+        screen.key(win, "comma", control=True)
+        panel = until(proc, lambda: settings_window(screen))
+        time.sleep(.35)
+        Pointer(screen, panel, (540, 650)).click(x, y)
+        screen.key(panel, "Escape")
+        until(proc, lambda: settings_window(screen) is None)
+
+    with opened(screen, binary, first, env) as (proc, win, _, _):
+        until(proc, lambda: state(True, [first]))
+        click(proc, win, 102, 608)  # Clear recent images.
+        until(proc, lambda: state(True, []))
+        screen.key(win, "Right")
+        until(proc, lambda: screen.has_photo(win, 1) and state(True, [second]))
+        click(proc, win, 500, 575)  # Remember recent images.
+        until(proc, lambda: state(False, []))
+    with opened(screen, binary, first, env) as (proc, win, _, _):
+        time.sleep(.5)
+        if not state(False, []):
+            raise RuntimeError("History returned after reopening with history disabled")
+        click(proc, win, 500, 575)
+        until(proc, lambda: state(True, []))
+        screen.key(win, "Right")
+        until(proc, lambda: screen.has_photo(win, 1) and state(True, [second]))
+    if not state(True, [second]):
+        raise RuntimeError("Re-enabling history restored a previous path")
+    print("Verified clearing history, disabled history across restart and explicit opt-in.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", type=Path, default=TARGET / "lumaview")
@@ -133,7 +174,9 @@ def main():
         env.pop("WAYLAND_DISPLAY", None)
         still(screen, args.binary, env, args.fixtures / "browse/photo0.jpg", path)
         animated(screen, args.binary, env)
+        history_controls(screen, args.binary, env, args.fixtures / "browse", path)
 
 
 if __name__ == "__main__":
-    main()
+    from tool_env import run_local
+    run_local(main)

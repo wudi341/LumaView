@@ -1,16 +1,33 @@
 """Regression checks for the distribution configuration. No GUI or network needed."""
 import io
+import os
 from pathlib import Path
 import plistlib
 import tempfile
+import subprocess
+import sys
 import unittest
+from unittest.mock import patch
 
 from check_build import ROOT, check_report, package_version, TARGETS
 import notices
 from release_assets import REPOSITORY, REPOSITORY_ID, check_manifest, sha, validate_run
+from tool_env import CREDENTIAL_KEYS, run_local
 
 
 class DistributionTests(unittest.TestCase):
+    def test_local_children_do_not_inherit_credential_variables(self):
+        # Use sentinel values only and never print environment contents.
+        variables = dict.fromkeys(CREDENTIAL_KEYS, "sentinel")
+        variables["LUMAVIEW_TEST_SENTINEL"] = "kept"
+        child = (
+            "import os, sys; "
+            "sys.exit(int(any(k in os.environ for k in sys.argv[1:]) or "
+            "os.environ.get('LUMAVIEW_TEST_SENTINEL') != 'kept'))"
+        )
+        with patch.dict(os.environ, variables):
+            run_local(subprocess.check_call, [sys.executable, "-c", child, *CREDENTIAL_KEYS])
+
     def test_only_verified_main_pushes_qualify(self):
         revision = "a" * 40
         repo = {"full_name": REPOSITORY, "id": REPOSITORY_ID}

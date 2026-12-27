@@ -126,4 +126,5 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    from tool_env import run_local
+    run_local(main)

@@ -2,6 +2,8 @@
 # A local ad hoc signature satisfies the arm64 loader. No developer identity,
 # hardened runtime, notarization, account access or distribution service.
 set -euo pipefail
+unset GH_TOKEN GITHUB_TOKEN GH_ENTERPRISE_TOKEN GITHUB_ENTERPRISE_TOKEN GIT_ASKPASS
+unset ACTIONS_RUNTIME_TOKEN ACTIONS_ID_TOKEN_REQUEST_TOKEN CARGO_REGISTRY_TOKEN
 cd "$(dirname "$0")/.."
 test "$(uname -m)" = arm64
 python3 scripts/check_build.py target/release/lumaview

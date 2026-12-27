@@ -39,8 +39,6 @@ if ($Dependencies -match '(?i)^\s*(vcruntime|msvcp|concrt)\d+[^\s]*\.dll\s*$') {
     throw 'The portable executable depends on an external Visual C++ runtime'
 }
 Write-Output 'Verified no external Visual C++ runtime dependency.'
-$Check = Start-Process -FilePath $Exe -ArgumentList '--version' -Wait -PassThru
-if ($Check.ExitCode -ne 0) { throw 'Version smoke test failed' }
 $Compiler = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
 if (-not (Test-Path -LiteralPath $Compiler)) {
     $Compiler = (Get-Command 'ISCC.exe' -ErrorAction Stop).Source

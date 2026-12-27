@@ -27,6 +27,29 @@ Repeat the idle command three times. The cold script checks residency of file co
 
 On a disposable native desktop use `scripts/bench_native.py` and `scripts/bench_gallery_native.py` with `--binary` and `--output`. The latter accepts `--library` to check a 10,000-entry scan and 1,000 separate image inputs. Timing ends at a native frame callback. It does not measure physical display scanout or a whole-machine cold boot. The sample counts, program hashes and raw JSON appear in the beta report above.
 
+### GitHub credentials and tests
+
+Separate authenticated metadata or download commands from test commands. The Python testing CLI entry points and shell package scripts remove GitHub access, Actions runtime, OIDC, Git password helper and Cargo registry credential variables before launching a viewer. A test uses inert sentinel values to verify that a subprocess receives none of the eight listed variables while retaining ordinary configuration. This is defense in depth. Use a fresh, credential-free session for custom scripts and native tests.
+
+下载、仓库查询与运行程序分步进行。Python 测试脚本、命令行测试和打包程序在运行查看器前排除八项构建与 GitHub 认证变量。回归测试只传无敏感内容的占位值，验证实际子进程无法读到这些变量且普通配置保留。自定义脚本和原生测试仍应使用无凭据的新会话。
+
+### GPU readback control
+
+Use only a disposable native desktop. The normal endurance test samples a GPU readback for large images and the following small image. To inspect whether that readback affects memory, run the same optimized test binary four times on one album. The order is on, off, off, on. Each process must still verify every texture and the wraparound frame. The gallery is hashed again after every trial. Review each viewport and DPI before comparing samples.
+
+```sh
+cargo build --release --locked --bins --examples
+cargo build --release --locked --features native-session --bin lumaview
+python3 scripts/bench_gallery_native.py --endurance 10000 --compare-readback \
+  --binary target/release/lumaview --output target/validation/readback.json
+# Restore the distribution configuration before any subsequent packaging.
+cargo build --release --locked --bins --examples
+```
+
+On a hosted Apple Silicon runner the `mac_readback` workflow input or `[mac-readback]` in a main push requests the comparison. The control affects only `native-session`. An ordinary distribution binary cannot enter it. The first trial remains under `navigation` in the JSON. The remaining three appear in `additional_trials`. If the viewport, GPU or scale differ, `same_display_conditions` is false. Treat those measurements as separate observations.
+
+仅在可丢弃的原生桌面使用。macOS 可选择工作流参数 `mac_readback` 或在 main 推送中标记 `[mac-readback]`。同一个优化测试程序对相同的一万张图片分别开启、关闭、关闭、开启 GPU 回读，每轮仍逐一核对纹理编号和循环末帧，轮后复查输入散列。默认分发程序不含这项测试。若窗口尺寸、设备或缩放不一致，报告会明确标记，不能直接归因。测试后须恢复常规发布配置，再打包。
+
 ## 常规检查
 
 ```sh

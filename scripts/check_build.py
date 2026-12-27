@@ -53,8 +53,11 @@ def check_notices(text, system):
 
 def main(binary):
     system = platform.system()
-    output = subprocess.check_output([Path(binary).resolve(strict=True), "--build-info"],
-                                     timeout=15, encoding="utf-8")
+    binary = Path(binary).resolve(strict=True)
+    version = subprocess.check_output([binary, "--version"], timeout=15, encoding="utf-8")
+    if version.strip() != f"LumaView {package_version()}":
+        raise ValueError("Package version does not match the tested program")
+    output = subprocess.check_output([binary, "--build-info"], timeout=15, encoding="utf-8")
     check_report(output, system)
     check_notices((ROOT / "target/THIRD-PARTY-NOTICES.txt").read_text(encoding="utf-8"), system)
     if "Rust Standard Library" not in (ROOT / "target/RUST-COPYRIGHT.html").read_text(encoding="utf-8"):
@@ -67,4 +70,5 @@ def main(binary):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    from tool_env import run_local
+    run_local(main, sys.argv[1])

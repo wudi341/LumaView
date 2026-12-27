@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Run from a built checkout. Creates an archive only, never installs it.
 set -euo pipefail
+unset GH_TOKEN GITHUB_TOKEN GH_ENTERPRISE_TOKEN GITHUB_ENTERPRISE_TOKEN GIT_ASKPASS
+unset ACTIONS_RUNTIME_TOKEN ACTIONS_ID_TOKEN_REQUEST_TOKEN CARGO_REGISTRY_TOKEN
 cd "$(dirname "$0")/.."
 version=$(awk -F'"' '/^version = / {print $2;exit}' Cargo.toml)
 test "$(uname -m)" = x86_64

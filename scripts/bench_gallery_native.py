@@ -55,15 +55,27 @@ def scene_size(index):
     return "640x400"
 
 
-def measure(binary, root, album, delay, numbered=False, endurance=False):
+def verify_markers(text, count, native):
+    """Check complete sequences, including the first image after wrapping."""
+    order = [*range(count), 0]
+    native_order = [n for n in order if n % 25 < 2] if native else []
+    for label, expected in (("texture", order), ("native", native_order)):
+        seen = [int(n) for n in re.findall(rf"Verified {label} scene (\d+)", text)]
+        if seen != expected:
+            raise RuntimeError(f"Incorrect {label} readbacks: {len(seen)} of {len(expected)}")
+    return {"texture_checks": len(order), "native_checks": len(native_order)}
+
+
+def measure(binary, root, album, delay, numbered=False, endurance=False, textures_only=False):
     log = root / "viewer.log"
     idle = []
     progress = []
     last_poll = 0.
     offset = completed = 0
     env = os.environ.copy()
+    env.pop("LUMAVIEW_TEST_ENDURANCE", None)
     if endurance:
-        env["LUMAVIEW_TEST_ENDURANCE"] = "1"
+        env["LUMAVIEW_TEST_ENDURANCE"] = "textures-only" if textures_only else "1"
 
     def sample(process, working):
         nonlocal last_poll, offset, completed
@@ -128,16 +140,10 @@ def measure(binary, root, album, delay, numbered=False, endurance=False):
                   idle_seconds=round(seconds, 3), idle_one_core_pct=round(percent, 3))
     print(f"Gallery {album.name} {result}", flush=True)
     if endurance:
-        order = [*range(count), 0]
-        def check_markers(label, expected):
-            seen = [int(n) for n in re.findall(rf"Verified {label} scene (\d+)", text)]
-            if seen != expected:
-                raise RuntimeError(f"Incorrect {label} readbacks: {len(seen)} of {len(expected)}")
-            return len(seen)
-        result["texture_checks"] = check_markers("texture", order)
-        if OS in ("Windows", "Darwin"):
-            result["native_checks"] = check_markers("native", [n for n in order if n % 25 < 2])
-        print(f"Verified {count} numbered textures, wrap and applicable renderer readbacks.", flush=True)
+        native = OS in ("Windows", "Darwin") and not textures_only
+        result.update(verify_markers(text, count, native))
+        print(f"Verified {count} numbered textures, wrap and {result['native_checks']} native readbacks.",
+              flush=True)
     if numbered:
         if not progress or progress[-1]["steps"] != count:
             raise RuntimeError(f"Incomplete library sampling: {progress}")
@@ -145,7 +151,7 @@ def measure(binary, root, album, delay, numbered=False, endurance=False):
     return dict(**result, samples_ms=samples)
 
 
-def library(binary, root, endurance=None):
+def library(binary, root, endurance=None, compare_readback=False):
     generator = ROOT / "target/release/examples" / ("measure.exe" if OS == "Windows" else "measure")
     corpus = root / "catalog"
     scan = json.loads(subprocess.check_output([generator, corpus], timeout=300))
@@ -163,11 +169,39 @@ def library(binary, root, endurance=None):
     before = manifest()
     if set(before) != {f"scene{i}.jpg" for i in range(count)}:
         raise RuntimeError("Missing test images")
-    run = measure(binary, root, album, 0, numbered=True, endurance=endurance is not None)
-    if before != manifest():
-        raise RuntimeError("The test album changed during navigation")
+    if compare_readback:
+        # Let the platform initialize its windows and shaders before the
+        # four trials. Keep this process out of all reported measurements.
+        warmup = subprocess.run([binary, "--check-window", album / "scene0.jpg"],
+                                cwd=root, stdin=subprocess.DEVNULL, text=True,
+                                capture_output=True, timeout=60)
+        if warmup.returncode or f"LumaView frame ready | {scene_size(0)} |" not in warmup.stdout:
+            raise RuntimeError("Could not establish the initial scene for the readback study")
+        if before != manifest():
+            raise RuntimeError("The initial frame check changed the test album")
+    # ABBA keeps the mean position of both modes equal. Use a fresh app
+    # process for each trial, the same binary and the same set of files.
+    order = [False, True, True, False] if compare_readback else [False]
+    runs = []
+    for index, textures_only in enumerate(order, 1):
+        print(f"Trial {index}/{len(order)} textures_only={textures_only}", flush=True)
+        run = measure(binary, root, album, 0, numbered=True, endurance=endurance is not None,
+                      textures_only=textures_only)
+        if before != manifest():
+            raise RuntimeError("The test album changed during navigation")
+        runs.append(run)
     print(f"Verified {count} numbered images and original file hashes.", flush=True)
-    return dict(scan_us=samples, verified_inputs=len(before), navigation=run)
+    result = dict(scan_us=samples, verified_inputs=len(before), navigation=runs[0])
+    if compare_readback:
+        result["additional_trials"] = runs[1:]
+        result["same_display_conditions"] = all(
+            trial[key] == runs[0][key]
+            for trial in runs[1:] for key in ("viewport_pixels", "dpi_scale", "device")
+        )
+        if not result["same_display_conditions"]:
+            print("Display conditions differed. Inspect individual trials before comparing costs.",
+                  flush=True)
+    return result
 
 
 def main():
@@ -178,16 +212,24 @@ def main():
     mode.add_argument("--fixtures", type=Path, help="Use galleries made by measure --galleries")
     mode.add_argument("--library", action="store_true", help="Measure 10k scans and 1000 mixed images")
     mode.add_argument("--endurance", type=int, help="Exercise the native-session binary on 100 to 10000 numbered photos in batches of 100")
+    parser.add_argument("--compare-readback", action="store_true",
+                        help="Run four endurance trials with GPU readback on, off, off and on")
     args = parser.parse_args()
     if args.endurance is not None and (not 100 <= args.endurance <= 10000 or args.endurance % 100):
         parser.error("Endurance expects a multiple of 100 from 100 to 10000")
+    if args.compare_readback and (not args.endurance or OS not in ("Darwin", "Windows")):
+        parser.error("Readback comparison requires --endurance and a supported native GPU test backend")
     binary = args.binary.resolve(strict=True)
+    if args.compare_readback:
+        report = subprocess.check_output([binary, "--build-info"], text=True, timeout=15)
+        if "native-session=true" not in report.splitlines():
+            parser.error("The readback control needs the independent native-session binary")
     result = dict(system=OS, machine=platform.machine(), revision=os.environ.get("GITHUB_SHA"),
                   sha256=hashlib.sha256(binary.read_bytes()).hexdigest())
     with tempfile.TemporaryDirectory(prefix="lumaview-profile-") as tmp:
         root = Path(tmp)
         if args.library or args.endurance:
-            result.update(library(binary, root, args.endurance))
+            result.update(library(binary, root, args.endurance, args.compare_readback))
         elif args.fixtures:
             photos = args.fixtures.resolve(strict=True)
         else:
@@ -205,4 +247,5 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    from tool_env import run_local
+    run_local(main)
