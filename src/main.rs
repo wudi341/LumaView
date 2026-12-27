@@ -38,6 +38,7 @@ fn open_windows(paths: impl Iterator<Item = PathBuf>, cx: &mut App) {
 }
 
 fn open_window_at(path: Option<PathBuf>, index: usize, cx: &mut App) {
+    let awaiting_files = path.is_none() && cx.has_global::<diagnostics::Check>();
     let bounds = Preferences::bounds(cx, index);
     #[cfg(target_os = "linux")]
     let restore =
@@ -72,7 +73,14 @@ fn open_window_at(path: Option<PathBuf>, index: usize, cx: &mut App) {
         cx.new(|cx| Viewer::new(opening, window, cx))
     });
     cx.spawn(async move |cx| match opened.await {
-        Ok(_) => cx.update(|cx| cx.activate(true)),
+        Ok(_) => cx.update(|cx| {
+            cx.activate(true);
+            if awaiting_files {
+                use std::io::Write;
+                println!("LumaView waiting for files");
+                let _ = std::io::stdout().flush();
+            }
+        }),
         Err(error) => {
             eprintln!("LumaView could not create its window: {error:#}");
             cx.update(|cx| {

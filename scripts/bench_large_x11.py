@@ -46,6 +46,20 @@ def run(args, root):
                 samples.append(dict(step=len(durations), **memory(proc.pid)))
         after = memory(proc.pid)
         seconds = (ticks(proc.pid) - cpu) / os.sysconf("SC_CLK_TCK")
+        pause = None
+        if args.rest:
+            time.sleep(1)
+            before = memory(proc.pid)
+            time.sleep(args.rest)
+            settled = memory(proc.pid)
+            if not visible(index):
+                raise RuntimeError("Idle window lost its current image")
+            start = CLOCK()
+            screen.key(win, "Right")
+            index = (index + 1) % count
+            until(proc, lambda: visible(index))
+            pause = dict(seconds=args.rest, before_mib=before, after_mib=settled,
+                         resume_ms=elapsed_ms(start))
         # An odd number of keys makes the final marker different from the original.
         for _ in range(7):
             screen.key(win, "Left")
@@ -60,7 +74,7 @@ def run(args, root):
                     dwell_s=args.dwell, prefetch=not args.no_prefetch,
                     mapped_ms=mapped, first_ms=first, initial_mib=initial,
                     next_ms=summary(durations), navigation_cpu_s=seconds,
-                    samples_mib=samples, after_navigation_mib=after,
+                    samples_mib=samples, after_navigation_mib=after, pause=pause,
                     after_reverse_burst_mib=memory(proc.pid),
                     final_file=f"photo{index}.jpg")
 
@@ -71,12 +85,14 @@ def main():
     parser.add_argument("--fixtures", type=Path, required=True)
     parser.add_argument("--dwell", type=float, default=.45)
     parser.add_argument("--steps", type=int)
+    parser.add_argument("--rest", type=float, default=0,
+                        help="Measure settled RSS and time to the next photo after pausing")
     parser.add_argument("--no-prefetch", action="store_true")
     parser.add_argument("--cache-mib", type=int, default=64)
     args = parser.parse_args()
     if not 32 <= args.cache_mib <= 1024:
         parser.error("Use a cache between 32 and 1024 MiB")
-    if args.dwell < 0 or (args.steps is not None and args.steps < 1):
+    if args.dwell < 0 or args.rest < 0 or (args.steps is not None and args.steps < 1):
         parser.error("Use a positive number of steps and a nonnegative dwell interval")
     with tempfile.TemporaryDirectory(prefix="lumaview-large-") as tmp:
         print(json.dumps(run(args, Path(tmp)), indent=2))

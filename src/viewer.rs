@@ -107,6 +107,7 @@ impl Displayed {
 
 #[derive(Default)]
 struct Jobs {
+    picker: Option<Task<()>>,
     scan: Option<Task<()>>,
     watch: Option<Task<()>>,
     load: Option<Task<()>>,

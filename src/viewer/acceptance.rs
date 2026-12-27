@@ -269,10 +269,97 @@ async fn exercise(cx: &mut AsyncApp) -> Result<()> {
         .await?;
     s.windows().await?;
     s.drop_files().await?;
+    s.playback_and_fullscreen().await?;
+    if std::env::var_os("LUMAVIEW_TEST_PICKER").is_some() {
+        s.dialogs().await?;
+    }
     Ok(())
 }
 
 impl Session<'_> {
+    async fn playback_and_fullscreen(&mut self) -> Result<()> {
+        self.handle.update(self.cx, |_, window, cx| {
+            window.activate_window();
+            Preferences::edit(cx, |p| p.slideshow_secs = 1);
+        })?;
+        self.key("s")?;
+        self.check("timed slideshow start", |v| {
+            v.slideshow && v.jobs.slide.is_some()
+        })
+        .await?;
+        self.check("automatic slideshow advance", |v| {
+            v.catalog.index() == 1 && v.slideshow
+        })
+        .await?;
+        self.key("escape")?;
+        self.check("slideshow stop", |v| !v.slideshow && v.jobs.slide.is_none())
+            .await?;
+        self.key("home")?;
+        self.check("first image after slideshow", |v| v.catalog.index() == 0)
+            .await?;
+        for (key, fullscreen) in [("f11", true), ("escape", false)] {
+            self.key(key)?;
+            let start = Instant::now();
+            loop {
+                if self
+                    .handle
+                    .update(self.cx, |_, window, _| window.is_fullscreen())?
+                    == fullscreen
+                {
+                    break;
+                }
+                ensure!(
+                    start.elapsed() < TIMEOUT,
+                    "Fullscreen transition failed for {key}"
+                );
+                self.cx
+                    .background_executor()
+                    .timer(Duration::from_millis(40))
+                    .await;
+            }
+            // AppKit changes the style mask before completing the Space animation.
+            if cfg!(target_os = "macos") {
+                self.cx
+                    .background_executor()
+                    .timer(Duration::from_millis(900))
+                    .await;
+            }
+            frame(self.handle.into(), self.cx).await?;
+            ensure!(
+                self.handle
+                    .update(self.cx, |_, window, _| window.is_fullscreen())?
+                    == fullscreen,
+                "Unstable fullscreen state"
+            );
+        }
+        println!("Verified fullscreen entry and exit with F11 and Escape");
+        Ok(())
+    }
+
+    async fn dialogs(&mut self) -> Result<()> {
+        use std::io::Write;
+        for (key, mode) in [("ctrl-o", "select"), ("ctrl-shift-o", "cancel")] {
+            println!("LumaView picker {mode}");
+            std::io::stdout().flush()?;
+            self.key(key)?;
+            ensure!(
+                self.handle
+                    .read_with(self.cx, |v, _| v.jobs.picker.is_some())?,
+                "File picker did not start"
+            );
+            self.check("native picker result", |v| {
+                v.jobs.picker.is_none()
+                    && v.scanning.is_none()
+                    && v.catalog.index() == 1
+                    && v.display.is_some()
+                    && v.path.as_ref().is_some_and(|p| p.ends_with("图 2 #.avif"))
+            })
+            .await?;
+        }
+        println!("Verified native file selection and folder dialog cancellation");
+        Ok(())
+    }
+
     async fn drop_files(&mut self) -> Result<()> {
         let folder = self
             .handle

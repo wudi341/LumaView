@@ -85,11 +85,41 @@ impl<K: Eq, V> Cache<K, V> {
             self.bytes -= bytes;
         }
     }
+
+    /// Release older entries after a pause without changing the hard budget.
+    /// A small group of recent photos stays warm even in a large viewport.
+    pub fn trim_idle(&mut self, bytes: usize, keep: usize) {
+        while self.bytes > bytes && self.entries.len() > keep {
+            let Some((_, _, cost)) = self.entries.pop_back() else {
+                break;
+            };
+            self.bytes -= cost;
+        }
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn idle_trim_keeps_recent_photos_and_restores_full_capacity_on_demand() {
+        let mut cache = Cache::new(64, 8);
+        for n in 0..8 {
+            cache.put(n, n, 8);
+        }
+        assert_eq!(cache.get(&1), Some(&1));
+        cache.trim_idle(16, 3);
+        assert_eq!(cache.used(), 24);
+        for i in [1, 6, 7] {
+            assert_eq!(cache.get(&i), Some(&i));
+        }
+        assert_eq!(cache.get(&5), None);
+        cache.put(10, 10, 40);
+        assert_eq!(cache.used(), 64);
+        cache.trim_idle(64, 1);
+        assert_eq!(cache.used(), 64);
+    }
     #[test]
     fn hits_promote_and_replacement_reweights() {
         let mut cache = Cache::new(10, 3);

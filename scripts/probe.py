@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -26,7 +27,7 @@ def confirm_frames(output, sizes):
     report(output.strip())
 
 
-def launch_services(app, fixtures, sizes):
+def launch_services(app, fixtures, sizes, running=False):
     # Open an explicit application, without changing the default file handler.
     with tempfile.TemporaryDirectory(prefix="lumaview-open-") as tmp:
         root = Path(tmp)
@@ -37,15 +38,34 @@ def launch_services(app, fixtures, sizes):
             photos.append(photo)
         output = root / "stdout.log"
         errors = root / "stderr.log"
-        subprocess.run(["/usr/bin/open", "-n", "-W", "-a", app, "--stdout", output,
-                        "--stderr", errors, *photos, "--args",
-                        "--check-open-event" if len(photos) == 1 else "--check-open-batch"],
-                       check=True, timeout=70)
+        command = ["/usr/bin/open", "-n", "-W", "-a", app, "--stdout", output, "--stderr", errors]
+        if running:
+            # Wait for the welcome window, then use a separate invocation
+            # without -n. Only callbacks in the original process count.
+            process = subprocess.Popen([*command, "--args", "--check-open-batch"])
+            try:
+                until = time.monotonic() + 25
+                while time.monotonic() < until and process.poll() is None:
+                    if output.exists() and b"LumaView waiting for files" in output.read_bytes():
+                        break
+                    time.sleep(.05)
+                else:
+                    raise RuntimeError("No active macOS welcome window")
+                subprocess.run(["/usr/bin/open", "-a", app, *photos], check=True, timeout=15)
+            finally:
+                process.wait(timeout=70)
+            if process.returncode:
+                raise RuntimeError("The initial Launch Services request failed")
+        else:
+            subprocess.run([*command, *photos, "--args",
+                            "--check-open-event" if len(photos) == 1 else "--check-open-batch"],
+                           check=True, timeout=70)
         if errors.exists():
             print(errors.read_text(encoding="utf-8", errors="replace"), file=sys.stderr)
         confirmation = output.read_text(encoding="utf-8", errors="replace")
         confirm_frames(confirmation, sizes)
-        report(f"Launch Services delivered {len(photos)} file URL(s) with Unicode, spaces and #.")
+        state = "to a running window" if running else "at startup"
+        report(f"Launch Services delivered {len(photos)} file URL(s) with Unicode, spaces and # {state}.")
 
 
 def main():
@@ -77,6 +97,8 @@ def main():
         confirm_frames(result.stdout, sizes[:count])
         if os_name == "Darwin" and binary.parents[2].suffix == ".app":
             launch_services(binary.parents[2], fixtures[:count], sizes[:count])
+            if count == 3:
+                launch_services(binary.parents[2], fixtures, sizes, running=True)
     report("Confirmed image paint and the next frame callback. No physical screen was inspected.")
 
 

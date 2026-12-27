@@ -167,11 +167,13 @@ jobs:
 
       - name: Exercise native windows and read back Metal or Direct3D textures
         if: runner.os != 'Linux' && runner.environment == 'github-hosted'
+        env:
+          LUMAVIEW_RUNNER: ${{ runner.environment }}
         run: |
           cargo clippy --locked --features native-session ${GPUI_FEATURES:-} --bin lumaview -- -D warnings
           cargo build --locked --features native-session ${GPUI_FEATURES:-} --bin lumaview
           if [[ "$RUNNER_OS" = Windows ]]; then
-            python scripts/native_session.py --binary target/debug/lumaview.exe --frames target/validation
+            python scripts/native_session.py --binary target/debug/lumaview.exe --frames target/validation --windows-dialogs
           else
             python3 scripts/native_session.py --binary target/debug/lumaview --frames target/validation
           fi

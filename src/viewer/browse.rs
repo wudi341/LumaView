@@ -85,6 +85,8 @@ impl Viewer {
     }
 
     pub(super) fn begin(&mut self, opening: Opening, window: &mut Window, cx: &mut Context<Self>) {
+        // A newer open, including an OS file event, supersedes a pending dialog.
+        self.jobs.picker = None;
         self.focus.focus(window, cx);
         self.accepted_file();
         self.clear_thumbnails(window, cx);
@@ -283,13 +285,16 @@ impl Viewer {
     pub(super) fn pick(&mut self, directory: bool, window: &mut Window, cx: &mut Context<Self>) {
         #[cfg(target_os = "linux")]
         use gpui::AppContext;
+        if self.jobs.picker.is_some() {
+            return;
+        }
         let selection = cx.prompt_for_paths(PathPromptOptions {
             files: !directory,
             directories: directory,
             multiple: !directory && self.reference.is_none(),
             prompt: None,
         });
-        cx.spawn_in(window, async move |view, cx| {
+        self.jobs.picker = Some(cx.spawn_in(window, async move |view, cx| {
             let outcome = match selection.await {
                 Ok(Ok(paths)) => Ok(paths.filter(|items| !items.is_empty())),
                 #[cfg(target_os = "linux")]
@@ -301,16 +306,19 @@ impl Viewer {
                 #[cfg(not(target_os = "linux"))]
                 _ => Err(()),
             };
-            let _ = view.update_in(cx, |viewer, window, cx| match outcome {
-                Ok(Some(files)) => viewer.open_group(files, window, cx),
-                Ok(None) => viewer.cancel_comparison_pick(window, cx),
-                Err(()) => {
-                    viewer.cancel_comparison_pick(window, cx);
-                    viewer.error = Some("File dialog unavailable. Drop a local image here.".into());
-                    cx.notify();
+            let _ = view.update_in(cx, |viewer, window, cx| {
+                viewer.jobs.picker = None;
+                match outcome {
+                    Ok(Some(files)) => viewer.open_group(files, window, cx),
+                    Ok(None) => viewer.cancel_comparison_pick(window, cx),
+                    Err(()) => {
+                        viewer.cancel_comparison_pick(window, cx);
+                        viewer.error =
+                            Some("File dialog unavailable. Drop a local image here.".into());
+                        cx.notify();
+                    }
                 }
             });
-        })
-        .detach();
+        }));
     }
 }

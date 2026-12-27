@@ -1,0 +1,1085 @@
+{
+  "platform": "Debian 13 x86_64, Xvfb 1440x960, Xfwm4, Mesa llvmpipe, four available logical processors",
+  "order": "candidate, original, original, candidate for each resolution",
+  "timing": "32 steps with 100 ms dwell. RSS at 1 and 7 seconds after navigation. Time to visible next photo after pause measured using XTEST and X11 pixel sampling.",
+  "binaries": {
+    "old": "dd661e550f0feb52e7804c6bd15d0caffcd4ae9d447693e27ad8e5888754ef83",
+    "new": "21f778d0f7bf53fbb104755cbf67301fd029198678f738471c37d4fa8b46a4ec"
+  },
+  "groups": {
+    "1920x1080": {
+      "new1": {
+        "files": 24,
+        "window_pixels": [
+          980,
+          680
+        ],
+        "cache_mib": 64,
+        "dwell_s": 0.1,
+        "prefetch": true,
+        "mapped_ms": 207.102,
+        "first_ms": 239.627,
+        "initial_mib": {
+          "VmHWM": 129.64,
+          "VmRSS": 129.64
+        },
+        "next_ms": {
+          "n": 32,
+          "median": 15.263,
+          "p95": 36.745,
+          "samples": [
+            26.566,
+            36.745,
+            25.143,
+            25.992,
+            16.695,
+            22.453,
+            15.179,
+            23.944,
+            13.931,
+            27.375,
+            13.843,
+            25.039,
+            15.347,
+            24.348,
+            14.385,
+            25.866,
+            14.616,
+            40.377,
+            27.758,
+            9.819,
+            9.512,
+            10.753,
+            12.793,
+            11.291,
+            11.263,
+            11.462,
+            12.78,
+            13.872,
+            15.932,
+            12.588,
+            26.863,
+            14.202
+          ]
+        },
+        "navigation_cpu_s": 1.27,
+        "samples_mib": [
+          {
+            "step": 12,
+            "VmHWM": 195.71,
+            "VmRSS": 195.71
+          },
+          {
+            "step": 24,
+            "VmHWM": 220.44,
+            "VmRSS": 220.44
+          }
+        ],
+        "after_navigation_mib": {
+          "VmHWM": 232.8,
+          "VmRSS": 232.8
+        },
+        "pause": {
+          "seconds": 6.0,
+          "before_mib": {
+            "VmHWM": 232.81,
+            "VmRSS": 232.81
+          },
+          "after_mib": {
+            "VmHWM": 232.35,
+            "VmRSS": 180.34
+          },
+          "resume_ms": 93.93
+        },
+        "after_reverse_burst_mib": {
+          "VmHWM": 232.35,
+          "VmRSS": 198.86
+        },
+        "final_file": "photo2.jpg"
+      },
+      "old1": {
+        "files": 24,
+        "window_pixels": [
+          980,
+          680
+        ],
+        "cache_mib": 64,
+        "dwell_s": 0.1,
+        "prefetch": true,
+        "mapped_ms": 138.577,
+        "first_ms": 163.814,
+        "initial_mib": {
+          "VmHWM": 129.19,
+          "VmRSS": 129.19
+        },
+        "next_ms": {
+          "n": 32,
+          "median": 13.2285,
+          "p95": 76.677,
+          "samples": [
+            60.032,
+            28.992,
+            22.01,
+            14.578,
+            24.547,
+            13.302,
+            26.809,
+            13.155,
+            22.294,
+            10.053,
+            11.576,
+            12.069,
+            76.677,
+            25.822,
+            19.771,
+            10.862,
+            11.461,
+            12.239,
+            11.557,
+            11.565,
+            12.302,
+            11.931,
+            17.39,
+            13.88,
+            25.799,
+            12.271,
+            8.916,
+            9.013,
+            16.746,
+            115.456,
+            12.303,
+            11.072
+          ]
+        },
+        "navigation_cpu_s": 1.44,
+        "samples_mib": [
+          {
+            "step": 12,
+            "VmHWM": 194.54,
+            "VmRSS": 194.54
+          },
+          {
+            "step": 24,
+            "VmHWM": 226.07,
+            "VmRSS": 226.07
+          }
+        ],
+        "after_navigation_mib": {
+          "VmHWM": 235.34,
+          "VmRSS": 235.34
+        },
+        "pause": {
+          "seconds": 6.0,
+          "before_mib": {
+            "VmHWM": 235.35,
+            "VmRSS": 235.35
+          },
+          "after_mib": {
+            "VmHWM": 235.35,
+            "VmRSS": 235.35
+          },
+          "resume_ms": 71.575
+        },
+        "after_reverse_burst_mib": {
+          "VmHWM": 241.54,
+          "VmRSS": 241.54
+        },
+        "final_file": "photo2.jpg"
+      },
+      "old2": {
+        "files": 24,
+        "window_pixels": [
+          980,
+          680
+        ],
+        "cache_mib": 64,
+        "dwell_s": 0.1,
+        "prefetch": true,
+        "mapped_ms": 171.345,
+        "first_ms": 204.07,
+        "initial_mib": {
+          "VmHWM": 129.69,
+          "VmRSS": 129.69
+        },
+        "next_ms": {
+          "n": 32,
+          "median": 16.7045,
+          "p95": 86.037,
+          "samples": [
+            12.72,
+            15.991,
+            23.301,
+            43.223,
+            43.508,
+            68.328,
+            338.517,
+            62.027,
+            25.369,
+            23.921,
+            18.737,
+            16.06,
+            26.915,
+            8.329,
+            16.066,
+            18.624,
+            22.392,
+            21.548,
+            11.266,
+            12.025,
+            11.24,
+            17.343,
+            15.473,
+            86.037,
+            21.617,
+            11.602,
+            11.022,
+            11.723,
+            11.889,
+            12.06,
+            11.996,
+            11.65
+          ]
+        },
+        "navigation_cpu_s": 2.12,
+        "samples_mib": [
+          {
+            "step": 12,
+            "VmHWM": 195.67,
+            "VmRSS": 195.67
+          },
+          {
+            "step": 24,
+            "VmHWM": 226.57,
+            "VmRSS": 226.57
+          }
+        ],
+        "after_navigation_mib": {
+          "VmHWM": 232.76,
+          "VmRSS": 232.76
+        },
+        "pause": {
+          "seconds": 6.0,
+          "before_mib": {
+            "VmHWM": 232.77,
+            "VmRSS": 232.77
+          },
+          "after_mib": {
+            "VmHWM": 232.77,
+            "VmRSS": 232.77
+          },
+          "resume_ms": 32.683
+        },
+        "after_reverse_burst_mib": {
+          "VmHWM": 238.96,
+          "VmRSS": 238.96
+        },
+        "final_file": "photo2.jpg"
+      },
+      "new2": {
+        "files": 24,
+        "window_pixels": [
+          980,
+          680
+        ],
+        "cache_mib": 64,
+        "dwell_s": 0.1,
+        "prefetch": true,
+        "mapped_ms": 166.963,
+        "first_ms": 225.162,
+        "initial_mib": {
+          "VmHWM": 129.52,
+          "VmRSS": 129.52
+        },
+        "next_ms": {
+          "n": 32,
+          "median": 11.995999999999999,
+          "p95": 26.944,
+          "samples": [
+            24.059,
+            26.944,
+            12.008,
+            11.984,
+            12.287,
+            11.837,
+            11.53,
+            12.131,
+            11.892,
+            11.628,
+            12.017,
+            11.726,
+            11.157,
+            11.857,
+            12.249,
+            12.69,
+            11.255,
+            12.842,
+            10.612,
+            12.275,
+            12.717,
+            11.032,
+            12.33,
+            11.908,
+            11.459,
+            11.801,
+            11.831,
+            101.07,
+            21.591,
+            18.908,
+            16.556,
+            11.771
+          ]
+        },
+        "navigation_cpu_s": 1.25,
+        "samples_mib": [
+          {
+            "step": 12,
+            "VmHWM": 195.77,
+            "VmRSS": 195.77
+          },
+          {
+            "step": 24,
+            "VmHWM": 223.59,
+            "VmRSS": 223.59
+          }
+        ],
+        "after_navigation_mib": {
+          "VmHWM": 235.95,
+          "VmRSS": 235.95
+        },
+        "pause": {
+          "seconds": 6.0,
+          "before_mib": {
+            "VmHWM": 235.96,
+            "VmRSS": 235.96
+          },
+          "after_mib": {
+            "VmHWM": 235.49,
+            "VmRSS": 169.63
+          },
+          "resume_ms": 43.122
+        },
+        "after_reverse_burst_mib": {
+          "VmHWM": 235.49,
+          "VmRSS": 172.74
+        },
+        "final_file": "photo2.jpg"
+      }
+    },
+    "3840x2160": {
+      "new1": {
+        "files": 24,
+        "window_pixels": [
+          980,
+          680
+        ],
+        "cache_mib": 64,
+        "dwell_s": 0.1,
+        "prefetch": true,
+        "mapped_ms": 161.202,
+        "first_ms": 193.576,
+        "initial_mib": {
+          "VmHWM": 145.18,
+          "VmRSS": 145.18
+        },
+        "next_ms": {
+          "n": 32,
+          "median": 18.752499999999998,
+          "p95": 169.885,
+          "samples": [
+            16.092,
+            41.647,
+            25.027,
+            11.735,
+            30.645,
+            201.197,
+            28.073,
+            26.796,
+            23.429,
+            27.883,
+            26.802,
+            11.409,
+            10.947,
+            12.572,
+            25.413,
+            11.961,
+            13.663,
+            11.494,
+            27.624,
+            10.476,
+            26.494,
+            169.885,
+            14.493,
+            10.36,
+            9.708,
+            11.979,
+            11.501,
+            11.866,
+            12.307,
+            39.753,
+            21.413,
+            28.783
+          ]
+        },
+        "navigation_cpu_s": 2.76,
+        "samples_mib": [
+          {
+            "step": 12,
+            "VmHWM": 230.96,
+            "VmRSS": 230.96
+          },
+          {
+            "step": 24,
+            "VmHWM": 239.64,
+            "VmRSS": 239.64
+          }
+        ],
+        "after_navigation_mib": {
+          "VmHWM": 239.1,
+          "VmRSS": 233.14
+        },
+        "pause": {
+          "seconds": 6.0,
+          "before_mib": {
+            "VmHWM": 239.1,
+            "VmRSS": 233.15
+          },
+          "after_mib": {
+            "VmHWM": 239.1,
+            "VmRSS": 172.9
+          },
+          "resume_ms": 87.685
+        },
+        "after_reverse_burst_mib": {
+          "VmHWM": 239.1,
+          "VmRSS": 193.03
+        },
+        "final_file": "photo2.jpg"
+      },
+      "old1": {
+        "files": 24,
+        "window_pixels": [
+          980,
+          680
+        ],
+        "cache_mib": 64,
+        "dwell_s": 0.1,
+        "prefetch": true,
+        "mapped_ms": 163.43,
+        "first_ms": 193.395,
+        "initial_mib": {
+          "VmHWM": 138.79,
+          "VmRSS": 138.79
+        },
+        "next_ms": {
+          "n": 32,
+          "median": 24.484499999999997,
+          "p95": 109.813,
+          "samples": [
+            109.813,
+            33.637,
+            19.527,
+            25.246,
+            11.924,
+            22.352,
+            13.348,
+            16.793,
+            27.298,
+            27.345,
+            12.238,
+            24.705,
+            28.212,
+            27.311,
+            128.192,
+            27.887,
+            21.225,
+            26.306,
+            14.668,
+            25.651,
+            28.576,
+            24.264,
+            8.762,
+            11.726,
+            31.114,
+            25.765,
+            27.321,
+            11.026,
+            11.876,
+            11.709,
+            12.128,
+            11.735
+          ]
+        },
+        "navigation_cpu_s": 2.35,
+        "samples_mib": [
+          {
+            "step": 12,
+            "VmHWM": 231.45,
+            "VmRSS": 231.45
+          },
+          {
+            "step": 24,
+            "VmHWM": 253.71,
+            "VmRSS": 253.71
+          }
+        ],
+        "after_navigation_mib": {
+          "VmHWM": 253.12,
+          "VmRSS": 238.09
+        },
+        "pause": {
+          "seconds": 6.0,
+          "before_mib": {
+            "VmHWM": 253.12,
+            "VmRSS": 238.11
+          },
+          "after_mib": {
+            "VmHWM": 253.12,
+            "VmRSS": 238.11
+          },
+          "resume_ms": 97.926
+        },
+        "after_reverse_burst_mib": {
+          "VmHWM": 253.12,
+          "VmRSS": 247.04
+        },
+        "final_file": "photo2.jpg"
+      },
+      "old2": {
+        "files": 24,
+        "window_pixels": [
+          980,
+          680
+        ],
+        "cache_mib": 64,
+        "dwell_s": 0.1,
+        "prefetch": true,
+        "mapped_ms": 154.064,
+        "first_ms": 187.814,
+        "initial_mib": {
+          "VmHWM": 138.06,
+          "VmRSS": 138.06
+        },
+        "next_ms": {
+          "n": 32,
+          "median": 14.2805,
+          "p95": 115.913,
+          "samples": [
+            22.77,
+            19.005,
+            9.052,
+            13.893,
+            31.222,
+            225.476,
+            27.799,
+            21.537,
+            25.478,
+            26.63,
+            12.92,
+            13.703,
+            23.853,
+            29.218,
+            22.778,
+            14.668,
+            10.889,
+            15.127,
+            22.543,
+            10.41,
+            12.58,
+            12.971,
+            115.913,
+            17.81,
+            9.594,
+            9.683,
+            13.119,
+            11.023,
+            11.726,
+            12.008,
+            11.97,
+            12.569
+          ]
+        },
+        "navigation_cpu_s": 2.53,
+        "samples_mib": [
+          {
+            "step": 12,
+            "VmHWM": 224.0,
+            "VmRSS": 224.0
+          },
+          {
+            "step": 24,
+            "VmHWM": 259.42,
+            "VmRSS": 259.42
+          }
+        ],
+        "after_navigation_mib": {
+          "VmHWM": 263.17,
+          "VmRSS": 232.85
+        },
+        "pause": {
+          "seconds": 6.0,
+          "before_mib": {
+            "VmHWM": 263.17,
+            "VmRSS": 232.86
+          },
+          "after_mib": {
+            "VmHWM": 263.17,
+            "VmRSS": 232.86
+          },
+          "resume_ms": 106.466
+        },
+        "after_reverse_burst_mib": {
+          "VmHWM": 263.17,
+          "VmRSS": 241.77
+        },
+        "final_file": "photo2.jpg"
+      },
+      "new2": {
+        "files": 24,
+        "window_pixels": [
+          980,
+          680
+        ],
+        "cache_mib": 64,
+        "dwell_s": 0.1,
+        "prefetch": true,
+        "mapped_ms": 123.523,
+        "first_ms": 152.939,
+        "initial_mib": {
+          "VmHWM": 138.29,
+          "VmRSS": 138.29
+        },
+        "next_ms": {
+          "n": 32,
+          "median": 13.26,
+          "p95": 41.683,
+          "samples": [
+            69.162,
+            27.227,
+            20.46,
+            12.359,
+            27.29,
+            13.524,
+            25.681,
+            13.344,
+            27.209,
+            13.176,
+            27.23,
+            22.333,
+            11.01,
+            12.393,
+            15.169,
+            7.835,
+            31.575,
+            9.644,
+            9.685,
+            13.755,
+            11.359,
+            10.687,
+            11.552,
+            12.098,
+            28.211,
+            11.302,
+            17.533,
+            12.95,
+            11.756,
+            9.722,
+            41.683,
+            11.6
+          ]
+        },
+        "navigation_cpu_s": 1.99,
+        "samples_mib": [
+          {
+            "step": 12,
+            "VmHWM": 231.32,
+            "VmRSS": 231.32
+          },
+          {
+            "step": 24,
+            "VmHWM": 260.07,
+            "VmRSS": 260.07
+          }
+        ],
+        "after_navigation_mib": {
+          "VmHWM": 263.89,
+          "VmRSS": 242.27
+        },
+        "pause": {
+          "seconds": 6.0,
+          "before_mib": {
+            "VmHWM": 263.89,
+            "VmRSS": 242.29
+          },
+          "after_mib": {
+            "VmHWM": 263.89,
+            "VmRSS": 226.66
+          },
+          "resume_ms": 41.032
+        },
+        "after_reverse_burst_mib": {
+          "VmHWM": 263.89,
+          "VmRSS": 231.12
+        },
+        "final_file": "photo2.jpg"
+      }
+    },
+    "8192x5462": {
+      "new1": {
+        "files": 96,
+        "window_pixels": [
+          980,
+          680
+        ],
+        "cache_mib": 64,
+        "dwell_s": 0.1,
+        "prefetch": true,
+        "mapped_ms": 133.837,
+        "first_ms": 271.485,
+        "initial_mib": {
+          "VmHWM": 134.5,
+          "VmRSS": 134.5
+        },
+        "next_ms": {
+          "n": 32,
+          "median": 16.0515,
+          "p95": 81.147,
+          "samples": [
+            42.782,
+            119.118,
+            81.147,
+            16.229,
+            21.565,
+            21.01,
+            28.748,
+            29.058,
+            23.356,
+            29.472,
+            18.014,
+            17.056,
+            8.223,
+            13.743,
+            10.481,
+            14.178,
+            11.913,
+            10.171,
+            15.809,
+            32.975,
+            23.566,
+            24.301,
+            15.874,
+            19.814,
+            11.898,
+            14.483,
+            9.868,
+            11.076,
+            13.356,
+            11.77,
+            11.898,
+            12.171
+          ]
+        },
+        "navigation_cpu_s": 7.03,
+        "samples_mib": [
+          {
+            "step": 12,
+            "VmHWM": 186.09,
+            "VmRSS": 186.09
+          },
+          {
+            "step": 24,
+            "VmHWM": 212.78,
+            "VmRSS": 212.78
+          }
+        ],
+        "after_navigation_mib": {
+          "VmHWM": 223.45,
+          "VmRSS": 223.45
+        },
+        "pause": {
+          "seconds": 6.0,
+          "before_mib": {
+            "VmHWM": 223.46,
+            "VmRSS": 223.46
+          },
+          "after_mib": {
+            "VmHWM": 222.8,
+            "VmRSS": 165.25
+          },
+          "resume_ms": 22.695
+        },
+        "after_reverse_burst_mib": {
+          "VmHWM": 222.8,
+          "VmRSS": 176.44
+        },
+        "final_file": "photo26.jpg"
+      },
+      "old1": {
+        "files": 96,
+        "window_pixels": [
+          980,
+          680
+        ],
+        "cache_mib": 64,
+        "dwell_s": 0.1,
+        "prefetch": true,
+        "mapped_ms": 126.913,
+        "first_ms": 227.045,
+        "initial_mib": {
+          "VmHWM": 129.51,
+          "VmRSS": 129.51
+        },
+        "next_ms": {
+          "n": 32,
+          "median": 24.9095,
+          "p95": 103.385,
+          "samples": [
+            19.929,
+            150.064,
+            103.385,
+            36.093,
+            22.981,
+            23.983,
+            18.541,
+            16.208,
+            42.298,
+            20.986,
+            26.873,
+            25.289,
+            21.714,
+            10.831,
+            12.63,
+            10.49,
+            61.717,
+            38.51,
+            23.122,
+            20.152,
+            23.451,
+            24.822,
+            25.848,
+            27.16,
+            27.301,
+            28.713,
+            29.599,
+            25.774,
+            29.611,
+            24.751,
+            24.997,
+            19.126
+          ]
+        },
+        "navigation_cpu_s": 6.81,
+        "samples_mib": [
+          {
+            "step": 12,
+            "VmHWM": 185.55,
+            "VmRSS": 185.55
+          },
+          {
+            "step": 24,
+            "VmHWM": 212.24,
+            "VmRSS": 212.24
+          }
+        ],
+        "after_navigation_mib": {
+          "VmHWM": 217.58,
+          "VmRSS": 217.58
+        },
+        "pause": {
+          "seconds": 6.0,
+          "before_mib": {
+            "VmHWM": 217.59,
+            "VmRSS": 217.59
+          },
+          "after_mib": {
+            "VmHWM": 217.59,
+            "VmRSS": 217.59
+          },
+          "resume_ms": 69.171
+        },
+        "after_reverse_burst_mib": {
+          "VmHWM": 225.68,
+          "VmRSS": 225.68
+        },
+        "final_file": "photo26.jpg"
+      },
+      "old2": {
+        "files": 96,
+        "window_pixels": [
+          980,
+          680
+        ],
+        "cache_mib": 64,
+        "dwell_s": 0.1,
+        "prefetch": true,
+        "mapped_ms": 176.549,
+        "first_ms": 249.975,
+        "initial_mib": {
+          "VmHWM": 134.22,
+          "VmRSS": 134.22
+        },
+        "next_ms": {
+          "n": 32,
+          "median": 22.52,
+          "p95": 76.734,
+          "samples": [
+            16.766,
+            108.922,
+            76.734,
+            24.056,
+            30.325,
+            10.245,
+            9.553,
+            62.067,
+            15.931,
+            25.249,
+            24.478,
+            12.572,
+            13.015,
+            24.69,
+            20.375,
+            16.648,
+            13.396,
+            11.404,
+            16.777,
+            29.562,
+            29.922,
+            28.592,
+            20.705,
+            18.88,
+            23.183,
+            24.739,
+            15.93,
+            27.88,
+            21.857,
+            17.39,
+            28.773,
+            28.13
+          ]
+        },
+        "navigation_cpu_s": 6.6,
+        "samples_mib": [
+          {
+            "step": 12,
+            "VmHWM": 185.77,
+            "VmRSS": 185.77
+          },
+          {
+            "step": 24,
+            "VmHWM": 214.59,
+            "VmRSS": 212.46
+          }
+        ],
+        "after_navigation_mib": {
+          "VmHWM": 217.8,
+          "VmRSS": 217.8
+        },
+        "pause": {
+          "seconds": 6.0,
+          "before_mib": {
+            "VmHWM": 217.82,
+            "VmRSS": 217.82
+          },
+          "after_mib": {
+            "VmHWM": 217.82,
+            "VmRSS": 217.82
+          },
+          "resume_ms": 112.257
+        },
+        "after_reverse_burst_mib": {
+          "VmHWM": 225.2,
+          "VmRSS": 223.3
+        },
+        "final_file": "photo26.jpg"
+      },
+      "new2": {
+        "files": 96,
+        "window_pixels": [
+          980,
+          680
+        ],
+        "cache_mib": 64,
+        "dwell_s": 0.1,
+        "prefetch": true,
+        "mapped_ms": 136.098,
+        "first_ms": 267.131,
+        "initial_mib": {
+          "VmHWM": 129.77,
+          "VmRSS": 129.77
+        },
+        "next_ms": {
+          "n": 32,
+          "median": 14.967500000000001,
+          "p95": 98.474,
+          "samples": [
+            84.064,
+            136.308,
+            98.474,
+            17.839,
+            26.629,
+            9.483,
+            15.397,
+            10.846,
+            13.187,
+            29.419,
+            26.759,
+            23.61,
+            13.899,
+            14.202,
+            23.311,
+            11.626,
+            20.031,
+            20.777,
+            11.403,
+            13.43,
+            14.181,
+            25.447,
+            14.538,
+            25.971,
+            12.18,
+            13.02,
+            26.001,
+            12.337,
+            12.792,
+            23.759,
+            12.178,
+            13.464
+          ]
+        },
+        "navigation_cpu_s": 6.75,
+        "samples_mib": [
+          {
+            "step": 12,
+            "VmHWM": 185.88,
+            "VmRSS": 185.88
+          },
+          {
+            "step": 24,
+            "VmHWM": 211.95,
+            "VmRSS": 209.9
+          }
+        ],
+        "after_navigation_mib": {
+          "VmHWM": 223.24,
+          "VmRSS": 223.24
+        },
+        "pause": {
+          "seconds": 6.0,
+          "before_mib": {
+            "VmHWM": 222.65,
+            "VmRSS": 208.23
+          },
+          "after_mib": {
+            "VmHWM": 222.65,
+            "VmRSS": 185.3
+          },
+          "resume_ms": 38.497
+        },
+        "after_reverse_burst_mib": {
+          "VmHWM": 222.65,
+          "VmRSS": 192.34
+        },
+        "final_file": "photo26.jpg"
+      }
+    }
+  }
+}

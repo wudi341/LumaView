@@ -19,6 +19,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", required=True, type=Path)
     parser.add_argument("--frames", type=Path)
+    parser.add_argument("--windows-dialogs", action="store_true",
+                        help="Exercise the test process's file dialogs on a hosted Windows runner")
     args = parser.parse_args()
     binary = args.binary.resolve(strict=True)
     with tempfile.TemporaryDirectory(prefix="lumaview-native-") as tmp:
@@ -42,9 +44,14 @@ def main():
         if args.frames:
             args.frames.mkdir(parents=True, exist_ok=True)
             env["LUMAVIEW_FRAME_DIR"] = str(args.frames.resolve())
-        result = subprocess.run([binary, "--native-session", album], cwd=root, timeout=100,
-                                capture_output=True, encoding="utf-8", errors="replace",
-                                env=env)
+        command = [binary, "--native-session", album]
+        if args.windows_dialogs:
+            from windows_dialogs import check_dialogs
+            result = check_dialogs(command, root, env, album / "图 2 #.avif")
+        else:
+            result = subprocess.run(command, cwd=root, timeout=100,
+                                    capture_output=True, encoding="utf-8", errors="replace",
+                                    env=env)
         print(result.stdout, flush=True)
         if result.stderr:
             print(result.stderr, flush=True)

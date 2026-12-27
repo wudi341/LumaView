@@ -15,7 +15,7 @@ use std::{
     fs,
     path::{Path, PathBuf},
     sync::{Arc, LazyLock, Mutex},
-    time::{Duration, SystemTime},
+    time::{Duration, Instant, SystemTime},
 };
 
 const MIB: usize = 1024 * 1024;
@@ -106,6 +106,41 @@ fn cache() -> std::sync::MutexGuard<'static, Photos> {
     CACHE
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+/// Share a single delayed job across windows. No periodic idle timer and
+/// no view invalidation. A new load postpones reclamation in all windows.
+fn trim_after_browsing(executor: &BackgroundExecutor) {
+    const DELAY: Duration = Duration::from_secs(5);
+    static DEADLINE: Mutex<Option<Instant>> = Mutex::new(None);
+    let Ok(mut deadline) = DEADLINE.lock() else {
+        return;
+    };
+    if deadline.replace(Instant::now() + DELAY).is_some() {
+        return;
+    }
+    drop(deadline);
+    let clock = executor.clone();
+    executor
+        .spawn(async move {
+            let mut wait = DELAY;
+            loop {
+                clock.timer(wait).await;
+                let Ok(mut deadline) = DEADLINE.lock() else {
+                    return;
+                };
+                let Some(at) = *deadline else { return };
+                wait = at.saturating_duration_since(Instant::now());
+                if wait.is_zero() {
+                    *deadline = None;
+                    break;
+                }
+            }
+            let mut cache = cache();
+            let target = cache.budget() / 4;
+            cache.trim_idle(target, 4);
+        })
+        .detach();
 }
 
 pub(super) fn invalidate(path: &Path) {
@@ -331,6 +366,7 @@ impl Viewer {
         }
         match result {
             Ok(photo) => {
+                trim_after_browsing(cx.background_executor());
                 self.display = Some(Displayed::new(photo));
                 if let Some(path) = &self.path {
                     Preferences::edit(cx, |settings| settings.remember(path));
@@ -471,6 +507,7 @@ impl Viewer {
                     {
                         let old = std::mem::replace(&mut display.pixels, pixels);
                         display.photo = photo;
+                        trim_after_browsing(cx.background_executor());
                         if !Arc::ptr_eq(&display.pixels, &old) {
                             cx.drop_image(old, Some(window));
                         }
