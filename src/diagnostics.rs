@@ -23,6 +23,23 @@ pub struct Check {
 
 impl Global for Check {}
 
+/// AppKit's terminate: may exit successfully without returning to Rust
+/// main. Fail an unfinished probe during GPUI shutdown instead. Only the
+/// diagnostic modes with temporary preferences register this handler.
+pub fn require_completion(cx: &App, success: &Arc<AtomicBool>) {
+    let success = success.clone();
+    cx.on_app_quit(move |_| {
+        let completed = success.load(Ordering::Acquire);
+        // GPUI drives these futures after the windows have been dropped.
+        async move {
+            if !completed {
+                std::process::exit(1);
+            }
+        }
+    })
+    .detach();
+}
+
 pub fn failed(error: &str, cx: &mut App) {
     if cx.has_global::<Check>() || cx.has_global::<Gallery>() {
         eprintln!("Image failed to load: {error}");

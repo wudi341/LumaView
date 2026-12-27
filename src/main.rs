@@ -183,6 +183,9 @@ fn main() -> std::process::ExitCode {
     });
     application.run(move |cx: &mut App| {
         cx.set_app_identity(IDENTIFIER, "LumaView");
+        if check > 0 || gallery.is_some() {
+            diagnostics::require_completion(cx, &success);
+        }
         if let Some(dwell) = gallery {
             Preferences::temporary(cx);
             Preferences::edit(cx, |settings| settings.prefetch = true);

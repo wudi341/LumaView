@@ -71,6 +71,21 @@ def formats(binary):
                 confirm_frames(result.stdout, [size])
                 report(f"Verified {path.name} at {size}, source unchanged.")
 
+        # A good frame in one window must not mark an incomplete group as
+        # successful. Also check the non-decoder gallery failure path.
+        single = album / "one"
+        single.mkdir()
+        shutil.copyfile(album / "sample.bmp", single / "only.bmp")
+        for args, error in [
+            (["--check-windows", single / "only.bmp", damaged], "Image failed to load"),
+            (["--check-gallery", "0", single], "Gallery measurement stopped"),
+        ]:
+            result = subprocess.run([binary, *args], cwd=ROOT, stdin=subprocess.DEVNULL,
+                                    capture_output=True, encoding="utf-8", errors="replace", timeout=60)
+            if result.returncode != 1 or error not in result.stderr:
+                raise RuntimeError(f"Invalid status for {args[0]}: {result}")
+            report(f"Verified failure status for incomplete {args[0]}.")
+
 
 def launch_services(app, fixtures, sizes, running=False):
     # Open an explicit application, without changing the default file handler.

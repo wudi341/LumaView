@@ -29,6 +29,7 @@ pub(crate) fn run(folder: PathBuf) -> ExitCode {
     let success = passed.clone();
     gpui_platform::application().run(move |cx| {
         cx.set_app_identity(crate::IDENTIFIER, "LumaView");
+        crate::diagnostics::require_completion(cx, &success);
         Preferences::temporary(cx);
         Preferences::edit(cx, |prefs| prefs.prefetch = true);
         crate::native_menu::install(cx);
