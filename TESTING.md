@@ -2,6 +2,30 @@
 
 [Public beta / 公开测试版](docs/validation/1.0.0-beta.1/8528d7d/README.md) · [Other results / 其他记录](docs/validation/1.0.0-beta.1/README.md) · [Local 30,000 steps / 本地三万次切图](docs/validation/1.0.0-beta.1/linux-x86_64/8528d7d/README.md) · [Cross compilation / 交叉编译](docs/validation/1.0.0-beta.1/cross-compile/8528d7d/README.md) · [Physical devices / 实体设备](docs/ACCEPTANCE.en.md)
 
+## Numbered galleries on the development branch · 开发版编号图库
+
+Run these commands on a disposable 24-bit X11 desktop at least 2560 × 1600 with a window manager, XTEST, XDamage and Python Xlib. Build the optimized `measure` example first. Use a new directory, two trusted builds of this project and their independently verified SHA-256 values. Do not compile while timing.
+
+在至少 2560 × 1600 的一次性 24 位 X11 桌面运行，需窗口管理器、XTEST、XDamage 和 Python Xlib。先编译优化版 `measure`，使用新目录。对照程序与候选程序均应来自本项目且已独立核验 SHA-256。计时时避免同时编译。
+
+```bash
+target/release/examples/measure target/numbered --endurance 1024
+pair=(python3 scripts/bench_pair_x11.py --mode numbered --blocks 1
+      --baseline "$BASE" --baseline-sha256 "$BASE_SHA"
+      --candidate "$NEXT" --candidate-sha256 "$NEXT_SHA"
+      --fixtures target/numbered --steps 4096 --dwell 0.025)
+"${pair[@]}" >target/numbered-forward.json
+"${pair[@]}" --scale 2 --reverse >target/numbered-reverse.json
+```
+
+Each group runs A, B, B, A. A second group reverses the order. Numbered tests require whole laps. Timing begins before the arrow key and ends when both the title and image marker agree. The per-step record also identifies key dispatch and the first matching title. The extra dwell follows the match. CPU time covers the entire navigation interval. The eight-second idle sample includes XDamage activity checks on both sides. Preserve every slow observation.
+
+每组按 A、B、B、A 顺序执行，第二组次序相反。编号图库按整圈运行。计时从派发方向键前到文件名、序号和图像标记全部匹配，逐步保留按键发出和首次标题匹配时刻。额外停留时间放在匹配后。CPU 时间涵盖整个浏览区间。静置八秒，前后各用一次界面变化确认 XDamage 能收到更新。保留全部慢样本。
+
+The native library and endurance reports also include `by_resolution` in their navigation results. They use the application's frame callback, with separate readback checks in the instrumented endurance build. The wrap to scene 0 counts as an 8K step. The initial frame is excluded. P95 uses the nearest rank. These clocks do not measure latency on a physical display.
+
+原生千图与万图报告的导航结果也提供 `by_resolution`，计时到程序的帧回调，万图专用构建另做回读检查。首帧不计入切换，循环回到第 0 张算一次 8K。P95 取排序后第 ⌈0.95 × 样本数⌉ 项。这些时钟无法测得物理屏幕的显示延迟。
+
 ## Reproducing the beta checks
 
 ### Recent file privacy · 最近记录隐私

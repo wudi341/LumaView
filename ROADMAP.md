@@ -4,7 +4,7 @@
 
 [1.0.0-beta.1](https://github.com/wudi341/LumaView/releases/tag/v1.0.0-beta.1) is available for testing. See the [package report](docs/validation/1.0.0-beta.1/8528d7d/README.md) for the exact builds and timings. The earlier 1.0.0 label identifies internal acceptance builds. The MIT license covers original project code and assets.
 
-The [small-image preloading change](docs/validation/1.0.0-beta.1/PREFETCH.md) lowered the peak in two paired Linux runs. The first public beta passed separate 10,000-image checks on macOS and Windows. Next, reduce the wait when a large JPEG follows a series of small files while keeping the same worker and memory limits.
+The [small-image preloading change](docs/validation/1.0.0-beta.1/PREFETCH.md) lowered the peak in two paired Linux runs. The first public beta passed separate 10,000-image checks on macOS and Windows. Development builds of 1.0.0-beta.2 can start a large JPEG earlier in a sequence of small photos. Check both directions, idle memory, cold starts and the final detail after navigation stops.
 
 Keep earlier Linux archives that include zbus 5.19.0 out of distribution. The beta uses zbus 6.9.0. Remove the [local adapters](platform/linux/README.md) when the released GPUI graph supports this transport directly.
 
@@ -48,7 +48,11 @@ Keep earlier Linux archives that include zbus 5.19.0 out of distribution. The be
 
 [首个公开测试版](https://github.com/wudi341/LumaView/releases/tag/v1.0.0-beta.1)已发布，五个下载包与校验清单均已匿名取回核对。[发布报告](docs/validation/1.0.0-beta.1/8528d7d/README.md)记录各端实际构建、性能与限制。早期 v1.0.0 是内部验收版本。正式版仍需实体设备验收与单独授权。
 
-[小图预载修正](docs/validation/1.0.0-beta.1/PREFETCH.md)在两对 Linux 实测中都降低了峰值。首个公开测试版已通过 macOS 和 Windows 各自的万图测试。接下来在不增加并发解码数量和内存上限的前提下，减少连续小图切换到大幅 JPEG 时的等待。
+[小图预载修正](docs/validation/1.0.0-beta.1/PREFETCH.md)在两对 Linux 实测中都降低了峰值。首个公开测试版已通过 macOS 和 Windows 各自的万图测试。
+
+### v1.0.0-beta.2 · 开发中
+
+在连续小图中提前预览即将到达的大幅 JPEG。分开验证前进、后退、空闲内存、冷启动和停止翻页后的高清细节。
 
 请继续停用含 zbus 5.19.0 的旧 Linux 包。测试版使用 zbus 6.9.0。待 GPUI 正式发布的依赖树直接支持已修复版本后，移除[本地适配](platform/linux/README.md)。
 

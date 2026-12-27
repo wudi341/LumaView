@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compare trusted Linux builds on one disposable X11 desktop, in balanced order.
 
-Uses the same launch and pixel tests as bench_cold_x11 and bench_large_x11.
+Uses the same launch and pixel tests as bench_cold_x11, bench_large_x11 and endurance_x11.
 Give the two executables and independently verified SHA-256 digests. Use the
 generated JPEG fixtures from examples/measure. The report omits local paths.
 """
@@ -18,6 +18,7 @@ import subprocess
 import sys
 import tempfile
 
+from bench_gallery_native import numbered_digest, numbered_hashes, timing_by_resolution
 from tool_env import run_local
 
 
@@ -88,10 +89,42 @@ def browse(record, steps, scale):
         raise ValueError("Unexpected selection after reverse navigation")
 
 
+def numbered(record, steps, scale, reverse):
+    """Check every title and pixel boundary before pooling complete laps."""
+    count = record["files"]
+    if (not 2 <= count <= 10000 or steps % count or record["verified_jpeg_hashes"] != count
+            or record["window_pixels"] != [980 * scale, 680 * scale]
+            or record["reverse"] != reverse or not record["prefetch"]):
+        raise ValueError("Expected complete numbered laps at the requested scale and direction")
+    if (record["timing_fields"] != ["step", "index", "key_sent_ms", "title_ms", "pixels_ms"]
+            or len(record["step_timing"]) != steps):
+        raise ValueError("Incomplete display samples")
+    samples = []
+    for i, (step, index, sent, title, pixels) in enumerate(record["step_timing"], 1):
+        if (step != i or index != (-i if reverse else i) % count
+                or not 0 <= sent <= title <= pixels):
+            raise ValueError("Invalid image order or timing")
+        samples.append(pixels)
+    if (record["timing_ms"] != stats(samples)
+            or record["by_resolution"] != timing_by_resolution(samples, count, reverse=reverse)):
+        raise ValueError("Timing summaries do not match the numbered samples")
+    if min(record["idle"]["panel_events"], record["idle"]["next_events"]) < 1:
+        raise ValueError("Missing XDamage positive controls")
+
+
 def summarize(mode, records):
     if mode == "cold":
         return {key: stats(item["first_pixels_ms"] for run in records for item in run["samples"][key])
                 for key in records[0]["samples"]}
+    if mode == "numbered":
+        samples = [step[4] for run in records for step in run["step_timing"]]
+        return {
+            "switch_ms": stats(samples),
+            "by_resolution": timing_by_resolution(samples, records[0]["files"], reverse=records[0]["reverse"]),
+            "cpu_ms_per_step": 1000 * sum(r["cpu_s"] for r in records) / len(samples),
+            "peak_mib": stats(r["idle"]["after"]["VmHWM"] for r in records),
+            "idle_mib": stats(r["idle"]["after"]["VmRSS"] for r in records),
+        }
     return {
         "switch_ms": stats(t for run in records for t in run["next_ms"]["samples"]),
         "navigation_cpu_s": stats(run["navigation_cpu_s"] for run in records),
@@ -108,16 +141,33 @@ def compare(args):
     if expected["A"] == expected["B"]:
         raise ValueError("Supply different builds")
     fixtures = args.fixtures.resolve(strict=True)
-    fingerprint = album_digest(fixtures / "browse")
-    count = len(list((fixtures / "browse").iterdir()))
+    scenes = args.mode == "numbered"
+    if scenes:
+        inputs = numbered_hashes(fixtures)
+        fingerprint = numbered_digest(inputs)
+        count = len(inputs)
+        if args.steps % count:
+            raise ValueError("Numbered trials require a whole number of laps")
+    else:
+        fingerprint = album_digest(fixtures / "browse")
+        count = len(list((fixtures / "browse").iterdir()))
     child_env = {**os.environ, "GPUI_X11_SCALE_FACTOR": str(args.scale)}
     child_env.pop("WAYLAND_DISPLAY", None)
     sequence = order(args.blocks)
     records = []
-    cold = args.mode == "cold"
-    helper = Path(__file__).with_name("bench_cold_x11.py" if cold else "bench_large_x11.py")
-    flags = (["--runs", str(args.runs)] if cold else
-             ["--steps", str(args.steps), "--dwell", str(args.dwell), "--rest", "5", "--damage"])
+    helpers = {"cold": "bench_cold_x11.py", "browse": "bench_large_x11.py", "numbered": "endurance_x11.py"}
+    helper = Path(__file__).with_name(helpers[args.mode])
+    flags = ["--album" if scenes else "--fixtures", fixtures]
+    if args.mode == "cold":
+        flags.extend(["--runs", str(args.runs)])
+    else:
+        flags.extend(["--steps", str(args.steps), "--dwell", str(args.dwell)])
+        if scenes:
+            flags.extend(["--step-timing", "--memory-map", "--scale", str(args.scale), "--idle", "8"])
+            if args.reverse:
+                flags.append("--reverse")
+        else:
+            flags.extend(["--rest", "5", "--damage"])
     for i, label in enumerate(sequence, 1):
         check_programs(programs, expected)
         print(f"{args.mode} trial {i}/{len(sequence)} {label}", file=sys.stderr, flush=True)
@@ -125,17 +175,24 @@ def compare(args):
             root = Path(work)
             env = {**child_env, "XDG_CACHE_HOME": str(root / "cache"),
                    "XDG_STATE_HOME": str(root / "state"), "MESA_SHADER_CACHE_DIR": str(root / "mesa")}
-            cmd = [sys.executable, helper, "--binary", programs[label], "--fixtures", fixtures, *flags]
+            cmd = [sys.executable, helper, "--binary", programs[label], *flags]
             record = json.loads(subprocess.check_output(cmd, env=env, timeout=900))
-        if cold:
+        if args.mode == "cold":
             launch(record, args.runs)
+        elif scenes:
+            if (record["sha256"] != expected[label] or record["files"] != count
+                    or record["ordered_jpeg_digests_sha256"] != fingerprint
+                    or record["dwell_s"] != args.dwell):
+                raise ValueError("Unexpected program, input gallery or dwell")
+            numbered(record, args.steps, args.scale, args.reverse)
         else:
             if record["files"] != count:
                 raise ValueError("Album size changed")
             browse(record, args.steps, args.scale)
         records.append(record)
     check_programs(programs, expected)
-    if album_digest(fixtures / "browse") != fingerprint:
+    current = numbered_digest(numbered_hashes(fixtures)) if scenes else album_digest(fixtures / "browse")
+    if current != fingerprint:
         raise ValueError("Image files changed during measurement")
     summary = {key: summarize(args.mode, [r for k, r in zip(sequence, records) if k == key])
                for key in programs}
@@ -149,15 +206,19 @@ def main():
         parser.add_argument("--" + name, type=Path, required=True)
         parser.add_argument("--" + name + "-sha256", required=True)
     parser.add_argument("--fixtures", type=Path, required=True)
-    parser.add_argument("--mode", choices=("cold", "browse"), required=True)
+    parser.add_argument("--mode", choices=("cold", "browse", "numbered"), required=True)
+    parser.add_argument("--reverse", action="store_true", help="Run numbered laps backwards")
     parser.add_argument("--scale", type=int, choices=(1, 2), default=1)
     parser.add_argument("--blocks", type=int, default=2, help="Groups of 4 runs (ABBA, BAAB)")
     parser.add_argument("--runs", type=int, default=5, help="Cold starts per condition and trial")
-    parser.add_argument("--steps", type=int, default=96, help="Photo changes per browsing trial")
+    parser.add_argument("--steps", type=int, default=96, help="Photo changes per trial. Use complete laps for numbered images.")
     parser.add_argument("--dwell", type=float, default=.1, help="Seconds after each visible photo")
     args = parser.parse_args()
-    if not 1 <= args.blocks <= 8 or not 1 <= args.runs <= 50 or not 1 <= args.steps <= 1000:
-        parser.error("Use 1–8 blocks, 1–50 launches and 1–1000 steps")
+    limit = 10000 if args.mode == "numbered" else 1000
+    if not 1 <= args.blocks <= 8 or not 1 <= args.runs <= 50 or not 1 <= args.steps <= limit:
+        parser.error(f"Use 1–8 blocks, 1–50 launches and 1–{limit} steps")
+    if args.reverse and args.mode != "numbered":
+        parser.error("Reverse navigation requires numbered images")
     if args.mode == "cold" and args.scale != 1:
         parser.error("The cold test measures first pixels at 1x")
     if not 0 <= args.dwell <= 5 or args.dwell * args.steps > 600:

@@ -3,10 +3,37 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from bench_pair_x11 import album_digest, browse, check_programs, digest, launch, order, stats
+from bench_gallery_native import numbered_digest, timing_by_resolution
+from bench_pair_x11 import album_digest, browse, check_programs, digest, launch, numbered, order, stats, summarize
 
 
 class ComparisonTests(unittest.TestCase):
+    def test_numbered_fingerprint_is_independent_of_directory_order(self):
+        a, b = b"a" * 32, b"b" * 32
+        expected = numbered_digest({"scene0.jpg": a, "scene1.jpg": b})
+        self.assertEqual(numbered_digest({"scene1.jpg": b, "scene0.jpg": a}), expected)
+        self.assertNotEqual(numbered_digest({"scene0.jpg": b, "scene1.jpg": a}), expected)
+
+    def test_numbered_pairs_validate_direction_timing_and_every_wrap(self):
+        pixels = [10, 12, 16, 85]
+        steps = [[i, -i % 4, 1, 2, p] for i, p in enumerate(pixels, 1)]
+        record = dict(files=4, verified_jpeg_hashes=4, reverse=True, prefetch=True,
+                      window_pixels=[1960, 1360], step_timing=steps, cpu_s=.02,
+                      timing_fields=["step", "index", "key_sent_ms", "title_ms", "pixels_ms"],
+                      timing_ms=stats(pixels), by_resolution=timing_by_resolution(pixels, 4, reverse=True),
+                      idle=dict(panel_events=2, next_events=1, after=dict(VmHWM=80, VmRSS=50)))
+        numbered(record, 4, 2, True)
+        pooled = summarize("numbered", [record, record])
+        self.assertEqual(pooled["by_resolution"]["8192x5462"]["n"], 2)
+        self.assertEqual(pooled["by_resolution"]["8192x5462"]["median_ms"], 85)
+        self.assertEqual(pooled["cpu_ms_per_step"], 5)
+        for change in (dict(reverse=False), dict(verified_jpeg_hashes=3),
+                       dict(step_timing=steps[:-1]), dict(step_timing=[*steps[:-1], [4, 1, 1, 2, 85]]),
+                       dict(step_timing=[*steps[:-1], [4, 0, 1, 90, 85]]), dict(by_resolution={}),
+                       dict(idle={**record["idle"], "panel_events": 0})):
+            with self.assertRaises(ValueError):
+                numbered({**record, **change}, 4, 2, True)
+
     def test_order_balances_trial_positions_and_preserves_slow_samples(self):
         sequence = order(2)
         self.assertEqual("".join(sequence), "ABBABAAB")

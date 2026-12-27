@@ -22,6 +22,8 @@ use image::{
 
 const MIB: u64 = 1024 * 1024;
 pub const MAX_PARALLEL_PREVIEW_BYTES: usize = 12 * MIB as usize;
+/// Source size limit for speculative JPEG decoding, independent of output pixels.
+pub const MAX_JPEG_PRELOAD_BYTES: u64 = 32 * MIB;
 pub const LARGE_JPEG_EDGE: u32 = 3072;
 const MAX_FILE_BYTES: u64 = 256 * MIB;
 const MAX_BUFFER_BYTES: u64 = 384 * MIB;
@@ -231,7 +233,7 @@ pub fn small_jpeg_preview(path: &Path, request: &Request) -> Result<Decoded> {
     let file = File::open(path)?;
     let meta = file.metadata()?;
     ensure!(
-        meta.is_file() && meta.len() <= 32 * MIB,
+        meta.is_file() && meta.len() <= MAX_JPEG_PRELOAD_BYTES,
         "Large file deferred"
     );
     let input = jpeg::Positioned::new(BufReader::with_capacity(65536, file))?;
@@ -274,7 +276,7 @@ fn read_image(
     request: &Request,
 ) -> Result<Decoded> {
     let head = source.fill_buf()?;
-    let large_preload = request.preload_budget.is_some() && file_bytes > 32 * MIB;
+    let large_preload = request.preload_budget.is_some() && file_bytes > MAX_JPEG_PRELOAD_BYTES;
     if large_preload {
         ensure!(
             file_bytes <= 128 * MIB && png_rows::candidate(head),

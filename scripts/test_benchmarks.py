@@ -3,13 +3,33 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from bench_gallery_native import numbered_hashes, retained_memory, verify_markers
+from bench_gallery_native import numbered_hashes, retained_memory, timing_by_resolution, verify_markers
 from bench_linux_memory import child_counters, mapping_totals
 from bench_macos_memory import totals
 from native_session import driver_digest, last_checkpoint
 
 
 class ReadbackTests(unittest.TestCase):
+    def test_numbered_timing_includes_wrap_and_separates_sparse_large_files(self):
+        times = list(range(1, 10_001))
+        result = timing_by_resolution(times, 10_000)
+        self.assertEqual({k: v["n"] for k, v in result.items()},
+                         {"640x400": 9600, "1920x1080": 360, "3840x2160": 30, "8192x5462": 10})
+        self.assertEqual(result["8192x5462"], dict(n=10, median_ms=5500, p95_ms=10_000, maximum_ms=10_000))
+        self.assertEqual(result["3840x2160"]["maximum_ms"], 9750)
+        self.assertEqual(times, list(range(1, 10_001)))
+
+    def test_numbered_timing_handles_backwards_partial_and_repeated_laps(self):
+        times = list(range(1, 54))
+        self.assertEqual(timing_by_resolution(times, 26)["1920x1080"]["median_ms"], 38)
+        reverse = timing_by_resolution(times, 26, reverse=True)
+        self.assertEqual(reverse["1920x1080"]["median_ms"], 27)
+        self.assertEqual(reverse["8192x5462"]["n"], 2)
+        self.assertNotIn("8192x5462", timing_by_resolution(times[:5], 26))
+        for invalid in ([], [float("nan")], [float("inf")], [-1]):
+            with self.assertRaises(ValueError):
+                timing_by_resolution(invalid, 26)
+
     def test_native_timeout_reports_only_the_last_completed_check(self):
         log = "Verified first frame\nVerified settings window\nunrelated diagnostic\n"
         for output in (log, log.encode("utf-8")):

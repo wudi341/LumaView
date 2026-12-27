@@ -46,14 +46,38 @@ def usage(process, working):
     return cpu, int(stat[21]) * os.sysconf("SC_PAGE_SIZE")
 
 
-def scene_size(index):
+def scene_dimensions(index):
     if index % 1000 == 0:
-        return "8192x5462"
+        return 8192, 5462
     if index % 250 == 0:
-        return "3840x2160"
+        return 3840, 2160
     if index % 25 == 0:
-        return "1920x1080"
-    return "640x400"
+        return 1920, 1080
+    return 640, 400
+
+
+def scene_size(index):
+    width, height = scene_dimensions(index)
+    return f"{width}x{height}"
+
+
+def timing_by_resolution(samples, files, *, reverse=False):
+    """Group numbered steps after the initial frame. The wrap back to scene0 is timed."""
+    if not 2 <= files <= 10_000 or not samples:
+        raise ValueError("Expected a numbered gallery and at least one step")
+    groups = {}
+    for step, elapsed in enumerate(samples, 1):
+        if not math.isfinite(elapsed) or elapsed < 0:
+            raise ValueError("Invalid step latency")
+        index = (-step if reverse else step) % files
+        groups.setdefault(scene_size(index), []).append(elapsed)
+    result = {}
+    for size, times in groups.items():
+        times.sort()
+        result[size] = dict(n=len(times), median_ms=median(times),
+                            p95_ms=times[math.ceil(len(times) * .95) - 1],
+                            maximum_ms=times[-1])
+    return result
 
 
 def numbered_hashes(album):
@@ -72,6 +96,11 @@ def numbered_hashes(album):
                 digest.update(block)
         digests[path.name] = digest.digest()
     return digests
+
+
+def numbered_digest(digests):
+    """SHA-256 of binary file digests ordered by the generated filename."""
+    return hashlib.sha256(b"".join(digests[k] for k in sorted(digests))).hexdigest()
 
 
 def verify_markers(text, count, native):
@@ -178,6 +207,8 @@ def measure(binary, root, album, delay, numbered=False, endurance=False, texture
                   p95_ms=sorted(samples)[math.ceil(len(samples) * .95) - 1],
                   peak_mib=round(peak / 2**20, 2), idle_mib=round(idle[1][2] / 2**20, 2),
                   idle_seconds=round(seconds, 3), idle_one_core_pct=round(percent, 3))
+    if numbered:
+        result["by_resolution"] = timing_by_resolution(samples, count)
     print(f"Gallery {album.name} {result}", flush=True)
     if endurance:
         native = OS in ("Windows", "Darwin") and not textures_only
@@ -231,7 +262,8 @@ def library(binary, root, endurance=None, compare_readback=False):
             raise RuntimeError("The test album changed during navigation")
         runs.append(run)
     print(f"Verified {count} numbered images and original file hashes.", flush=True)
-    result = dict(scan_us=samples, verified_inputs=len(before), navigation=runs[0])
+    result = dict(scan_us=samples, verified_inputs=len(before), navigation=runs[0],
+                  ordered_jpeg_digests_sha256=numbered_digest(before))
     if compare_readback:
         result["additional_trials"] = runs[1:]
         result["same_display_conditions"] = all(

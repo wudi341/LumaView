@@ -1,5 +1,10 @@
 # Changelog · 变更记录
 
+## 1.0.0-beta.2 · In development
+
+- During rapid browsing through small JPEGs, keep the next image first and use the spare preview slot to look up to five positions ahead in either direction. Keep existing decode and memory limits. A failed preload never reserves a later foreground request.
+- Report switching times by source resolution. The Linux comparison can exercise both directions and record when the window title and numbered pixels each match.
+
 ## 1.0.0-beta.1 · 2026-12-27
 
 [Download the prerelease](https://github.com/wudi341/LumaView/releases/tag/v1.0.0-beta.1) · [Verified artifacts and measurements](docs/validation/1.0.0-beta.1/8528d7d/README.md)
@@ -19,6 +24,11 @@
 - The historical 1.0.0 label below refers to private builds. A stable release remains on hold pending physical-device acceptance.
 
 ## 中文变更
+
+## 1.0.0-beta.2 · 开发中
+
+- 快速连续浏览小幅 JPEG 时优先预取紧邻图片，空闲的预览名额可沿前进或后退方向查看最多五个位置。沿用现有并发解码和内存上限，失效的预取不占用前台请求。
+- 按原图分辨率统计切图耗时。Linux 对照测试支持两个方向，可分别记录标题与编号像素匹配的时刻。
 
 ## 1.0.0-beta.1 · 首个公开测试版 · 2026-12-27
 
