@@ -290,6 +290,9 @@ async fn exercise(cx: &mut AsyncApp) -> Result<()> {
     if let Some(photo) = std::env::var_os("LUMAVIEW_TEST_DETAIL") {
         s.large_detail(photo.into()).await?;
     }
+    if let Some(folder) = std::env::var_os("LUMAVIEW_TEST_BURST") {
+        s.resume_after_pause(folder.into()).await?;
+    }
     Ok(())
 }
 

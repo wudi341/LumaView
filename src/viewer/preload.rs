@@ -25,6 +25,30 @@ const MIB: usize = 1024 * 1024;
 static MULTICORE: LazyLock<bool> =
     LazyLock::new(|| std::thread::available_parallelism().is_ok_and(|n| n.get() >= 2));
 
+/// A pause need not invalidate the two previews requested ahead.
+/// Only carry a rapid sequence over one slow step. Regular single-step
+/// browsing must return to full-size fit and bidirectional prefetch.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Paging {
+    Idle,
+    Rapid,
+    Resumed,
+}
+
+impl Paging {
+    pub(super) fn next(self, same_direction: bool, quick: bool, warm: bool) -> Self {
+        match (same_direction, quick) {
+            (true, true) => Self::Rapid,
+            (true, false) if self == Self::Rapid && warm => Self::Resumed,
+            _ => Self::Idle,
+        }
+    }
+
+    pub(super) fn active(self) -> bool {
+        self != Self::Idle
+    }
+}
+
 /// The next request may target a file already being decoded. Hand its
 /// cancellation guard to the foreground instead of throwing away that work.
 struct Neighbor {
@@ -41,6 +65,16 @@ pub(super) struct Preload {
 }
 
 impl Preload {
+    // A matching request can be in flight, completed, or already evicted.
+    // The foreground still checks the file stamp and falls back to decoding.
+    pub(super) fn can_resume(&self, path: &Path) -> bool {
+        self.directional
+            && self
+                .items
+                .iter()
+                .any(|item| item.path == path && item.started.load(Ordering::Acquire))
+    }
+
     fn take(&mut self, path: &Path) -> Option<Neighbor> {
         let index = self.items.iter().position(|n| n.path == path)?;
         Some(self.items.swap_remove(index))
@@ -126,7 +160,7 @@ impl Viewer {
         window: &Window,
         cx: &Context<Self>,
     ) -> Request {
-        let rapid = self.continuous
+        let rapid = self.paging.active()
             && self.reference.is_none()
             && Preferences::get(cx).start_size != StartSize::Original
             && self.display.as_ref().is_some_and(|d| d.photo.large_jpeg());
@@ -152,7 +186,7 @@ impl Viewer {
         let large =
             display.photo.scaling == Scaling::Regions && display.photo.bytes >= 4 * MIB as u64;
         let ahead = large
-            && self.continuous
+            && self.paging.active()
             && count == 2
             && budget >= 64 * MIB
             && active <= MAX_PARALLEL_PREVIEW_BYTES
@@ -219,6 +253,28 @@ mod tests {
     use super::*;
     use gpui::Task;
     use lumaview::decode::Cancel;
+
+    #[test]
+    fn one_pause_can_bridge_two_rapid_runs_but_cannot_keep_single_steps_in_preview() {
+        let rapid = Paging::Idle.next(true, true, false);
+        assert_eq!(rapid, Paging::Rapid);
+        let resume = rapid.next(true, false, true);
+        assert_eq!(resume, Paging::Resumed);
+        assert!(resume.active());
+        assert_eq!(resume.next(true, true, true), Paging::Rapid);
+        assert_eq!(resume.next(true, false, true), Paging::Idle);
+        assert_eq!(Paging::Idle.next(true, false, true), Paging::Idle);
+    }
+
+    #[test]
+    fn changing_direction_or_missing_the_preload_ends_a_burst_after_a_pause() {
+        assert_eq!(Paging::Rapid.next(true, false, false), Paging::Idle);
+        for state in [Paging::Rapid, Paging::Resumed] {
+            assert_eq!(state.next(false, true, true), Paging::Idle);
+            assert_eq!(state.next(false, false, true), Paging::Idle);
+        }
+    }
+
     #[test]
     fn rapid_jpeg_navigation_preserves_fit_bounds_and_other_formats() {
         let file = Path::new("picture.JPG");
@@ -248,6 +304,7 @@ mod tests {
                     started: Arc::new(AtomicBool::new(true)),
                 }],
             };
+            assert!(!preload.can_resume(Path::new("next.jpg")));
             let promoted = preload.promote(Path::new(selected), false);
             assert_eq!(promoted.is_some(), selected == "next.jpg");
             assert!(preload.items.is_empty());
@@ -277,6 +334,9 @@ mod tests {
             ],
             directional: true,
         };
+        assert!(!batch.can_resume(Path::new("2.jpg")));
+        assert!(batch.can_resume(Path::new("3.jpg")));
+        assert!(!batch.can_resume(Path::new("other.jpg")));
         assert!(batch.promote(Path::new("2.jpg"), true).is_none());
         assert!(cancel.is_cancelled());
         assert!(!other.is_cancelled());

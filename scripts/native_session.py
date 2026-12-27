@@ -20,7 +20,7 @@ def main():
     parser.add_argument("--binary", required=True, type=Path)
     parser.add_argument("--frames", type=Path)
     parser.add_argument("--large-detail", action="store_true",
-                        help="Use measure to verify 8192 JPEG fine lines and simulated scale changes")
+                        help="Verify 8192 JPEG fine lines, simulated scale changes and a navigation pause")
     parser.add_argument("--windows-dialogs", action="store_true",
                         help="Exercise the test process's file dialogs on a hosted Windows runner")
     args = parser.parse_args()
@@ -40,9 +40,14 @@ def main():
         extra = []
         if args.large_detail:
             name = "measure.exe" if platform.system() == "Windows" else "measure"
-            subprocess.run([ROOT / "target/release/examples" / name, root / "large", "--native"],
-                           check=True, timeout=90)
+            measure = ROOT / "target/release/examples" / name
+            subprocess.run([measure, root / "large", "--native"], check=True, timeout=90)
+            subprocess.run([measure, root / "sequence", "--large", "4"], check=True, timeout=90)
+            sequence = root / "sequence/browse"
+            for photo in ("1920x1080.jpg", "3840x2160.jpg"):
+                shutil.copyfile(root / "large" / photo, sequence / photo)
             extra = list((root / "large").iterdir())
+            extra.extend(sequence.iterdir())
 
         def signatures():
             return {p.relative_to(root): hashlib.sha256(p.read_bytes()).digest()
@@ -53,6 +58,7 @@ def main():
         env = {**os.environ, "XDG_CONFIG_HOME": str(root / "prefs")}
         if args.large_detail:
             env["LUMAVIEW_TEST_DETAIL"] = str(root / "large/8192x5462.jpg")
+            env["LUMAVIEW_TEST_BURST"] = str(sequence)
         if args.frames:
             args.frames.mkdir(parents=True, exist_ok=True)
             env["LUMAVIEW_FRAME_DIR"] = str(args.frames.resolve())
@@ -74,6 +80,8 @@ def main():
         if args.large_detail:
             if "Verified GPUI scale override" not in result.stdout:
                 raise SystemExit("Missing simulated scale checks")
+            if "Verified warm resume and return to single steps" not in result.stdout:
+                raise SystemExit("Missing burst navigation checks")
             if platform.system() in ("Darwin", "Windows") and not all(
                     f"Verified 8192 JPEG {kind} strip" in result.stdout for kind in ("fit", "detail")):
                 raise SystemExit("Missing fine line measurements")

@@ -96,7 +96,9 @@ def check_dialogs(command, root, env, photo):
         try:
             interact("select")
             interact("cancel")
-            code = child.wait(timeout=90)
+            # The debug viewer also verifies 8K previews and full-size crops
+            # after both dialogs have closed. No further input is sent.
+            code = child.wait(timeout=180)
         finally:
             if child.poll() is None:
                 child.terminate()

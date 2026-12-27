@@ -35,3 +35,8 @@ target/release/examples/measure "$fixtures"
 /usr/bin/python3 scripts/verify_x11.py --binary "$binary" --fixtures "$fixtures" "${@:2}"
 /usr/bin/python3 scripts/verify_toolbar_x11.py --binary "$binary" --fixtures "$fixtures"
 /usr/bin/python3 scripts/bench_directory_x11.py --binary "$binary" --cycles 4
+if [[ ${2:-} == --check-dpi ]]; then
+    target/release/examples/measure "$XDG_RUNTIME_DIR/bursts" --large 8
+    GPUI_X11_SCALE_FACTOR=2 /usr/bin/python3 scripts/bench_bursts_x11.py \
+        --binary "$binary" --fixtures "$XDG_RUNTIME_DIR/bursts" --keys 3 --groups 2 --gap 3
+fi

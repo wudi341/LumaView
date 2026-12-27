@@ -157,7 +157,7 @@ pub struct Viewer {
     menu_scroll: gpui::ScrollHandle,
     backward: bool,
     last_step: Option<std::time::Instant>,
-    continuous: bool,
+    paging: preload::Paging,
 }
 
 impl Viewer {
@@ -255,7 +255,7 @@ impl Viewer {
             last_motion: std::time::Instant::now(),
             backward: false,
             last_step: None,
-            continuous: false,
+            paging: preload::Paging::Idle,
         };
         if let Some(opening) = opening {
             viewer.begin(opening, window, cx);

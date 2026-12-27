@@ -1,9 +1,98 @@
 //! Native texture samples and independent scale changes in GPUI's test API.
-use super::{Preferences, Session, Zoom};
+use super::{Preferences, Session, Zoom, wait};
+use crate::viewer::{PAGING_INTERVAL, preload::Paging};
 use anyhow::{Result, ensure};
-use std::path::PathBuf;
+use std::{path::PathBuf, time::Duration};
 
 impl Session<'_> {
+    /// Start with two different sizes. The first 8K file is loaded during a
+    /// burst, and the next is an untouched, uniquely marked green-center JPEG.
+    pub(super) async fn resume_after_pause(&mut self, folder: PathBuf) -> Result<()> {
+        let actual = self.handle.update(self.cx, |viewer, window, cx| {
+            let actual = window.scale_factor();
+            window.set_scale_factor(2.);
+            Preferences::edit(cx, |p| {
+                p.prefetch = true;
+                p.wrap = false;
+            });
+            viewer.open(folder, window, cx);
+            actual
+        })?;
+        self.check("six-image navigation folder", |v| {
+            v.catalog.len() == 6 && v.catalog.index() == 0
+        })
+        .await?;
+        self.key("right")?;
+        self.check("initial single step", |v| {
+            v.catalog.index() == 1 && v.paging == Paging::Idle
+        })
+        .await?;
+        self.key("right")?;
+        self.check("directional JPEG prefetch", |v| {
+            v.catalog.index() == 2
+                && v.paging == Paging::Rapid
+                && v.jobs
+                    .warm
+                    .as_ref()
+                    .is_some_and(|warm| v.catalog.at(3).is_some_and(|path| warm.can_resume(path)))
+        })
+        .await?;
+        let target = self
+            .handle
+            .update(self.cx, |viewer, window, _| {
+                viewer
+                    .space(window)
+                    .map(|s| viewer.view.place(s).physical_edge(s.dpi))
+            })?
+            .ok_or_else(|| anyhow::anyhow!("Missing 8K fit geometry"))?;
+        ensure!(
+            (1025..=2048).contains(&target),
+            "Unexpected test viewport {target}"
+        );
+        self.cx
+            .background_executor()
+            .timer(PAGING_INTERVAL + Duration::from_millis(250))
+            .await;
+        self.key("right")?;
+        let handle = self.handle;
+        let edge = wait(self.cx, "resumed preview", |cx| {
+            let viewer = handle.read(cx).ok()?;
+            if viewer.jobs.load.is_some() || viewer.catalog.index() != 3 {
+                return None;
+            }
+            let pixels = &viewer.display.as_ref()?.pixels;
+            let (w, h): (u32, u32) = (pixels.size(0).width.into(), pixels.size(0).height.into());
+            let green = pixels
+                .as_bytes(0)?
+                .get(((h / 2 * w + w / 2) * 4 + 1) as usize)?;
+            (viewer.paging == Paging::Resumed && *green > 150).then_some(w)
+        })
+        .await?;
+        ensure!(edge == 1024, "Expected the staged preview, received {edge}");
+        self.check("full fit after resuming", |v| {
+            v.jobs.refine.is_none()
+                && v.display
+                    .as_ref()
+                    .is_some_and(|d| u32::from(d.pixels.size(0).width) >= target)
+        })
+        .await?;
+        self.key("right")?;
+        self.check("slow step uses full fit", |v| {
+            v.catalog.index() == 4
+                && v.paging == Paging::Idle
+                && v.display
+                    .as_ref()
+                    .is_some_and(|d| u32::from(d.pixels.size(0).width) >= target)
+        })
+        .await?;
+        self.handle
+            .update(self.cx, |_, window, _| window.set_scale_factor(actual))?;
+        println!(
+            "Verified warm resume and return to single steps, {edge}px preview, {target}px fit target"
+        );
+        Ok(())
+    }
+
     fn sample_lines(&mut self, sharp: bool) -> Result<()> {
         if !cfg!(any(target_os = "macos", target_os = "windows")) {
             return Ok(());

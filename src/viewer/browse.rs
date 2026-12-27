@@ -1,6 +1,7 @@
 use super::{
     Viewer,
     loader::{PendingPhoto, viewport},
+    preload::Paging,
     watch::Watch,
 };
 use gpui::{Context, PathPromptOptions, Window};
@@ -99,7 +100,7 @@ impl Viewer {
         self.jobs.load = None;
         self.jobs.warm = None;
         self.last_step = None;
-        self.continuous = false;
+        self.paging = Paging::Idle;
         self.backward = false;
         self.jobs.refine = None;
         self.jobs.transform = None;
@@ -205,11 +206,17 @@ impl Viewer {
             let backward = matches!(step, Step::Previous);
             let adjacent = matches!(step, Step::Previous | Step::Next);
             let now = std::time::Instant::now();
-            self.continuous = adjacent
-                && self.backward == backward
-                && self
-                    .last_step
-                    .is_some_and(|last| now - last < super::PAGING_INTERVAL);
+            let quick = self
+                .last_step
+                .is_some_and(|last| now - last < super::PAGING_INTERVAL);
+            self.paging = self.paging.next(
+                adjacent && self.backward == backward,
+                quick,
+                self.jobs
+                    .warm
+                    .as_ref()
+                    .is_some_and(|warm| warm.can_resume(&path)),
+            );
             self.last_step = adjacent.then_some(now);
             self.backward = backward;
             self.load_selection(path, window, cx);
@@ -219,7 +226,7 @@ impl Viewer {
     pub(super) fn load(&mut self, path: PathBuf, window: &mut Window, cx: &mut Context<Self>) {
         // A thumbnail click, file replacement or comparison starts a new
         // sequence even if the previous input came from held arrow keys.
-        self.continuous = false;
+        self.paging = Paging::Idle;
         self.last_step = None;
         self.load_selection(path, window, cx);
     }

@@ -320,7 +320,7 @@ impl Viewer {
             .jobs
             .warm
             .as_mut()
-            .and_then(|warm| warm.promote(path, self.continuous));
+            .and_then(|warm| warm.promote(path, self.paging.active()));
         PendingPhoto::after(
             path.to_owned(),
             self.request_for_step(path, window, cx),
@@ -419,7 +419,7 @@ impl Viewer {
             Pane::Reference => self.reference.as_ref().map(|r| r.path.clone()),
         };
         let placement = self.view.place(space);
-        let paging = self.continuous
+        let paging = self.paging.active()
             && self.reference.is_none()
             && !matches!(self.view.zoom, lumaview::geometry::Zoom::Scale(_));
         let (Some(path), Some(display)) = (path, pane.display(self)) else {
