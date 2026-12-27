@@ -664,3 +664,13 @@ python3 scripts/compare_native.py --archive ORIGINAL_ACTIONS_ZIP --binary CURREN
 ### 实际按钮回归
 
 在专用 X11 图形会话中运行 `python3 scripts/verify_toolbar_x11.py --binary target/release/lumaview --fixtures /tmp/lv-life`。该目录须为 measure 按默认参数生成的 24 张 1080p 图像及附属目录。要求 XTEST、980×680 客户区和 1 倍缩放。脚本会移动指针、执行左键点击、进入和退出全屏，仅在隔离桌面使用。它检查上下张、缩放、原始和适应模式、点选缩略图、双图对比、旋转、透明网格、信息面板、全屏、更多菜单、自动隐藏。动画的暂停、单步与恢复都要通过可见像素的颜色变化或保持来确认。已在 Xfwm4 和 Openbox 运行通过。
+
+### 万文件首尾切换与增量更新
+
+```sh
+python3 scripts/bench_directory_x11.py --binary target/release/lumaview --cycles 32
+```
+
+在隔离的 24 位 X11 桌面使用当前版本的 Release measure 示例。它生成 10000 个真实小 JPEG。脚本仅在临时目录内换入三张可辨识的高分辨率图片。窗口在每次按 End、右方向键循环后都必须有正确的自然排序序号和中心像素。选到第 2 张后连续加入 800 个文件，确认选中项的序号变为 802/10800，移出后回到 2/10000。检查全部原始输入 SHA-256。增量耗时包含测试脚本的文件复制或移动。scan_us 来自当前构建的示例，仅用于记录生成器运行环境。CI 使用 4 轮首尾切换。
+
+最初复测 v0.5.7 时，测试端 Python Xlib 读取长标题间歇报错。先取 40 字节后补取余下字节时，窗口可能已从第 10000 张回到第 1 张，标题从 44 缩至 36 字节，旧偏移超出长度。改为一次 GetProperty 最多读 4096 字节。失败轮次没有产生完整结果，单独记录，不计入延迟统计。改动后 8 次重复测试均通过，独立脚本的 32 轮也通过。此修复仅作用于测量工具。

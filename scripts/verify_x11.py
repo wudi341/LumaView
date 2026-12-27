@@ -251,7 +251,7 @@ def verify_shared_settings(screen, binary, env, fixtures, root):
 
 
 def settings_window(screen):
-    ids = screen.root.get_full_property(screen.clients, X.AnyPropertyType)
+    ids = screen.root.get_property(screen.clients, X.AnyPropertyType, 0, 1024)
     for wid in ids.value if ids else []:
         win = screen.d.create_resource_object("window", wid)
         try:

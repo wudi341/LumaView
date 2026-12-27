@@ -44,11 +44,16 @@ class Screen:
             raise RuntimeError("Use a private display with no other LumaView process")
 
     def name(self, window):
-        title = window.get_full_property(self.title, X.AnyPropertyType)
+        # get_full_property first reads 40 bytes and may issue a second
+        # request at offset 40. A shorter title between requests (10000
+        # wrapping to 1, for example) makes that offset invalid. One X11
+        # GetProperty covers our filenames and counter, even with UTF-8.
+        title = window.get_property(self.title, X.AnyPropertyType, 0, 1024)
         return title.value.decode("utf-8", errors="replace") if title else ""
 
     def windows(self):
-        ids = self.root.get_full_property(self.clients, X.AnyPropertyType)
+        # The window list can shrink between requests in a batch close.
+        ids = self.root.get_property(self.clients, X.AnyPropertyType, 0, 1024)
         found = []
         for wid in ids.value if ids else []:
             window = self.d.create_resource_object("window", wid)

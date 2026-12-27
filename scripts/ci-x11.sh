@@ -34,3 +34,4 @@ target/release/examples/measure "$fixtures"
 /usr/bin/python3 scripts/bench_x11.py --binary "$binary" --fixtures "$fixtures" --runs 1 --idle 1 --dwell 0.08
 /usr/bin/python3 scripts/verify_x11.py --binary "$binary" --fixtures "$fixtures" "${@:2}"
 /usr/bin/python3 scripts/verify_toolbar_x11.py --binary "$binary" --fixtures "$fixtures"
+/usr/bin/python3 scripts/bench_directory_x11.py --binary "$binary" --cycles 4
