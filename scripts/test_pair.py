@@ -88,3 +88,20 @@ class ComparisonTests(unittest.TestCase):
                            ("final_file", "photo27.jpg"), ("cache_mib", 128)]:
             with self.subTest(key=key), self.assertRaises(ValueError):
                 browse({**record, key: value}, 2, 1)
+
+    def test_cold_portrait_uses_its_own_page_counts_and_preserves_memory_peaks(self):
+        modes = ["cold_files_empty_shaders", "cold_files_reused_shaders", "reused_files_and_shaders"]
+        samples = {}
+        for i, mode in enumerate(modes):
+            pages = int(i == 2)
+            samples[mode] = [dict(resident_and_total_pages={"binary": [pages, 5], "tiff": [pages, 2]},
+                                  map_ms=50, first_pixels_ms=110, peak_to_first_pixels_mib=125)]
+        record = dict(image_format="tiff", samples=samples)
+        launch(record, 1, "tiff")
+        peak = summarize("cold", [record])[modes[0]]["peak_to_first_pixels_mib"]
+        self.assertEqual(peak["maximum"], 125)
+        with self.assertRaises(ValueError):
+            launch(record, 1, "webp")
+        samples[modes[0]][0]["resident_and_total_pages"]["tiff"][0] = 1
+        with self.assertRaises(ValueError):
+            launch(record, 1, "tiff")

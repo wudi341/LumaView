@@ -382,18 +382,28 @@ fn still(
     let mut raster =
         DynamicImage::from_decoder(decoder).context("Image data is incomplete or damaged")?;
     request.cancel.check()?;
-    raster.apply_orientation(orientation);
-    let dimensions = (raster.width(), raster.height());
-    if dimensions.0.max(dimensions.1) > edge {
+    // Fit in sensor coordinates. Swapping axes leaves the longest edge
+    // unchanged. In particular, a portrait must not need a second full
+    // source raster just to rotate a window-sized preview.
+    if w.max(h) > edge {
         raster = raster.thumbnail(edge, edge);
     }
     request.cancel.check()?;
+    if orientation != Orientation::NoTransforms {
+        // The display is eight bits per channel. A high-depth rotation can
+        // otherwise allocate another full 16-bit or floating-point buffer.
+        if raster.color().bytes_per_pixel() > 4 {
+            raster = DynamicImage::ImageRgba8(raster.into_rgba8());
+        }
+        raster.apply_orientation(orientation);
+        request.cancel.check()?;
+    }
     let mut pixels = raster.into_rgba8();
     conversion.write_bgra(&mut pixels, Order::Rgba, &request.cancel)?;
     Ok(Decoded {
         metadata: None,
         frames: vec![Frame::new(pixels)],
-        dimensions,
+        dimensions: (ow, oh),
         format: Format::Raster(format),
         color: conversion.status,
         scaling: Scaling::Raster,

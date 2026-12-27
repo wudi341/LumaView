@@ -47,6 +47,8 @@ Rapid navigation marks a JPEG request as eligible for a temporary preview. The d
 
 For standard raster format detection the reader borrows the first 16 bytes already in the file buffer. This avoids discarding an initial 64 KiB read on a seek back to the file start. A short buffer falls back to the image library's multi-read detection. The chosen decoder still validates the file.
 
+For static images handled by the general raster decoder, compute the fit against the oriented dimensions but downsample in source coordinates. The longest edge stays the same when the axes swap. Apply EXIF to the smaller image, keeping its original oriented dimensions for zoom and metadata. High-depth pixels use the existing eight-bit display conversion before rotation. A full-resolution decode can still require a complete source buffer. JPEG and the row-based PNG path have their own streaming implementations.
+
 Fit calculations pass through logical display units. When computing a physical texture target, account for floating-point error at integer boundaries. A target of 980.00006 pixels derived from a 980-pixel viewport must not cause another 4K PNG decode. Genuine partial-pixel coverage still rounds up.
 
 The default desktop build handles AVIF. HEVC is optional for local builds. The packaging scripts inspect the compiled feature report, licenses and native resources. See [testing](TESTING.md) for what the measurements establish.
@@ -121,6 +123,8 @@ The default desktop build handles AVIF. HEVC is optional for local builds. The p
 每个窗口保存上次收到的共享设置快照，收到变更时只检查会影响该窗口内容的字段。最近记录的具体顺序只影响打开的菜单。欢迎页和设置只在列表从空变为非空或反过来时更新相应入口。后台写入线程通过异步通道报告保存结果。状态变化时更新警告。写入失败保留待保存的更改，后续编辑会重试。
 
 ### 快速浏览时的分辨率
+
+静态 WebP、TIFF 等采用通用位图路径。按校正方向后的尺寸计算适应窗口的长边，再在源图坐标中缩小，最后对预览应用 EXIF 方向。交换宽高不改变长边。缩放和信息面板沿用校正后的原图尺寸。高位深图像在旋转前转换为既有的 8 位显示格式。解码器仍可能需要整幅源图缓冲，JPEG 和逐行 PNG 保留各自的流式读取实现。
 
 适应窗口时，逻辑尺寸与物理尺寸的浮点换算可能让整数边界略微偏大。计算纹理目标时按运算精度消除这一误差，避免重复解码。确实存在的部分像素仍向上取整。
 

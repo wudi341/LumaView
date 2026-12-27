@@ -62,9 +62,9 @@ def stats(values):
             "p95": data[math.ceil(len(data) * .95) - 1], "maximum": data[-1]}
 
 
-def launch(record, runs):
+def launch(record, runs, image_format="jpeg"):
     modes = {"cold_files_empty_shaders", "cold_files_reused_shaders", "reused_files_and_shaders"}
-    if set(record["samples"]) != modes:
+    if record.get("image_format", "jpeg") != image_format or set(record["samples"]) != modes:
         raise ValueError("Missing launch measurements")
     for group, entries in record["samples"].items():
         if len(entries) != runs:
@@ -72,7 +72,7 @@ def launch(record, runs):
         for sample in entries:
             if not 0 < sample["map_ms"] <= sample["first_pixels_ms"]:
                 raise ValueError("Invalid launch clock boundaries")
-            for key in ("binary", "jpeg"):
+            for key in ("binary", image_format):
                 pages, total = sample["resident_and_total_pages"][key]
                 if not 0 <= pages <= total or total == 0 or (pages > 0) != group.startswith("reused"):
                     raise ValueError("Unexpected page residency")
@@ -114,8 +114,12 @@ def numbered(record, steps, scale, reverse):
 
 def summarize(mode, records):
     if mode == "cold":
-        return {key: stats(item["first_pixels_ms"] for run in records for item in run["samples"][key])
-                for key in records[0]["samples"]}
+        result = {}
+        for key in records[0]["samples"]:
+            rows = [item for run in records for item in run["samples"][key]]
+            result[key] = stats(item["first_pixels_ms"] for item in rows)
+            result[key]["peak_to_first_pixels_mib"] = stats(item["peak_to_first_pixels_mib"] for item in rows)
+        return result
     if mode == "numbered":
         samples = [step[4] for run in records for step in run["step_timing"]]
         return {
@@ -142,12 +146,17 @@ def compare(args):
         raise ValueError("Supply different builds")
     fixtures = args.fixtures.resolve(strict=True)
     scenes = args.mode == "numbered"
+    portrait = fixtures / f"4000x6000.{args.portrait}" if args.portrait else None
     if scenes:
         inputs = numbered_hashes(fixtures)
         fingerprint = numbered_digest(inputs)
         count = len(inputs)
         if args.steps % count:
             raise ValueError("Numbered trials require a whole number of laps")
+    elif portrait:
+        if portrait.is_symlink() or not portrait.is_file():
+            raise ValueError("Expected a regular portrait from measure --portraits")
+        fingerprint = digest(portrait)
     else:
         fingerprint = album_digest(fixtures / "browse")
         count = len(list((fixtures / "browse").iterdir()))
@@ -160,6 +169,8 @@ def compare(args):
     flags = ["--album" if scenes else "--fixtures", fixtures]
     if args.mode == "cold":
         flags.extend(["--runs", str(args.runs)])
+        if args.portrait:
+            flags.extend(["--portrait", args.portrait])
     else:
         flags.extend(["--steps", str(args.steps), "--dwell", str(args.dwell)])
         if scenes:
@@ -178,7 +189,7 @@ def compare(args):
             cmd = [sys.executable, helper, "--binary", programs[label], *flags]
             record = json.loads(subprocess.check_output(cmd, env=env, timeout=900))
         if args.mode == "cold":
-            launch(record, args.runs)
+            launch(record, args.runs, args.portrait or "jpeg")
         elif scenes:
             if (record["sha256"] != expected[label] or record["files"] != count
                     or record["ordered_jpeg_digests_sha256"] != fingerprint
@@ -191,7 +202,10 @@ def compare(args):
             browse(record, args.steps, args.scale)
         records.append(record)
     check_programs(programs, expected)
-    current = numbered_digest(numbered_hashes(fixtures)) if scenes else album_digest(fixtures / "browse")
+    if scenes:
+        current = numbered_digest(numbered_hashes(fixtures))
+    else:
+        current = digest(portrait) if portrait else album_digest(fixtures / "browse")
     if current != fingerprint:
         raise ValueError("Image files changed during measurement")
     summary = {key: summarize(args.mode, [r for k, r in zip(sequence, records) if k == key])
@@ -208,6 +222,7 @@ def main():
     parser.add_argument("--fixtures", type=Path, required=True)
     parser.add_argument("--mode", choices=("cold", "browse", "numbered"), required=True)
     parser.add_argument("--reverse", action="store_true", help="Run numbered laps backwards")
+    parser.add_argument("--portrait", choices=("tiff", "webp"), help="Use a 24 MP portrait for cold starts")
     parser.add_argument("--scale", type=int, choices=(1, 2), default=1)
     parser.add_argument("--blocks", type=int, default=2, help="Groups of 4 runs (ABBA, BAAB)")
     parser.add_argument("--runs", type=int, default=5, help="Cold starts per condition and trial")
@@ -219,6 +234,8 @@ def main():
         parser.error(f"Use 1–8 blocks, 1–50 launches and 1–{limit} steps")
     if args.reverse and args.mode != "numbered":
         parser.error("Reverse navigation requires numbered images")
+    if args.portrait and args.mode != "cold":
+        parser.error("Portrait measurements require cold mode")
     if args.mode == "cold" and args.scale != 1:
         parser.error("The cold test measures first pixels at 1x")
     if not 0 <= args.dwell <= 5 or args.dwell * args.steps > 600:

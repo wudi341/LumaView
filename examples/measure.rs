@@ -14,6 +14,52 @@ fn pattern(path: &Path, width: u32, height: u32, seed: u32) -> Result<()> {
     write_photo(path, width, height, seed, false)
 }
 
+fn clockwise_exif() -> Vec<u8> {
+    // Little-endian TIFF with EXIF orientation 6 (90 degrees clockwise).
+    vec![
+        73, 73, 42, 0, 8, 0, 0, 0, 1, 0, 18, 1, 3, 0, 1, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0,
+    ]
+}
+
+/// Same 24 MP raster in both files. The displayed dimensions are transposed.
+fn portraits(root: &Path) -> Result<()> {
+    use image::{ExtendedColorType, ImageEncoder, codecs::webp::WebPEncoder};
+    use std::io::Write;
+    use tiff::{
+        encoder::{TiffEncoder, colortype},
+        tags::Tag,
+    };
+
+    fs::create_dir(root)?;
+    let (w, h) = (6000, 4000);
+    let rgb = RgbImage::from_fn(w, h, |x, y| {
+        // Two asymmetric marks distinguish a clockwise turn from a mirror.
+        if x.abs_diff(w / 4) < w / 16 && y.abs_diff(h / 3) < h / 16 {
+            return Rgb([220, 56, 62]);
+        }
+        if x.abs_diff(3 * w / 4) < w / 16 && y.abs_diff(2 * h / 3) < h / 16 {
+            return Rgb([32, 190, 138]);
+        }
+        Rgb([
+            (x * 255 / w) as u8,
+            (y * 255 / h) as u8,
+            ((x / 19 + y / 31) % 256) as u8,
+        ])
+    });
+    let mut out = BufWriter::new(fs::File::create_new(root.join("4000x6000.tiff"))?);
+    let mut tiff = TiffEncoder::new(&mut out)?;
+    let mut image = tiff.new_image::<colortype::RGB8>(w, h)?;
+    image.encoder().write_tag(Tag::Orientation, 6u16)?;
+    image.write_data(&rgb)?;
+    out.flush()?;
+    let mut out = BufWriter::new(fs::File::create_new(root.join("4000x6000.webp"))?);
+    let mut webp = WebPEncoder::new_lossless(&mut out);
+    webp.set_exif_metadata(clockwise_exif())?;
+    webp.write_image(&rgb, w, h, ExtendedColorType::Rgb8)?;
+    out.flush()?;
+    Ok(())
+}
+
 fn formats(root: &Path) -> Result<()> {
     use image::ImageEncoder;
     fs::create_dir(root)?;
@@ -23,10 +69,7 @@ fn formats(root: &Path) -> Result<()> {
     }
     let out = fs::File::create_new(root.join("portrait.JPG"))?;
     let mut jpeg = JpegEncoder::new(out);
-    // Little-endian TIFF with EXIF orientation 6 (90 degrees clockwise).
-    jpeg.set_exif_metadata(vec![
-        73, 73, 42, 0, 8, 0, 0, 0, 1, 0, 18, 1, 3, 0, 1, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0,
-    ])?;
+    jpeg.set_exif_metadata(clockwise_exif())?;
     jpeg.encode_image(&pixels)?;
     Ok(())
 }
@@ -123,6 +166,7 @@ fn main() -> Result<()> {
     let resolution = match std::env::args_os().nth(2) {
         None => (1920, 1080),
         Some(flag) if flag == "--formats" => return formats(&root),
+        Some(flag) if flag == "--portraits" => return portraits(&root),
         Some(flag) if flag == "--native" => {
             fs::create_dir(&root)?;
             for (w, h) in [(1920, 1080), (3840, 2160), (8192, 5462)] {
