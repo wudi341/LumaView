@@ -1,4 +1,14 @@
-# 变更记录
+# Changelog · 变更记录
+
+## 1.0.0-beta.1 · Unreleased
+
+- Adopt MIT for original code and artwork. Include per-platform third-party notices, Rust library copyright information, the unmodified MPL component and a bilingual quick start.
+- Add a portable Windows ZIP. Validate native package versions, prerelease flags and the actual compiled features. Use `--build-info` without starting a window.
+- Keep AVIF enabled by default. Move HEIC to the optional `heic` feature for local source builds and keep file associations consistent with the default codecs.
+- Add raw Git identity checks, a credential scan, package provenance checks, community policies and bilingual documentation. Separate the start and end of idle memory measurements.
+- The historical 1.0.0 label below refers to private builds. A stable release remains on hold pending physical-device acceptance.
+
+## 中文变更
 
 ## 1.0.0-beta.1 · 准备中
 

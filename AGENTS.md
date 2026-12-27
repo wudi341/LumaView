@@ -1,4 +1,15 @@
-# LumaView 开发约定
+# LumaView contributor instructions · 开发约定
+
+## English
+
+- Work only in the intended LumaView checkout. Check remotes and the current branch. Preserve other people's changes. Do not rewrite published history or force-push without explicit, task-specific authorization.
+- Use your GitHub noreply identity. Run `python3 scripts/audit_history.py --staged` in a full clone before committing. Never commit credentials, raw account exports or private migration files. Do not change visibility while the server-side privacy review is open.
+- Use Rust Stable, GPUI and a locked dependency graph. Keep app behavior offline and originals read-only. Validate untrusted input before allocating. Keep heavy decoding off the UI thread and reject superseded work.
+- Run the [contributor checks](CONTRIBUTING.md) and document exact results. Update both languages, testing limits, screenshots and notices where applicable. For benchmarks use identical inputs and timing boundaries. Never flush the host-wide page cache.
+- Use isolated graphical sessions. The native test harness operates the clipboard. GUI automation on Windows must target only the test process on a disposable runner. Never enable the test harness or the optional HEVC decoder in distributed packages.
+- Verify artifact provenance and contents separately from device acceptance. Never pass GitHub credentials to the programs under test. A beta is not stable approval. No stable release without explicit authorization and physical-device acceptance.
+
+## 简体中文
 
 - 只在 LumaView 工作树开发。提交前核对 origin 与 main，保留用户修改，禁止强推。仓库在隐私核验通过前保持私有。历史重写或强推仅限用户针对具体操作另行授权的情况。不要自行发布稳定版。
 - 新提交使用 GitHub noreply 隐私邮箱。推送前核对作者、提交者、提交说明和暂存文件。禁止将个人地址、原始工单、凭据、原始 Actions 元数据或旧历史备份提交到仓库。

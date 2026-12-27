@@ -1,4 +1,33 @@
-# 构建和验收记录
+# Testing and acceptance · 构建和验收记录
+
+[Beta verification / Beta 验收](docs/validation/1.0.0-beta.1/README.md) · [Physical devices / 实体设备](docs/ACCEPTANCE.en.md) · [中文预检](#100-beta1-本地预检)
+
+## Reproducing the beta checks
+
+Run the Rust checks below from the project root. Use `cargo test --locked --no-default-features` for the headless suite and `python3 -m unittest discover -s scripts` for packaging and audit regressions. The [native workflow](.github/workflows/native.yml) builds release binaries and fixtures, verifies the packaged feature set and tests the extracted programs. The [repository workflow](.github/workflows/audit.yml) checks all fetched Git history, credentials, licenses, sources and RustSec advisories.
+
+Use a disposable desktop, a clean data directory, original fixtures and the exact archive being measured. Do not run clipboard, input or installer automation on a personal machine. The Mac and Windows hosted probes use a normal packaged binary first. Texture readback and input injection use a separate build with `native-session`. The latter never enters the distribution binary.
+
+### Linux X11 measurements
+
+On an isolated X11 display with a window manager, Python Xlib and vmtouch, use the following commands. Build the optimized examples first. The paths below assume a fresh working directory for generated material. Replace BIN with the extracted executable. The first generator prints eleven timed directory scans and creates the 1080p set, the 8K image and a 10,000-file directory.
+
+```sh
+cargo build --release --locked --bins --examples
+target/release/examples/measure target/bench-1080
+target/release/examples/measure target/bench-8k --large 32
+python3 scripts/bench_cold_x11.py --binary "$BIN" --fixtures target/bench-1080 --runs 5
+python3 scripts/bench_x11.py --binary "$BIN" --fixtures target/bench-1080 --runs 5 --idle 15 --dwell 0.2
+python3 scripts/bench_large_x11.py --binary "$BIN" --fixtures target/bench-8k --steps 96 --dwell 0.1 --rest 5 --cache-mib 64 --damage
+```
+
+Repeat the idle command three times. The cold script checks residency of file copies, leaving global caches untouched. The regular startup timer includes process creation and detects the first client pixel marker. The idle result measures RSS at both edges and CPU relative to one processor. The large test checks a visible marker and the displayed filename, with independent measurements for detail after stopping. Preserve raw samples and note OS, display server, driver and physical scale.
+
+### macOS and Windows measurements
+
+On a disposable native desktop use `scripts/bench_native.py` and `scripts/bench_gallery_native.py` with `--binary` and `--output`. The latter accepts `--library` to check a 10,000-entry scan and 1,000 separate image inputs. Timing ends at a native frame callback. It does not measure physical display scanout or a whole-machine cold boot. The sample counts, program hashes and raw JSON appear in the beta report above.
+
+## 常规检查
 
 ```sh
 cargo fmt --check
@@ -11,29 +40,33 @@ cargo build --locked --release
 
 ## 1.0.0-beta.1 本地预检
 
+[三端 CI 成品与散列](docs/validation/1.0.0-beta.1/README.md) · [仓库审查](docs/SECURITY-REVIEW.md) · [实体设备要求](docs/ACCEPTANCE.md)
+
 Debian 13 云端 x86_64，Rust 1.101.0。默认与 Release 各 78 项测试，无桌面 59 项。覆盖可选 HEIC 的独立解码测试另跑。格式、三个功能组合的严格 Clippy、release 程序与示例构建、许可和来源检查通过。版本及功能由二进制的 `--build-info` 确认。默认依赖图不含 HEVC 解码器。
 
 从本地归档解压后，在独立的 Xvfb、Openbox、Weston 和软件渲染会话验证 JPEG 与 PNG 在 1、1.25、1.5、1.75 和 2 倍缩放下的适应与原始像素细节。切换、动画、万图目录、损坏恢复、工具栏、文件选择和取消、Thunar 定位、Wayland 剪贴板回读通过。独立 AVIF 窗口的 strace 未观察到 IPv4 或 IPv6 套接字与连接。上述结果未覆盖实体屏幕、无线网络中的其他服务或所有文件类型的系统调用。
 
 ## 已验证的 v1.0.0 私有包
 
-[成品报告与实测数据](docs/validation/1.0.0/f0e4943.md) · [最新归档校验值](docs/builds/v1.0.0-f0e4943-SHA256SUMS.txt) · [当前快速指南](packaging/QUICKSTART.md)
+以下是历史验收资料。当前版本和使用说明见项目首页。归档名、测量记录和当时的短 ID 保持原样，历史链接指向文件树完全一致的当前源码。历史工作流链接已经移除。旧版 bench_x11.py 的 idle_mib 在空闲计时开始前读取，后续测量将起止样本分列。
 
-[历史构建 f0e4943](https://github.com/wudi341/LumaView/actions/runs/52065176865) 修复了暂停后继续翻看大 JPEG 的延迟。三端通过 76 项默认测试、58 项无桌面测试、Release 构建与分发包验证。macOS 与 Windows 托管运行器分别核对 10000 张图片的纹理序号和抽样画面。Linux 下载包在一个窗口连续显示 10000 张，外部客户端逐一检查实际像素。详细时序和限制见[最新报告](docs/validation/1.0.0/f0e4943.md)。
+[成品报告与实测数据](docs/validation/1.0.0/f0e4943.md) · [最新归档校验值](docs/builds/v1.0.0-f0e4943-SHA256SUMS.txt) · [当前快速指南](QUICKSTART.md)
 
-此前[成品记录](docs/validation/1.0.0/README.md)对应[构建 5d8bbb8](https://github.com/wudi341/LumaView/actions/runs/52058699076) 的 macOS、Windows、Linux 作业全部通过。三份下载包都已经解压核对。初版在 macOS 暴露的[失败退出状态](#诊断退出状态回归)已修复。下面按开发顺序保留历史记录，最新版本的验证与限制以成品报告为准。
+[历史构建 f0e4943 对应源码](https://github.com/wudi341/LumaView/commit/f1db510d30547b6691c648eb274c13ae51762710) 修复了暂停后继续翻看大 JPEG 的延迟。三端通过 76 项默认测试、58 项无桌面测试、Release 构建与分发包验证。macOS 与 Windows 托管运行器分别核对 10000 张图片的纹理序号和抽样画面。Linux 下载包在一个窗口连续显示 10000 张，外部客户端逐一检查实际像素。详细时序和限制见[最新报告](docs/validation/1.0.0/f0e4943.md)。
+
+此前[成品记录](docs/validation/1.0.0/README.md)对应[构建 5d8bbb8 对应源码](https://github.com/wudi341/LumaView/commit/e233790425ad6c21e06a60e5e90c895898323ebc) 的 macOS、Windows、Linux 作业全部通过。三份下载包都已经解压核对。初版在 macOS 暴露的[失败退出状态](#诊断退出状态回归)已修复。下面按开发顺序保留历史记录，最新版本的验证与限制以成品报告为准。
 
 Linux 下载包使用独立的 X11 桌面，以 `strace -f -qq -e trace=socket,connect` 跟踪普通进程。通过真实键盘事件切换四个扩展名不同的 JPEG 共八次，并检查缩放、缩略图、信息和对比。只观察到本地 AF_UNIX，运行前后四份输入散列相同。见[本次记录](docs/benchmarks/v1.0.0-offline.json)。
 
 ## 历史基线
 
-[v0.5.7 构建 fc56557](https://github.com/wudi341/LumaView/actions/runs/51994365114) 的三台 GitHub 托管运行器均通过格式、严格 Clippy、47 个默认测试和 Release 打包。三份归档下载后对照 [GitHub SHA-256](docs/builds/v0.5.7-SHA256SUMS.txt)，检查外层 ZIP 与各包内校验文件。没有公开发布。
+[v0.5.7 构建 fc56557 对应源码](https://github.com/wudi341/LumaView/commit/f3e16647a5ac765ec1a6a9025f657f9556b61e79) 的三台 GitHub 托管运行器均通过格式、严格 Clippy、47 个默认测试和 Release 打包。三份归档下载后对照 [GitHub SHA-256](docs/builds/v0.5.7-SHA256SUMS.txt)，检查外层 ZIP 与各包内校验文件。没有公开发布。
 
 | 运行器 | 自动检查通过的范围 |
 | --- | --- |
-| [macOS 15 · arm64](https://github.com/wudi341/LumaView/actions/runs/51994365114/job/160759686514) | 解压应用后验证 ad hoc 签名，命令行和 Launch Services 两次绘制 HEIC。第二次通过系统文件事件打开带中文、空格、井号的文件。只读挂载 DMG，对比应用程序、Info.plist、图标和声明并验证 Applications 链接 |
-| [Windows Server 2025 · x86_64](https://github.com/wudi341/LumaView/actions/runs/51994365114/job/160759686961) | 核对版本、8 档图标、PerMonitorV2 和外部 VC 运行库依赖。便携及安装后的 EXE 均用 Microsoft Basic Render Driver 绘制 HEIC。临时账户环境完成安装、文件内容与开始菜单核对、14 种扩展名注册，Windows Shell 显式用 LumaView 打开中文路径并核对进程和窗口标题，卸载后专属关联移除且原默认应用不变 |
-| [Ubuntu 24.04 · x86_64](https://github.com/wudi341/LumaView/actions/runs/51994365114/job/160759686891) | 解压后在 X11 检查实际像素、五档 DPI、动画、色彩、透明细节、快速浏览、损坏恢复、文件事件、对比、键盘与多窗口。AVIF 首帧未观察到 IP 套接字。Weston 原生 Wayland 下外部读取中文路径及整张 192×192 RGBA 图片 |
+| macOS 15 · arm64 | 解压应用后验证 ad hoc 签名，命令行和 Launch Services 两次绘制 HEIC。第二次通过系统文件事件打开带中文、空格、井号的文件。只读挂载 DMG，对比应用程序、Info.plist、图标和声明并验证 Applications 链接 |
+| Windows Server 2025 · x86_64 | 核对版本、8 档图标、PerMonitorV2 和外部 VC 运行库依赖。便携及安装后的 EXE 均用 Microsoft Basic Render Driver 绘制 HEIC。临时账户环境完成安装、文件内容与开始菜单核对、14 种扩展名注册，Windows Shell 显式用 LumaView 打开中文路径并核对进程和窗口标题，卸载后专属关联移除且原默认应用不变 |
+| Ubuntu 24.04 · x86_64 | 解压后在 X11 检查实际像素、五档 DPI、动画、色彩、透明细节、快速浏览、损坏恢复、文件事件、对比、键盘与多窗口。AVIF 首帧未观察到 IP 套接字。Weston 原生 Wayland 下外部读取中文路径及整张 192×192 RGBA 图片 |
 
 macOS 与 Windows 的绘制检查确认 GPUI 提交了图像并收到下一帧回调。系统文件派发和人工双击分开验收。没有操作个人电脑，尚未测量实体 GPU 与屏幕的帧时间、触控板、跨屏 DPI、下载安全提示、实际相机图库长期使用，以及两端所有原生对话框与剪贴板组合。Linux 实测过 GTK 后备选择器，真实 XDG Portal 成功路径仍未覆盖。
 
@@ -100,7 +133,7 @@ Linux 28 个默认、26 个无桌面测试，fmt、严格 Clippy 和 release 构
 
 云端 Linux 已通过 cargo fmt、严格 Clippy、29 个默认测试、release 程序和示例构建。已运行 desktop-file-validate，校验生成的 SHA-256，在新目录解压 tar.gz，运行内部二进制检查版本并实际打开 AVIF。检查了 PNG 图标、ICO 的 8 档尺寸和 Info.plist 结构。通过 Apple Silicon 依赖树确认 GPUI macOS 启用了 font-kit。跨平台构建记录与系统图形验收分开更新。
 
-[首次三平台构建](https://github.com/wudi341/LumaView/actions/runs/51980560472) 使用提交 f5ccf4e。macOS 15 arm64、Windows Server 2025 x86_64 和 Ubuntu 24.04 x86_64 均通过 fmt、严格 Clippy、29 个默认测试和 Release 构建，已上传私有测试包。macOS 通过架构、plist、ad hoc 签名和磁盘映像验证。Windows 通过 PE 架构检查、版本命令退出码和安装器编译。Linux 通过 Xvfb 窗口像素检查。该轮 macOS 与 Windows 未检查图形窗口。
+[首次三平台构建 对应源码](https://github.com/wudi341/LumaView/commit/b39084aa24df278186eb536b3c3f22e7c9056f76) 使用提交 f5ccf4e。macOS 15 arm64、Windows Server 2025 x86_64 和 Ubuntu 24.04 x86_64 均通过 fmt、严格 Clippy、29 个默认测试和 Release 构建，已上传私有测试包。macOS 通过架构、plist、ad hoc 签名和磁盘映像验证。Windows 通过 PE 架构检查、版本命令退出码和安装器编译。Linux 通过 Xvfb 窗口像素检查。该轮 macOS 与 Windows 未检查图形窗口。
 
 ## v0.5.1
 
@@ -133,7 +166,7 @@ python3 scripts/bench_x11.py --idle 10
 
 `lumaview --check-window IMAGE` 使用临时设置，不写历史记录，成功调用图像绘制并收到下一个系统帧回调后退出。损坏文件已实测非零退出。CI 的 `scripts/probe.py` 要求 HEIC 的实际尺寸和成功标记，macOS 在无 Metal 设备时明确警告并跳过，Windows 运行可捕获输出的调试程序。此检查不证明用户能看到正确颜色。
 
-[三平台回归](https://github.com/wudi341/LumaView/actions/runs/51983665898) 使用提交 79bfc2f。三台运行器均通过 31 个默认测试、严格 Clippy、fmt、Release 和打包。均实际绘制了 64×48 HEIC 并收到下一帧回调。macOS 使用 Release，有 Metal 设备，GPUI 未报告具体型号。Windows 用调试版及 Microsoft Basic Render Driver，Linux 用 Release 和 llvmpipe。Linux 还验证了原生窗口的实际像素与切图操作。
+[三平台回归 对应源码](https://github.com/wudi341/LumaView/commit/df23d11bbb621d246d592e5b60f6b8cae131341a) 使用提交 79bfc2f。三台运行器均通过 31 个默认测试、严格 Clippy、fmt、Release 和打包。均实际绘制了 64×48 HEIC 并收到下一帧回调。macOS 使用 Release，有 Metal 设备，GPUI 未报告具体型号。Windows 用调试版及 Microsoft Basic Render Driver，Linux 用 Release 和 llvmpipe。Linux 还验证了原生窗口的实际像素与切图操作。
 
 ### 当时尚待验证的项目
 
@@ -176,7 +209,7 @@ GPUI_X11_SCALE_FACTOR=2 python3 scripts/soak_x11.py --fixtures /tmp/lumaview-pho
 
 另以 libheif 的公开 [HEIC](https://github.com/strukturag/libheif/blob/master/examples/example.heic) 和 [AVIF](https://github.com/strukturag/libheif/blob/master/examples/example.avif) 文件核对首帧，分别为 1280×854 和 800×533，与 heif-info 的主图尺寸一致。文件未纳入仓库。Git 对象分别为 829384037820e545467a4af49aa6414c2b0f2885 和 c2decefeedd53b204967ec3496f109f1a2115b2c。另见[实际截图和 CC0 图片来源](docs/screenshots/README.md)。
 
-[三平台打包验收](https://github.com/wudi341/LumaView/actions/runs/51986008769) 对应 cb0f3e1。三端各 33 个默认测试通过，校验了产物 SHA-256 并实际运行包内 Release 读取 64×48 HEIC。macOS 从 ZIP 解压应用后检查 ad hoc 签名，并分别通过命令行、Launch Services 打开。后者使用带中文、空格和井号的临时文件名，诊断会话没有传入位置参数。Windows 直接运行便携 EXE，设备为 Microsoft Basic Render Driver。Linux 从 tar.gz 解压后运行窗口像素和键盘测试。系统文件事件已测，未由人在 Finder 双击。Windows 安装器尚未实际安装。
+[三平台打包验收 对应源码](https://github.com/wudi341/LumaView/commit/7c48748e419b33a95cb626ffe2a8e615c0972ca7) 对应 cb0f3e1。三端各 33 个默认测试通过，校验了产物 SHA-256 并实际运行包内 Release 读取 64×48 HEIC。macOS 从 ZIP 解压应用后检查 ad hoc 签名，并分别通过命令行、Launch Services 打开。后者使用带中文、空格和井号的临时文件名，诊断会话没有传入位置参数。Windows 直接运行便携 EXE，设备为 Microsoft Basic Render Driver。Linux 从 tar.gz 解压后运行窗口像素和键盘测试。系统文件事件已测，未由人在 Finder 双击。Windows 安装器尚未实际安装。
 
 ## v0.5.3
 
@@ -199,7 +232,7 @@ cargo test --locked --test color
 
 PNG、TIFF 和 WebP 自动测试的每通道允许差值为 2，同时检查原 alpha、64 KiB 边界和原文件字节。JPEG 对比同一位置的降采样、完整和局部缓冲。损坏和超过 1 MiB 的 ICC 跳过转换。未验证印刷 CMYK 管理、显示器配置、HDR 或所有相机配置。
 
-[三平台验收 9e787bc](https://github.com/wudi341/LumaView/actions/runs/51987198294) 通过。三端各 36 个默认测试，均已验证打包后的首帧。Windows 从 PE 读取产品版本 0.5.3、组 1 的 8 档图标和 PerMonitorV2 清单。macOS 通过带特殊字符路径的 Launch Services 回归。Linux 从打包窗口读取四个色块并通过对照。Ubuntu 运行器这次诊断首次 HEIC 帧回调用了 5000.8 ms，后续单次进程到 1080p JPEG 首个目标像素为 997.5 ms。两次测量的文件、初始化状态和判定方式不同，不应直接比较。
+[三平台验收 9e787bc 对应源码](https://github.com/wudi341/LumaView/commit/807d895758daa14481c83e1ff7f2b47d8e9c3e77) 通过。三端各 36 个默认测试，均已验证打包后的首帧。Windows 从 PE 读取产品版本 0.5.3、组 1 的 8 档图标和 PerMonitorV2 清单。macOS 通过带特殊字符路径的 Launch Services 回归。Linux 从打包窗口读取四个色块并通过对照。Ubuntu 运行器这次诊断首次 HEIC 帧回调用了 5000.8 ms，后续单次进程到 1080p JPEG 首个目标像素为 997.5 ms。两次测量的文件、初始化状态和判定方式不同，不应直接比较。
 
 ## v0.5.4
 
@@ -246,7 +279,7 @@ python3 scripts/bench_png_x11.py /tmp/lumaview-png
 
 软件渲染下的切图尾延迟、首次着色器编译仍是性能改进方向。这些时间不代表 macOS、Windows 或硬件加速的体验。
 
-[三平台验收 69fa343](https://github.com/wudi341/LumaView/actions/runs/51989678108) 通过，每端 43 项默认测试。Apple Silicon 再次通过两种启动方式，Windows 完成 PE 版本、图标、DPI 及首帧检查，Linux 包内程序通过大 PNG 透明度、三种动画、色彩、键盘、目录变化和多窗口回归。随后在本地独立 Weston 中发现该版本在没有数据控制协议时只能复制文本路径，下一版已增加后备程序。
+[三平台验收 69fa343 对应源码](https://github.com/wudi341/LumaView/commit/527b9d733741cc0e80b86162170075e3b3c3b4af) 通过，每端 43 项默认测试。Apple Silicon 再次通过两种启动方式，Windows 完成 PE 版本、图标、DPI 及首帧检查，Linux 包内程序通过大 PNG 透明度、三种动画、色彩、键盘、目录变化和多窗口回归。随后在本地独立 Weston 中发现该版本在没有数据控制协议时只能复制文本路径，下一版已增加后备程序。
 
 ## v0.5.5
 
@@ -260,7 +293,7 @@ Linux fmt、严格 Clippy、44 个默认测试、38 个无桌面测试和 Releas
 xvfb-run -a -s '-screen 0 1280x800x24 -nolisten tcp' dbus-run-session -- /usr/bin/python3 scripts/verify_wayland.py
 ```
 
-[三平台验收 4d69f21](https://github.com/wudi341/LumaView/actions/runs/51990796590) 通过，每个平台各 44 个默认测试。Ubuntu 上的打包程序通过 X11 与原生 Wayland 检查。三份私有 ZIP 下载后重新核对了 GitHub 归档 SHA-256、ZIP 完整性与各自内部校验文件。macOS 应用包含 arm64 Mach-O 和最低系统版本 12.0，Linux ELF 需要 glibc 2.39。Windows 0.5.5 的 PE 导入表包含 VCRUNTIME140.dll，在没有对应运行库的机器上可能无法启动。
+[三平台验收 4d69f21 对应源码](https://github.com/wudi341/LumaView/commit/424b0dc5475c203ca04b104269ca107451e48af0) 通过，每个平台各 44 个默认测试。Ubuntu 上的打包程序通过 X11 与原生 Wayland 检查。三份私有 ZIP 下载后重新核对了 GitHub 归档 SHA-256、ZIP 完整性与各自内部校验文件。macOS 应用包含 arm64 Mach-O 和最低系统版本 12.0，Linux ELF 需要 glibc 2.39。Windows 0.5.5 的 PE 导入表包含 VCRUNTIME140.dll，在没有对应运行库的机器上可能无法启动。
 
 [云端 Debian 本地解压程序](docs/benchmarks/v0.5.5-linux-x11.json)用新配置、默认 64 MiB 缓存、15 秒空闲测量，方法同 v0.5.4。空着色器缓存首图 1146.2 ms，7 次新进程启动的首图中位 192.2 ms，24 次切换中位 18.8 ms、P95 27.6 ms。空闲 RSS 203.40 MiB、单核 CPU 0.4%，大 JPEG 峰值 164.32 MiB，万图扫描中位 10.398 ms。
 
@@ -268,7 +301,7 @@ xvfb-run -a -s '-screen 0 1280x800x24 -nolisten tcp' dbus-run-session -- /usr/bi
 
 ## v0.5.6
 
-本地 Linux 通过格式、严格 Clippy、44 个默认测试、38 个无桌面测试和 Release 构建。目标专用静态链接设置只对 x86_64-pc-windows-msvc 生效。交叉读取 Cargo 的目标编译器参数已看到 `-C target-feature=+crt-static`。[三平台工作流](https://github.com/wudi341/LumaView/actions/runs/51991683469) 全部通过，每个平台各通过 44 项默认测试。Windows 运行器完成链接、打包及便携程序窗口检查，Microsoft Basic Render Driver 上绘制 64×48 HEIC 后收到了下一帧回调。下载归档后校验 GitHub 摘要与内部 SHA-256，并用独立的 MinGW objdump 检查 PE 导入表。便携 EXE 为 x86_64，已无 VCRUNTIME、MSVCP 或 CONCRT 动态库依赖，仍需系统 ICU 和 Direct3D。安装器已生成，安装与卸载检查在下一版加入。
+本地 Linux 通过格式、严格 Clippy、44 个默认测试、38 个无桌面测试和 Release 构建。目标专用静态链接设置只对 x86_64-pc-windows-msvc 生效。交叉读取 Cargo 的目标编译器参数已看到 `-C target-feature=+crt-static`。[三平台工作流 对应源码](https://github.com/wudi341/LumaView/commit/c0b013f3dcae16eb1971a569bc9450897083be19) 全部通过，每个平台各通过 44 项默认测试。Windows 运行器完成链接、打包及便携程序窗口检查，Microsoft Basic Render Driver 上绘制 64×48 HEIC 后收到了下一帧回调。下载归档后校验 GitHub 摘要与内部 SHA-256，并用独立的 MinGW objdump 检查 PE 导入表。便携 EXE 为 x86_64，已无 VCRUNTIME、MSVCP 或 CONCRT 动态库依赖，仍需系统 ICU 和 Direct3D。安装器已生成，安装与卸载检查在下一版加入。
 
 构建 12aa060 的 macOS 和 Linux 测试包已下载并独立核对归档哈希、内部校验文件和架构。macOS 包含最低版本为 12.0 的 arm64 程序，18 项动态库依赖均为系统路径。应用成功绘制 HEIC，Launch Services 也通过了特殊文件名测试。Linux 包需要 GLIBC_2.39。解压后在另一套 Debian 13 环境通过 X11 和 Weston 回归。使用 strace 跟踪这个程序的 socket 与 connect，打开照片、信息、缩略图、切换、对比、缩放、旋转、翻转及重新加载期间仅见本机 X11 和 D-Bus 的 Unix 域套接字。此观察范围不包含所有系统和交互。
 
@@ -378,7 +411,7 @@ python3 scripts/bench_large_x11.py --fixtures /tmp/lv-large --dwell .1
 
 通过本地 fmt、严格 Clippy、51 个默认测试、43 个无桌面测试和 Release 构建。X11 图形回归覆盖五档缩放、大 JPEG 与 PNG 的原始尺寸细线、色彩、动画、损坏文件、设置与多窗。Wayland 在独立 Weston 上回读路径及完整透明图片。
 
-[首次 CI](https://github.com/wudi341/LumaView/actions/runs/52042408236) 在 macOS 发现 Linux 专用的 AppContext 导入，在修复提交 fdefdf3 推送后由工作流并发策略替代。[修复后 CI](https://github.com/wudi341/LumaView/actions/runs/52042620954) 的 Apple Silicon 与 Windows 两个作业通过，均实际运行了打包程序。Ubuntu 作业在软件包安装阶段长时间等待。Linux 本地验证结果单独列于上文。
+[首次 CI 对应源码](https://github.com/wudi341/LumaView/commit/a92676a9e0f24113d575677d1e26d2c51c82962e) 在 macOS 发现 Linux 专用的 AppContext 导入，在修复提交 fdefdf3 推送后由工作流并发策略替代。[修复后 CI 对应源码](https://github.com/wudi341/LumaView/commit/88e105f11563a1b136320d45423df25449dd3827) 的 Apple Silicon 与 Windows 两个作业通过，均实际运行了打包程序。Ubuntu 作业在软件包安装阶段长时间等待。Linux 本地验证结果单独列于上文。
 
 ## v0.7.0
 
@@ -395,7 +428,7 @@ python3 scripts/native_session.py --binary target/debug/lumaview --frames target
 - 交互回归覆盖自然排序、顺逆时针、镜像与翻转、锚点缩放、捏合、拖动、双击、动画暂停和双向逐帧、缩略图、对比、信息、菜单、设置及第二窗口。先从剪贴板读取特殊文件名，再读回旋转后的图片，要求尺寸和上下颜色正确。进程退出后校验三个源文件的 SHA-256。macOS 和 Windows 还要求原有帧与旋转后帧通过 RGBA 读回。
 - Linux 此回归在独立 X11 的五档窗口缩放下通过。首次运行定位到按键后没有移动指针会丢失捏合事件，改用捕获阶段的手势坐标后通过。正式程序的 X11 窗口像素回归与 Weston 检查也已通过。默认 51 项、无桌面 43 项测试，严格 Clippy、独立测试特性构建和默认 Release 构建通过。
 
-[私有运行 52043773541](https://github.com/wudi341/LumaView/actions/runs/52043773541) 的三个作业均成功，构建提交 e0b5598。下载验证归档并核对散列后，在两端重查距窗口中心 16 像素处的样本。旋转前左右分别为 RGBA (176,55,36,255) 和 (18,110,157,255)，顺时针旋转后上下顺序相同。macOS 的纹理为 980×653，Windows 为 980×680。Windows 装机检查通过 14 种打开方式，Shell 启动后向该进程的窗口发送左右键，确认带中文、空格与 # 的三个文件按自然顺序双向循环，卸载后默认程序未变。macOS 从明确指定的应用打开特殊文件名，通过只读 DMG 内容比对。
+[私有运行 52043773541 对应源码](https://github.com/wudi341/LumaView/commit/f11a24185f72b1a8d2f0e5f3dfd486463a407b6f) 的三个作业均成功，构建提交 e0b5598。下载验证归档并核对散列后，在两端重查距窗口中心 16 像素处的样本。旋转前左右分别为 RGBA (176,55,36,255) 和 (18,110,157,255)，顺时针旋转后上下顺序相同。macOS 的纹理为 980×653，Windows 为 980×680。Windows 装机检查通过 14 种打开方式，Shell 启动后向该进程的窗口发送左右键，确认带中文、空格与 # 的三个文件按自然顺序双向循环，卸载后默认程序未变。macOS 从明确指定的应用打开特殊文件名，通过只读 DMG 内容比对。
 
 | 平台和原始记录 | 1920×1080 | 3840×2160 | 8192×5462 |
 | --- | ---: | ---: | ---: |
@@ -412,7 +445,7 @@ scripts/probe.py 现在分别启动一张 HEIC 和一组 HEIC、PNG、SVG。要�
 
 本地默认 54 项、无桌面 44 项均通过。格式检查、两个特性组合的严格 Clippy、默认 Release 构建、独立 native-session、工作流语法和文档链接检查通过。Linux 以 Xvfb、Openbox 与 llvmpipe 检查三窗绘制、批量变更、五档 DPI 和原有回归，在 Weston 检查原生 Wayland 路径与透明剪贴板。
 
-[构建 e5cc791](https://github.com/wudi341/LumaView/actions/runs/52045063679) 三平台通过。Apple Silicon 上明确指定解压后的应用，由 Launch Services 先后交付一张和一组三张，三窗的尺寸正确。Windows 的便携和安装版均从三个独立窗口收到相同尺寸集合。两端独立测试版本均验证取消和提交多文件拖放、独立关窗和原图不变。此项拖放使用 GPUI 输入事件，尚未由人工从 Finder 或资源管理器拖入。
+[构建 e5cc791 对应源码](https://github.com/wudi341/LumaView/commit/7b16c603e57a8a370228569b07cde8627ace875c) 三平台通过。Apple Silicon 上明确指定解压后的应用，由 Launch Services 先后交付一张和一组三张，三窗的尺寸正确。Windows 的便携和安装版均从三个独立窗口收到相同尺寸集合。两端独立测试版本均验证取消和提交多文件拖放、独立关窗和原图不变。此项拖放使用 GPUI 输入事件，尚未由人工从 Finder 或资源管理器拖入。
 
 ## v0.8.1
 
@@ -420,7 +453,7 @@ scripts/probe.py 现在分别启动一张 HEIC 和一组 HEIC、PNG、SVG。要�
 
 默认 58 项、无桌面 48 项测试通过，包含四个写入者同时开始保存、其他进程清空历史、无效配置、写出超限保护。格式、严格 Clippy、Release 构建、独立窗口回归、X11 五档缩放及 Weston 剪贴板检查通过。为超过缓存容量的大图测试，measure 的 --large 可接受 4 到 128 之间的偶数，省略时生成 12 张。
 
-[私有运行 52046219657](https://github.com/wudi341/LumaView/actions/runs/52046219657) 在 macOS arm64、Windows x86_64、Linux x86_64 上通过。三个作业都包含配置并发测试，Linux 额外启动了共享配置的两个独立进程。
+[私有运行 52046219657 对应源码](https://github.com/wudi341/LumaView/commit/9db4ef56251a84d8277cd76c92917315768ff105) 在 macOS arm64、Windows x86_64、Linux x86_64 上通过。三个作业都包含配置并发测试，Linux 额外启动了共享配置的两个独立进程。
 
 ## v0.9.0
 
@@ -463,7 +496,7 @@ python3 scripts/bench_gallery_native.py --binary target/release/lumaview --outpu
 
 [交替复测原始记录](docs/benchmarks/v0.9.0-release96.json)使用与方案试验相同的 Linux 环境、96 张图和顺序，各版本 192 次。v0.8.1 中位 107.89 ms，P95 为 162.02 ms，两轮峰值为 342.62 和 325.20 MiB。v0.9.0 中位 21.18 ms，P95 为 103.71 ms，峰值 227.89 和 233.41 MiB。两轮 v0.9.0 的 P95 分别是 28.51 和 134.43 ms，长尾存在波动。不可把最快一轮代替合并结果。
 
-[私有运行 52047512483](https://github.com/wudi341/LumaView/actions/runs/52047512483) 三端作业全部成功。下载并复核两个验证归档。每个平台的启动、持续浏览记录均来自相同版本和二进制散列。下表按先后顺序列出应用入口到首次绘制后的帧回调中位数、切图中位数与 P95、浏览进程峰值及静置后的常驻集。每轮持续浏览含 32 个独立 JPEG，计时 32 次，最后一次返回第一张。macOS 运行器可用五个逻辑处理器，Windows 运行器有两个，未进入要求四个可用逻辑处理器的额外预载分支。
+[私有运行 52047512483 对应源码](https://github.com/wudi341/LumaView/commit/a0e7b5a0cd950285803f7a6491bbb1d6e429d79d) 三端作业全部成功。下载并复核两个验证归档。每个平台的启动、持续浏览记录均来自相同版本和二进制散列。下表按先后顺序列出应用入口到首次绘制后的帧回调中位数、切图中位数与 P95、浏览进程峰值及静置后的常驻集。每轮持续浏览含 32 个独立 JPEG，计时 32 次，最后一次返回第一张。macOS 运行器可用五个逻辑处理器，Windows 运行器有两个，未进入要求四个可用逻辑处理器的额外预载分支。
 
 | 托管系统与分辨率 | 停留 | 启动 | 切图中位 / P95 | 峰值 / 空闲 MiB | 空闲单核 CPU |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -503,7 +536,7 @@ python3 scripts/endurance_x11.py --album /tmp/lv-numbered
 新增渐进 JPEG 的采样和系数估算、实际解码和局部 1:1 对照，包含 65×49、4:2:0 测试素材。SVG 检查深层嵌套、输入上限、滤镜复杂度与图案颜色。JPEG EXIF 摘要同原容器解析结果比对。默认 65 项和无桌面 53 项测试、格式、两组严格 Clippy、默认 Release 和独立图形回归特性构建通过。
 Linux 专用桌面的 X11 交互和五档 DPI、Weston 剪贴板、独立 native-session 也通过。
 
-[私有运行 52049047590](https://github.com/wudi341/LumaView/actions/runs/52049047590) 的三个作业均通过，覆盖成品、连续浏览和独立的原生图形检查。
+[私有运行 52049047590 对应源码](https://github.com/wudi341/LumaView/commit/c0ac80e9014aba99940c8976b90085f9c8749a47) 的三个作业均通过，覆盖成品、连续浏览和独立的原生图形检查。
 
 ## v0.9.2
 
@@ -521,7 +554,7 @@ Linux 专用桌面的 X11 交互和五档 DPI、Weston 剪贴板、独立 native
 
 [万图重跑](docs/benchmarks/v0.9.2-endurance-x11.json)使用相同的编号图库，运行前后 10000 个文件散列一致。445.75 秒完成一圈，中位 21.33 ms，P95 为 35.37 ms，最大 275.18 ms。40 个采样点全部为 25 个文件描述符和 39 个线程，进程峰值 247.99 MiB。60.05 秒静置期间，RSS 从 236.52 降到 187.21 MiB，单核 CPU 0.416%，无重绘，前后各捕获一个有效的对照事件。
 
-[运行 52049891181](https://github.com/wudi341/LumaView/actions/runs/52049891181) 的 macOS 作业通过，Launch Services 验证启动时单文件、启动时三文件和已有欢迎窗口接收三文件的三条路径，还验证了全屏进出和幻灯片。Linux 的四写入者测试出现 350 ms 等锁超时。Windows 成品计时和安装检查通过，独立会话已成功通过系统选择框打开 AVIF，随后测试脚本误要求取消目录对话框也必须出现文件名组合框，未发出取消。v0.9.3 调整了两处逻辑，复测结果单独记录。
+[运行 52049891181 对应源码](https://github.com/wudi341/LumaView/commit/02abb08c24e488b93c6a07488aeefb074402576d) 的 macOS 作业通过，Launch Services 验证启动时单文件、启动时三文件和已有欢迎窗口接收三文件的三条路径，还验证了全屏进出和幻灯片。Linux 的四写入者测试出现 350 ms 等锁超时。Windows 成品计时和安装检查通过，独立会话已成功通过系统选择框打开 AVIF，随后测试脚本误要求取消目录对话框也必须出现文件名组合框，未发出取消。v0.9.3 调整了两处逻辑，复测结果单独记录。
 
 ## v0.9.3
 
@@ -531,7 +564,7 @@ Linux 专用桌面的 X11 交互和五档 DPI、Weston 剪贴板、独立 native
 - 通过 GPUI 键盘事件切换到快捷键页并测试冲突、分配和重置。首次驱动只有 KeyDown，GPUI 的按钮在 KeyUp 激活。补上完整按键后在 1 倍和 2 倍专用桌面通过。实际双击 Linux 后备文件选择框的中文 AVIF、取消目录选择、原始素材散列也通过。
 - 本地默认 69 项、无桌面 57 项测试、格式、两组严格 Clippy、Release 构建、工作流语法、文档链接、X11 像素及 Weston 回归通过。
 
-[运行 52051307621](https://github.com/wudi341/LumaView/actions/runs/52051307621) 的 Linux 和 Windows 作业通过。Linux 四写入者与慢同步测试通过，五档 DPI 首帧复核成功。Windows 验证了实际的系统文件选择和目录取消，以及冲突、快捷键分配与重置。Mac 的成品启动、运行中打开、只读 DMG 和持续浏览通过。独立图形回归检测到原生文件面板和选择模式，但模拟 Esc 后等待取消回调超时，因此该作业未通过。
+[运行 52051307621 对应源码](https://github.com/wudi341/LumaView/commit/7fa0415ee6c57b7f988920666165a24a695b7ed7) 的 Linux 和 Windows 作业通过。Linux 四写入者与慢同步测试通过，五档 DPI 首帧复核成功。Windows 验证了实际的系统文件选择和目录取消，以及冲突、快捷键分配与重置。Mac 的成品启动、运行中打开、只读 DMG 和持续浏览通过。独立图形回归检测到原生文件面板和选择模式，但模拟 Esc 后等待取消回调超时，因此该作业未通过。
 
 两端都在 1 倍缩放下记录到 1080p、4K、8192×5462 的首次上传纹理分别为 1200×675、1440×810、1024×683。Windows 仅有两个可用逻辑处理器。100 ms 停留浏览大 JPEG 时，中位 157.08 ms，P95 为 202.78 ms，进程峰值 123.96 MiB，空闲工作集为 67.29 MiB。详见 [Windows 启动](docs/benchmarks/v0.9.3-windows-x86_64-startup.json)、[Windows 浏览](docs/benchmarks/v0.9.3-windows-x86_64-gallery.json)、[Mac 启动](docs/benchmarks/v0.9.3-macos-arm64-startup.json)、[Mac 浏览](docs/benchmarks/v0.9.3-macos-arm64-gallery.json)。
 
@@ -559,7 +592,7 @@ Weston 的 kiosk 模式会令 GTK 对话框全屏并截掉控件，因此选择�
 
 ### v0.9.4 托管平台复测
 
-[三平台构建 7e038ef](https://github.com/wudi341/LumaView/actions/runs/52052750476) 通过。macOS 以 NSOpenPanel 自身的取消方法测试选文件和目录两种模式，两次都保留了原图。Windows 安装、打开方式、卸载、选文件和取消选目录通过。两端的旋转前后 RGBA 像素位置、系统剪贴板、全屏与设置键盘回归通过。Linux 通过 X11 和原生 Wayland 测试。
+[三平台构建 7e038ef 对应源码](https://github.com/wudi341/LumaView/commit/8f52fd421ccd0ab0312858fbae4f089658ea90a0) 通过。macOS 以 NSOpenPanel 自身的取消方法测试选文件和目录两种模式，两次都保留了原图。Windows 安装、打开方式、卸载、选文件和取消选目录通过。两端的旋转前后 RGBA 像素位置、系统剪贴板、全屏与设置键盘回归通过。Linux 通过 X11 和原生 Wayland 测试。
 
 - [Windows 启动](docs/benchmarks/v0.9.4-windows-x86_64-startup.json)和[浏览](docs/benchmarks/v0.9.4-windows-x86_64-gallery.json)仍使用两个逻辑处理器和 Microsoft Basic Render Driver。32 张 8192×5462 每张停留 100 ms，中位数从 v0.9.3 的 157.08 降至 84.24 ms，P95 从 202.78 降至 178.93 ms。峰值工作集从 123.96 升至 134.95 MiB，空闲从 67.29 降至 66.50 MiB。450 ms 停留时中位 48.39 ms。不同运行器实例可能影响数据。
 - [Mac 启动](docs/benchmarks/v0.9.4-macos-arm64-startup.json)和[浏览](docs/benchmarks/v0.9.4-macos-arm64-gallery.json)使用五个逻辑处理器。8192×5462 首图帧回调中位数 255.9 ms，100 ms 停留切图中位数 27.55 ms，P95 为 65.96 ms。两端均为 1 倍系统缩放。
@@ -600,7 +633,7 @@ python3 scripts/native_session.py --binary target/debug/lumaview --large-detail
 
 ### v0.9.5 托管原生回读
 
-[ec89ddc 的三平台 CI](https://github.com/wudi341/LumaView/actions/runs/52054281133) 通过。三端均通过 70 项默认、57 项无桌面测试。重新下载 [Apple Silicon](https://github.com/wudi341/LumaView/actions/runs/52054281133/artifacts/17953808134) 和 [Windows](https://github.com/wudi341/LumaView/actions/runs/52054281133/artifacts/17953697851) 的私有验证归档，核对外层 SHA-256，并独立读取两端 Metal 与 Direct3D 渲染结果。
+[ec89ddc 的三平台 CI 对应源码](https://github.com/wudi341/LumaView/commit/55ae7ff279277d0ca3c16a3a3cde669c3dc57922) 通过。三端均通过 70 项默认、57 项无桌面测试。重新下载 [Apple Silicon 对应源码](https://github.com/wudi341/LumaView/commit/55ae7ff279277d0ca3c16a3a3cde669c3dc57922) 和 [Windows 对应源码](https://github.com/wudi341/LumaView/commit/55ae7ff279277d0ca3c16a3a3cde669c3dc57922) 的私有验证归档，核对外层 SHA-256，并独立读取两端 Metal 与 Direct3D 渲染结果。
 
 - 原始和顺时针旋转后，两端水平和垂直中线在中心两侧 16 像素处分别读到 RGBA (176,55,36,255) 与 (18,110,157,255)。
 - 8192 JPEG 的适应窗口与原始尺寸条带，相邻绿色通道平均绝对差在两端均为 0.19 与 207.00。两台托管桌面实际比例为 1 倍。强制 GPUI 依次接收 1、1.25、1.5、1.75、2 倍比例后，两端均生成足够覆盖 1960 像素目标的图像，回到原生比例成功。
@@ -627,7 +660,7 @@ python3 scripts/bench_gallery_native.py --library --binary target/release/lumavi
 
 [本地 v0.9.6 Linux Release 记录](docs/benchmarks/v0.9.6-linux-library.json)中，万文件扫描中位数 10.33 ms。千图浏览中位 31.94 ms，P95 为 32.32 ms。峰值 236.66 MiB，空闲 207.07 MiB，约五秒内 CPU 折合单核 1.19%。千张原图散列保持不变。默认 73 项、无桌面 57 项测试、格式、三组严格 Clippy、Release、原生输入与缩放会话、X11 像素与设置错误恢复、Weston 剪贴板、两种桌面上的 Portal 选图和 Thunar 定位均通过。1.25 倍和 2 倍连按后区域与直接打开完全匹配，此次分别等待 613 与 578 ms。
 
-[v0.9.6 三平台 CI](https://github.com/wudi341/LumaView/actions/runs/52055966651) 全部通过。下载验证归档后核对同一平台的三个报告与构建提交、可执行程序散列一致。以下两个平台均完成 1000 次换图、源文件比对、真实系统文件选择框、原生渲染细线和 GPUI 缩放回归。
+[v0.9.6 三平台 CI 对应源码](https://github.com/wudi341/LumaView/commit/e2f73b7c97c9102a963663856a8ea73e99dd7f74) 全部通过。下载验证归档后核对同一平台的三个报告与构建提交、可执行程序散列一致。以下两个平台均完成 1000 次换图、源文件比对、真实系统文件选择框、原生渲染细线和 GPUI 缩放回归。
 
 | 托管平台 | 万文件扫描中位数 | 千图切换中位 / P95 | 峰值 / 空闲内存 MiB | 短时空闲 CPU 折合单核 |
 | --- | ---: | ---: | ---: | ---: |
@@ -675,7 +708,7 @@ python3 scripts/compare_native.py --archive ORIGINAL_ACTIONS_ZIP --binary CURREN
 
 ### 诊断退出状态回归
 
-[首轮 1.0.0 构建](https://github.com/wudi341/LumaView/actions/runs/52057658580/job/160963099292)在 macOS 检出失败。有效图像的帧检查通过，损坏 JPEG 也被解码器拒绝，但进程返回 0。GPUI 的 macOS 后端调用 AppKit 的终止方法，可能不会回到 Rust 主函数的返回码分支。修复将完成状态检查加入仅用于临时诊断的退出流程。保留原有的错误检查并增加混合好坏文件的多窗口检查及仅含一个文件的图库检查。修复后在 Linux 解压包上，四个失败样本都以状态 1 且附带预期错误信息退出，正常图片、完整交互测试、两组测试和优化构建测试通过。
+[首轮 1.0.0 构建 对应源码](https://github.com/wudi341/LumaView/commit/64d25cfc7b31f318dba6e1a7ef4040ff18e22345)在 macOS 检出失败。有效图像的帧检查通过，损坏 JPEG 也被解码器拒绝，但进程返回 0。GPUI 的 macOS 后端调用 AppKit 的终止方法，可能不会回到 Rust 主函数的返回码分支。修复将完成状态检查加入仅用于临时诊断的退出流程。保留原有的错误检查并增加混合好坏文件的多窗口检查及仅含一个文件的图库检查。修复后在 Linux 解压包上，四个失败样本都以状态 1 且附带预期错误信息退出，正常图片、完整交互测试、两组测试和优化构建测试通过。
 
 ### 实际按钮回归
 
@@ -753,4 +786,4 @@ python3 scripts/compare_native.py --archive ORIGINAL_057_ZIP --repeat-4k ORIGINA
 
 [Linux 同程序复测](docs/benchmarks/v1.0.0-f0e4943-linux-x86_64-repeat4k.json)已完成 128 次。另用错误归档确认两种程序的散列检查都会拒绝解包，原来的三尺寸对照模式也重新运行通过。
 
-[4ad37c6 的三平台工作流](https://github.com/wudi341/LumaView/actions/runs/52069191210)通过。另行下载 Windows 验证附件，核对 GitHub SHA-256、两个被测程序和测试图片的散列、全部 128 次的顺序和完成状态。Windows 4K 首图中位数为 207.00 → 209.35 ms，P95 为 265.40 → 251.90 ms。详见[原始记录](docs/benchmarks/v1.0.0-f0e4943-windows-x86_64-repeat4k.json)和[两端对照与解释](docs/validation/1.0.0/f0e4943.md#4k-扩样复测)。下载入口仍指向完成同机对照和两端万图检查的 f0e4943。
+[4ad37c6 的三平台工作流 对应源码](https://github.com/wudi341/LumaView/commit/4e3467f1c03f91b238157a81c80a32fcb49db280)通过。另行下载 Windows 验证附件，核对 GitHub SHA-256、两个被测程序和测试图片的散列、全部 128 次的顺序和完成状态。Windows 4K 首图中位数为 207.00 → 209.35 ms，P95 为 265.40 → 251.90 ms。详见[原始记录](docs/benchmarks/v1.0.0-f0e4943-windows-x86_64-repeat4k.json)和[两端对照与解释](docs/validation/1.0.0/f0e4943.md#4k-扩样复测)。下载入口仍指向完成同机对照和两端万图检查的 f0e4943。

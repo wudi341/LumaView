@@ -67,7 +67,7 @@ def check_manifest(content, files):
 
 def verify_docs(files, system):
     for name in ("LICENSE", "THIRD_PARTY.md", "README.md"):
-        path = ROOT / ("packaging/QUICKSTART.md" if name == "README.md" else name)
+        path = ROOT / ("QUICKSTART.md" if name == "README.md" else name)
         require(files[name].decode().replace("\r\n", "\n") == path.read_text(encoding="utf-8"),
                 f"{system} does not contain the reviewed {name}")
     check_notices(files["THIRD-PARTY-NOTICES.txt"].decode().replace("\r\n", "\n"), system)

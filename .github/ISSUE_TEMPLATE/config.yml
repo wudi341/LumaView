@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security and private contact · 安全与私密联系
+    url: https://github.com/wudi341/LumaView/blob/main/SECURITY.md
+    about: Read this before reporting security issues. 安全问题请先阅读私下报告流程。

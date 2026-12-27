@@ -1,4 +1,17 @@
-# 路线
+# Roadmap · 路线
+
+## English
+
+The earlier internal 1.0.0 build established a reproducible acceptance baseline. The first public test milestone is **1.0.0-beta.1**. It remains private while server-side identity checks are unresolved. The MIT license covers the original project.
+
+| Stage | Exit criteria |
+| --- | --- |
+| Beta candidate | Locked native builds for three desktops, privacy and distribution reviews, bilingual guides, community policies, real package tests and per-file hashes. |
+| Public beta | Close the server-side privacy checks, confirm the tested source, verify the five assets and checksum list, and label the release as a prerelease. |
+| Hardware evaluation | Record representative Apple Silicon, Windows x64 and Linux results using the [device checklist](docs/ACCEPTANCE.en.md). Verify startup, switching latency, resource use, high DPI, input, secure installation and original file integrity. |
+| Stable | Resolve blocking regressions, review transitive dependencies and platform distribution constraints, then obtain separate stable release approval. |
+
+## 中文里程碑
 
 | 阶段 | 验收重点 |
 | --- | --- |

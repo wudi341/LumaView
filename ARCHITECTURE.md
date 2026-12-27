@@ -1,4 +1,34 @@
-# LumaView 架构
+# Architecture · 架构
+
+[English overview](#english-overview) · [中文设计记录](#中文设计记录) · [Distribution](THIRD_PARTY.md)
+
+## English overview
+
+LumaView is a native Rust desktop application. GPUI and gpui_platform 0.3.0 own the windows, platform input and compositing. macOS uses Metal, Windows uses Direct3D and Linux supports X11 and Wayland. A viewer never needs a network service to open an image.
+
+| Area | Responsibility |
+| --- | --- |
+| `src/main.rs`, `src/platform.rs` | Resolve local arguments and OS open events, launch windows, route file selection, clipboard and desktop integration. CLI metadata exits before graphics initialization. |
+| `src/viewer.rs`, `src/viewer/` | One viewer state per window. Coordinate selection, foreground loading, prefetch, animation, comparison, file changes, gestures and rendering. |
+| `src/catalog.rs`, `src/viewer/watch.rs` | Scan in the background, compare digit runs without integer parsing, follow directory notifications and reconcile the current file. |
+| `src/decode.rs`, `src/decode/`, `src/metadata.rs` | Detect real content, enforce input and output limits, convert supported color profiles and apply orientation. Keep a distinction between source size and preview size. |
+| `src/cache.rs`, `src/viewer/loader.rs` | Share a byte-limited cache across windows. Bound concurrent work and discard late results. Trim after a five-second pause, without a repeating idle timer. |
+| `src/geometry.rs`, `src/region.rs`, `src/transform.rs` | Convert logical points to physical pixels and keep zoom, pan, source regions and transformations consistent. |
+| `src/command.rs`, `src/keys.rs`, `src/native_menu.rs` | Keep command identity, localized names and bindings consistent across toolbar, keyboard, native menus and settings. |
+| `src/config.rs`, `src/preferences.rs`, `src/settings.rs` | Store local TOML preferences, synchronize windows and merge recent entries under a file lock. |
+| `src/diagnostics/`, `scripts/`, `tests/` | Verify pure logic, packaged processes and native rendering separately. The native test harness is excluded from the packaged viewer. |
+
+### From a path to a frame
+
+1. Start reading the requested file before waiting for the directory listing. Natural sorting and file notifications should not delay the first picture.
+2. Pick a preview for the physical viewport. Reuse the current photo and nearby cached results when their file versions and requested detail match. Rapid JPEG navigation can temporarily favor a smaller preview.
+3. Validate sizes and memory limits before allocation. The loader coordinates expensive work off the UI thread. Window lifetime and request identity protect a newer selection from a late completion.
+4. Render a BGRA frame through GPUI. At higher zoom, request sharper detail where available. Keep view transforms separate from source bytes and from EXIF orientation.
+5. Release superseded work, trim older cache entries during idle periods and stop drawing when the view is unchanged. The cache limit does not include all active images, GPU allocations, decoders, allocator overhead or OS buffers.
+
+The default desktop build handles AVIF. HEVC is optional for local builds. The packaging scripts inspect the compiled feature report, licenses and native resources. See [testing](TESTING.md) for what the measurements establish.
+
+## 中文设计记录
 
 目标是本地、只读的桌面看图。图片路径只在应用和操作系统之间传递。Rust Stable + GPUI 0.3.0 负责原生窗口、事件和合成，使用同版本 gpui_platform 的 application() 入口。GPUI 仍处于 1.0 之前，两个包一起锁定和升级。macOS 使用 Metal，Windows 使用 DirectX，Linux 启用 X11 与 Wayland，并依赖可用的 wgpu 图形后端。没有网页前端。
 

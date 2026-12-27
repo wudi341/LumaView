@@ -61,7 +61,7 @@ def main(binary):
         raise ValueError("Missing standard library notices")
     if not (ROOT / "LICENSE").read_text(encoding="utf-8").startswith("MIT License\n"):
         raise ValueError("Missing LumaView license")
-    if package_version() not in (ROOT / "packaging/QUICKSTART.md").read_text(encoding="utf-8").splitlines()[0]:
+    if (ROOT / "QUICKSTART.md").read_text(encoding="utf-8").splitlines()[0] != f"# LumaView {package_version()}":
         raise ValueError("Update the quick start guide before packaging")
     print(output.strip())
 

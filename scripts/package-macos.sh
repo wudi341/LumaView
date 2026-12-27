@@ -30,7 +30,7 @@ for edge in 16 32 128 256 512; do
 done
 iconutil -c icns "$icons" -o "$bundle/Contents/Resources/LumaView.icns"
 cp LICENSE THIRD_PARTY.md target/THIRD-PARTY-NOTICES.txt target/RUST-COPYRIGHT.html "$bundle/Contents/Resources/"
-cp packaging/QUICKSTART.md "$bundle/Contents/Resources/README.md"
+cp QUICKSTART.md "$bundle/Contents/Resources/README.md"
 codesign --force --sign - --timestamp=none "$bundle"
 codesign --verify --strict "$bundle"
 "$bundle/Contents/MacOS/LumaView" --version | grep -F "LumaView $version"

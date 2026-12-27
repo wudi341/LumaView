@@ -1,4 +1,47 @@
-# 构建测试包
+# Desktop packages · 桌面测试包
+
+[English](#build-locally) · [简体中文](#构建测试包) · [Quick start / 快速指南](../QUICKSTART.md) · [Notices / 许可](../THIRD_PARTY.md)
+
+## Build locally
+
+Use a fresh checkout, Python 3.9 or later, Rust Stable and the SDK for the host. Run the following from the repository root. On Windows use `python` instead of `python3`. The scripts only write local files.
+
+```sh
+cargo build --release --locked --bins --examples
+python3 scripts/notices.py target/THIRD-PARTY-NOTICES.txt
+python3 -m unittest discover -s scripts
+```
+
+| Host | Packaging command | Output in dist |
+| --- | --- | --- |
+| Apple Silicon | `bash scripts/package-macos.sh` | Application ZIP, DMG and checksums |
+| Windows x64 | `pwsh -File scripts/package-windows.ps1` | Portable ZIP, installer, extracted files and checksums |
+| Linux x86-64 | `bash scripts/package-linux.sh` | tar.gz with executable, desktop entry, icon, guide, licenses and checksum |
+
+- On macOS, install Xcode. If the Metal compiler isn't available, pass `--features runtime-shaders` to both the Cargo build and the notice generator. The application is signed ad hoc after removing local symbols. CI verifies the signature, mounts the DMG read-only and checks its contents against the ZIP.
+- On Windows, use MSVC, the Windows SDK with rc.exe and fxc.exe, and Inno Setup 6. The package script inspects PE metadata and imported libraries. The installer registers Open With for the current user. CI uses a disposable desktop to check installation, file associations and removal.
+- On Linux, install binutils, desktop-file-utils and [the build prerequisites](../README.md#build-from-source). Only the copy in the staging directory is stripped. CI runs the extracted binary on isolated X11 and Wayland sessions.
+
+The default package excludes the optional HEVC decoder and the native test harness. `scripts/check_build.py` checks the real executable and required notices before packaging. Never publish the contents of an existing dist folder wholesale. Only the named application archives and Windows installer are distribution units. Keep the portable Windows ZIP intact.
+
+## Verify downloads
+
+Compare the checksum of the exact file you downloaded with the same filename in the trusted `SHA256SUMS.txt`. The following commands read files without executing the software. For the other macOS or Windows format substitute its exact filename.
+
+```sh
+# macOS
+shasum -a 256 LumaView-1.0.0-beta.1-macos-arm64.dmg
+# Linux
+sha256sum LumaView-1.0.0-beta.1-linux-x86_64.tar.gz
+```
+
+```powershell
+Get-FileHash -Algorithm SHA256 -LiteralPath .\LumaView-1.0.0-beta.1-windows-x86_64-portable.zip
+```
+
+Actions adds an outer ZIP with its own GitHub artifact digest. Verify that wrapper first, then extract it and verify the inner files. Check the workflow commit as well. A matching hash detects a changed file, but cannot prove who produced it. Never disable platform protections to run a test build.
+
+## 构建测试包
 
 仓库中的打包脚本只在对应平台执行，不上传到发布服务。按照以下顺序生成本机产物。首次构建从 Cargo.lock 获取依赖。需要 Rust Stable、平台 SDK 和 Python 3.9 以上。在 macOS 使用 runtime-shaders 时也要将相同的 --features runtime-shaders 传给 notices.py。Windows 使用 MSVC 与 Windows SDK 的 rc.exe、fxc.exe 以及 Inno Setup 6。macOS 需要 Xcode，缺少 Metal 离线编译器时各 Cargo 命令可加 `--features runtime-shaders`。
 
@@ -21,9 +64,9 @@ python3 scripts/notices.py target/THIRD-PARTY-NOTICES.txt
 
 ## 校验下载文件
 
-macOS 打包时在签名前用 Xcode strip -x 移除副本中的局部符号。Linux 通过 binutils strip --strip-unneeded 精简归档内的程序。两者都保留 target/release 中的原始构建供本地诊断。Windows 仍检查静态 C 运行库、清单和多尺寸图标。
+macOS 打包时在签名前用 Xcode strip -x 移除副本中的局部符号。Linux 通过 binutils strip --strip-unneeded 精简归档内的程序。两者都保留 target/release 中的原始构建供本地诊断。Windows 检查静态 C 运行库、清单和多尺寸图标。便携版连同声明文件一起分发。打包前会直接检查程序的 --build-info，不接受包含 HEVC 解码器或 native-session 的分发构建。
 
-先解压 GitHub 提供的外层 ZIP。macOS 在解压目录中运行 `shasum -a 256 -c *.sha256`。Linux 运行 `sha256sum -c *.sha256`。Windows 可用 PowerShell 校验便携 ZIP、程序、安装器和声明文件。
+从发布页直接下载单个文件时，使用[上方命令](#verify-downloads)计算 SHA-256，与可信校验表中同名文件逐字核对。通过 Actions 下载时，先验证 GitHub 外层 ZIP 的散列，再解压。macOS 在解压目录中运行 `shasum -a 256 -c *.sha256`。Linux 运行 `sha256sum -c *.sha256`。Windows 可用 PowerShell 校验便携 ZIP、程序、安装器和声明文件。
 
 ```powershell
 foreach ($line in Get-Content -LiteralPath .\SHA256SUMS.txt) {

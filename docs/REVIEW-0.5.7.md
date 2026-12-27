@@ -1,6 +1,6 @@
 # v0.5.7 审查与稳定性验证
 
-审查对象为 [fc56557](https://github.com/wudi341/LumaView/commit/fc56557cd94f928a780e2e28459853d0aab94e8f)，文档基线为 [63638f0](https://github.com/wudi341/LumaView/commit/63638f0909bc34271518668e54c0373e6eac2061)。重新运行了 47 个默认测试、40 个无桌面测试、格式检查、严格 Clippy 和 Release 构建。按模块复查源代码和此前的[验收证据](../TESTING.md#v057)。
+审查对象为 [fc56557 对应源码](https://github.com/wudi341/LumaView/commit/f3e16647a5ac765ec1a6a9025f657f9556b61e79)，文档基线为 [63638f0 对应源码](https://github.com/wudi341/LumaView/commit/8c8b3f4996efc99e2bcbf4f476763f4d2b2a4ef9)。重新运行了 47 个默认测试、40 个无桌面测试、格式检查、严格 Clippy 和 Release 构建。按模块复查源代码和此前的[验收证据](../TESTING.md#v057)。
 
 ## 影响日用的发现
 

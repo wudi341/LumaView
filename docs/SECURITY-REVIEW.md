@@ -12,7 +12,7 @@ This is a scoped technical review. A clean scan cannot prove that a repository c
 | --- | --- | --- |
 | Remote scope | One branch, no tags, pull requests, forks or releases at the initial review. The full clone was not shallow. | 初查仅 main，一个完整历史，无标签、PR、分叉或发布。 |
 | Git integrity | Strict full fsck passed. The pre-beta baseline had 39 commits, 278 trees, 766 reachable file objects and 258 unique paths. No LFS pointers or submodules. | 严格完整性检查通过。基线 39 次提交、278 棵树、766 个可达文件对象、258 个路径，无 LFS 指针及子模块。 |
-| Identity remediation | 38 commits had their author and committer addresses replaced with GitHub noreply. All 39 trees, messages, names, timestamps and the signed root commit were preserved. A fresh mirror and the branch API returned the sanitized history. | 38 次提交的身份字段已脱敏。文件树、说明、姓名、时间和初始签名保留。新镜像及分支 API 验证通过。 |
+| Identity remediation | 38 commits had their author and committer addresses replaced with GitHub noreply. All 39 trees, messages, names, timestamps and the signed root commit were preserved. A fresh mirror and the branch API returned the sanitized history. Matching local reflog identities and obsolete objects were also cleaned. | 38 次提交的身份字段已脱敏。文件树、说明、姓名、时间和初始签名保留。新镜像及分支 API 验证通过，本地引用日志和旧对象也已清理。 |
 | Credentials | Local Gitleaks 8.30.1 scanned full diffs, complete file objects, raw commit headers and paths. No reported secrets. A separate address check distinguished a reviewed third-party copyright notice. | 历史差异、完整对象、元数据及路径均在本地扫描。未报告凭据。上游版权署名单独核对。 |
 | Binary material | The 23 distinct binary objects in the baseline were app icons, original codec fixtures, screen captures or renderer readbacks. Image metadata checks found no camera or GPS records. | 23 个二进制对象均为图标、测试素材、窗口或渲染回读图。未见相机或定位元数据。 |
 | Retained build output | 26 prior run log archives and 101 artifacts were checked. All artifact SHA-256 values matched GitHub. No matches for the removed address in the inspected log content or package checks. | 核验历史 26 份日志归档和 101 个附件，SHA-256 全部吻合。日志内容和受检包未见原地址。 |
@@ -21,15 +21,15 @@ The artifact review covered ZIP and tar contents, filenames, text and metadata, 
 
 附件复查包括 ZIP、tar 内的文件、名称、文本、元数据和定向字节检查，未反编译或完整解包每个二进制、磁盘映像或安装器。对外分发必须使用全新检出和明确的文件清单。
 
-**Server-side check is still open.** A clean clone does not cover discarded Git objects, cached commit pages or the separate metadata for historical workflow runs. Direct API checks found private identity information on these surfaces. Keep the repository private, retain any migration records outside the worktree and repeat access checks after server-side cleanup. Do not include affected IDs, original addresses or support correspondence in public reports. See [GitHub's removal guidance](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository).
+**Server-side check is still open.** A clean clone does not cover discarded Git objects, cached commit pages or the separate metadata for historical workflow runs. The 26 affected runs and their 101 online attachments were removed after backing up their logs and artifacts privately. All 127 individual API checks returned 404 and the replacement runs were preserved. Direct lookups of all 38 superseded commits still returned the private identity at the last check. Keep the repository private, retain any migration records outside the worktree and repeat access checks after server-side cleanup. Do not include affected IDs, original addresses or support correspondence in public reports. See [GitHub's removal guidance](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository).
 
-**服务端检查尚未通过。** 干净克隆无法反映不可达对象、缓存提交页及历史工作流的独立元数据。直接查询仍可看到私人身份信息。继续保持私有，迁移资料留在工作树外，待服务端清理后重新核验。公开报告不附受影响 ID、原地址或支持工单内容。
+**服务端检查尚未通过。** 干净克隆无法反映不可达对象、缓存提交页及历史工作流的独立元数据。26 次受影响的工作流及其 101 份在线附件已在私密备份后清理。逐个查询均返回 404，替换后的新运行已保留。上次检查时，直接访问 38 个旧提交仍能看到私人信息。继续保持私有，迁移资料留在工作树外，待服务端清理后重新核验。公开报告不附受影响 ID、原地址或支持工单内容。
 
 ## Dependency review · 依赖审查
 
-The lockfile contained 709 external packages plus LumaView. All external sources use the crates.io registry. See [the distribution review](../THIRD_PARTY.md) for license choices, nested notices, source availability and the optional HEVC decoder.
+The lockfile contained 709 external packages plus LumaView. All 709 local crates.io archive hashes matched Cargo.lock. All 20 pinned GitHub license sources matched their local texts. The two remaining supplemental sources were checked against the pathfinder_geometry source headers and the Debian seahash package respectively. See [the distribution review](../THIRD_PARTY.md) for license choices, nested notices, source availability and the optional HEVC decoder.
 
-锁文件包含 709 个外部包及 LumaView 本身，外部包全部来自 crates.io。[分发审查](../THIRD_PARTY.md)记录许可选择、嵌套版权、源码提供方式与可选 HEVC 解码器。
+锁文件包含 709 个外部包及 LumaView 本身，外部包全部来自 crates.io。逐一核对了 709 个归档的 SHA-256 及 20 个固定提交上的许可文本。另两处补充来源分别与 pathfinder_geometry 源文件头和 Debian seahash 包核对。[分发审查](../THIRD_PARTY.md)记录许可选择、嵌套版权、源码提供方式与可选 HEVC 解码器。
 
 cargo-deny 0.22.3 passed license and source checks. cargo-audit 0.23.0 with the [RustSec snapshot](https://github.com/RustSec/advisory-db/commit/3efcfee55d810116c8a14adfd04077b56cf006b0) reported zero known vulnerabilities and five unmaintained transitive packages. These remain maintenance risks. Recheck releases of the upstream text, accessibility and desktop libraries before each release. The workflow uses current advisory data, so its result can change.
 

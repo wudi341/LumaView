@@ -1,0 +1,22 @@
+name: Feature request · 功能建议
+description: Describe a viewing task and a possible improvement · 说明看图场景与建议
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What are you trying to do? · 你希望完成什么操作？
+      description: Describe a specific workflow. Include your OS if relevant. 说明具体场景，可附操作系统。
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Desired behavior · 预期交互
+      description: Include keyboard or accessibility needs if relevant. 可补充键盘或辅助功能需求。
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Existing workarounds and tradeoffs · 当前替代方式与取舍
+      description: Please omit personal paths and photos. 请勿附个人路径和照片。

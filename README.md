@@ -1,72 +1,96 @@
 # LumaView
 
-A lightweight, native cross-platform image viewer built with Rust and GPUI.
+English · [简体中文](README.zh-CN.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
-本地、离线、只读的桌面图片查看器。v1.0.0-beta.1 支持命令行、文件和目录选择、拖放、自然排序与循环浏览。读图在后台进行，损坏或超限文件显示错误。可查看 JPEG（含 .jfif 和 .jpe）、PNG、WebP、BMP、GIF、TIFF、ICO、静态 AVIF 和 SVG，支持 GIF、动画 WebP 与 8 位 APNG 的播放、暂停和逐帧查看。
+**An offline image viewer for macOS, Windows and Linux, built with Rust and GPUI.** Drop in a photo, scroll to zoom around the pointer, and browse the rest of the folder with the arrow keys. The toolbar fades when you stop moving the mouse.
 
-![LumaView 查看照片与像素信息](docs/screenshots/viewer.png)
+![LumaView showing a coffee photograph with the pixel inspector and floating toolbar](docs/screenshots/en/viewer.png)
 
-[欢迎页、图片对比、右键菜单、设置及截图来源](docs/screenshots/README.md)
+[More screenshots and photo credits](docs/screenshots/en/README.md) · [Quick start](QUICKSTART.md) · [MIT license](LICENSE)
 
-[v0.5.7 审查](docs/REVIEW-0.5.7.md) · [v1.0.0 成品实测](docs/validation/1.0.0/f0e4943.md) · [高 DPI 预览](TESTING.md#v095) · [万图持续浏览](TESTING.md#万图持续浏览) · [原生验证方法](TESTING.md#v070)
+## Beta status
 
-## v1.0.0-beta.1 · 内部验证
+**1.0.0-beta.1 is under review.** Public downloads are on hold pending [repository privacy checks](docs/SECURITY-REVIEW.md). The earlier internal 1.0.0 builds were acceptance baselines. Stable release still requires [physical device testing](docs/ACCEPTANCE.en.md).
 
-首次公开预发布仍在准备中。此前的 v1.0.0 为私有验收里程碑。正式稳定版继续等待[实体设备验收](docs/ACCEPTANCE.md)。项目原创部分采用 [MIT](LICENSE)，参见[第三方软件与素材](THIRD_PARTY.md)。
+| Platform | Test package | Requirements |
+| --- | --- | --- |
+| macOS Apple Silicon | DMG or app ZIP | Targets macOS 12 or later. Ad hoc signature, no Developer ID or notarization. |
+| Windows x86-64 | Portable ZIP or per-user installer | Direct3D 11 and system ICU. Unsigned. The installer registers Open With and preserves defaults. |
+| Linux x86-64 | tar.gz | glibc 2.39 or later, desktop libraries and a supported GPU driver. Extract and run `./bin/lumaview`. |
 
-- macOS Apple Silicon 提供 DMG 与应用 ZIP，目标 macOS 12 起。仅有 ad hoc 签名，未经开发者签名和公证。
-- Windows x86_64 提供便携 ZIP 和当前用户安装器。安装器添加“打开方式”，保留默认应用。程序和安装器未签名。
-- Linux x86_64 提供 tar.gz。需要 glibc 2.39 及兼容的桌面库和图形驱动。
+[Verified candidate and timing data](docs/validation/1.0.0-beta.1/README.md) · [Five candidate SHA-256 values](docs/validation/1.0.0-beta.1/SHA256SUMS.txt)
 
-下载后先[核对 SHA-256](packaging/README.md#校验下载文件)，再按[快速指南](packaging/QUICKSTART.md)运行。请保留系统安全策略。可选 HEIC 解码需自行核实适用条件并在源码构建时增加 `--features heic`。
+Check the [package SHA-256](packaging/README.md#verify-downloads) before running a download. Keep OS security protections enabled.
 
-## 运行
+## Viewing
 
-安装 Rust Stable，使用系统原生编译工具链。macOS 需要 Xcode 与 Metal 编译支持，Windows 需要 MSVC C++ 构建工具和 Windows SDK。Linux 需要可用的 X11 或 Wayland 会话、Vulkan 驱动和系统开发库。Debian / Ubuntu 可先安装以下依赖。
+- **Open files and folders.** Use the native picker, drag and drop, your file manager or the command line. Open up to 16 paths at once. Each gets its own window. Filenames sort naturally, so image 2 comes before image 10. The viewer watches the current directory.
+- **Browse large images.** Decoding runs in the background. A bounded cache and adjacent preloading help during navigation. Large JPEGs can show a smaller preview while you page quickly, then refine after you stop. Select actual size to inspect detail.
+- **Compare and inspect.** Pin a reference, browse the second image, then zoom and pan both together. The information panel shows dimensions, EXIF where available, zero-based pixel position and the displayed RGBA value.
+- **Keep originals intact.** Rotation, flipping and zoom only affect the view. The application has no ads, account requirement, telemetry or automatic network updates. The OS may fetch remote files or sync clipboard contents independently.
+
+![Pinned reference and current image with the thumbnail strip](docs/screenshots/en/compare.png)
+
+### Formats and limits
+
+JPEG (including JFIF and JPE), PNG, WebP, BMP, GIF, TIFF, ICO, still AVIF and standalone SVG are enabled by default. GIF, animated WebP and 8-bit APNG support playback and frame stepping. A 16-bit APNG opens as a still image. HEIC decoding is [optional](THIRD_PARTY.md). Distribution builds exclude the HEVC decoder.
+
+A single input is limited to 256 MiB. The upper raster limit is about 100 megapixels and some paths use smaller budgets. Animations are limited to 2,000 frames and 128 MiB of frame buffers. SVG input is limited to 4 MiB. Scripts, external resources, DTDs and embedded raster images are disabled. Supported RGB matrix ICC profiles convert to sRGB. HDR output, print color matching and display-specific calibration require separate validation.
+
+### Shortcuts
+
+Use ⌘ instead of Ctrl on macOS. Customize shortcuts in Settings.
+
+| Action | Keys or gesture |
+| --- | --- |
+| Open file or folder | Ctrl+O or Ctrl+Shift+O |
+| Previous or next | ← or →, Page Up or Page Down. Space also advances. |
+| First or last | Home or End |
+| Zoom and pan | Scroll, pinch or press + / −. Drag with the left button to pan. |
+| Fit or actual size | 0 or 1. Double-click to toggle. |
+| Rotate clockwise or counterclockwise | ↑ or ↓ |
+| Flip horizontally or vertically | F or Ctrl+F |
+| Toggle full screen or dismiss | F11 or Esc |
+| Information, thumbnails, compare | I, T, C |
+| Playback, previous frame, next frame | P, B, N |
+| Slideshow, transparency grid | S, G |
+| Copy image or path | Ctrl+C or Ctrl+Shift+C |
+| Reveal in file manager or reload | Ctrl+E or F5 |
+| New window or recent files | Ctrl+N or Ctrl+Shift+R |
+| Context menu or settings | Shift+F10 or Ctrl+, |
+| Close window or quit | Ctrl+W or Ctrl+Q |
+
+Settings include light, dark and system appearance, English and Simplified Chinese, opening size, slideshow timing, looping, window restoration, preload and cache limits. Clear or disable recent paths at any time. At most 12 paths are remembered. Preferences are in `LumaView/settings.toml` under the platform's configuration directory.
+
+| System | Configuration directory |
+| --- | --- |
+| macOS | `~/Library/Application Support` |
+| Windows | `%APPDATA%` |
+| Linux | `$XDG_CONFIG_HOME` or `~/.config` |
+
+## Build from source
+
+Use Rust Stable and the committed Cargo.lock. Building requires downloading dependencies once. Use Xcode on macOS, or the MSVC C++ build tools and Windows SDK on Windows. On Debian or Ubuntu, install the following packages and a working Vulkan driver.
 
 ```sh
-sudo apt-get install build-essential pkg-config libfontconfig1-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libxcb1-dev libx11-dev libvulkan1
-cargo run --locked --release -- "/path/to/photo.jpg"
+sudo apt-get install build-essential pkg-config libfontconfig1-dev libxkbcommon-dev \
+  libxkbcommon-x11-dev libwayland-dev libxcb1-dev libx11-dev libvulkan1
 ```
 
-省略路径进入欢迎页。命令行、Finder 打开事件、拖入文件及支持多选的系统选图框每次最多处理 16 个本地路径，每张图使用独立窗口。拖放时第一张在当前窗口打开。对比选图与选择目录使用单选。关联文件的打开方式见[打包说明](packaging/README.md)。用 Ctrl+O 打开、F11 进入全屏、Esc 退出全屏、Ctrl+W 关闭窗口。macOS 以 ⌘ 代替 Ctrl。Linux 文件对话框使用 XDG Desktop Portal，服务异常时依次尝试已安装的 zenity 和 yad。Wayland 桌面若缺少原生剪贴板数据控制协议，复制图片需要系统提供 wl-clipboard。
+Run from the repository root. Omit the path to see the welcome screen.
 
-## 查看操作
+```sh
+cargo run --locked --release -- "/path/to/photo.jpg"
+cargo run --locked --release -- --build-info
+cargo test --locked
+```
 
-| 操作 | 默认键鼠 |
-| --- | --- |
-| 打开文件 / 目录 | Ctrl+O / Ctrl+Shift+O |
-| 换图 / 首尾 | ←、→、空格 / Home、End |
-| 缩放 / 平移 | 光标处滚轮、触控板捏合、+ 或 − / 按住左键拖动 |
-| 适应窗口 / 原始尺寸 | 0 / O 或 1，双击切换 |
-| 顺时针 / 逆时针 | ↑ / ↓ |
-| 水平 / 垂直翻转 | F / Ctrl+F |
-| 信息 / 重新打开 | I / F5 |
-| 暂停或继续动画 / 前后帧 | P / B、N |
-| 幻灯片 / 透明棋盘格 | S / G |
-| 缩略图条 / 对比 | T / C |
-| 复制图像 / 路径 | Ctrl+C / Ctrl+Shift+C |
-| 在文件管理器中显示 | Ctrl+E |
-| 新窗口 / 最近打开 | Ctrl+N / Ctrl+Shift+R |
-| 右键菜单 | Shift+F10，方向键选择，Enter 确认 |
-| 设置 | Ctrl+, |
+If the offline Metal compiler is missing, add `--features runtime-shaders` before `--` on macOS. For an optional local HEIC build, review [the codec terms](THIRD_PARTY.md) first, then add `--features heic`. Linux uses the desktop portal with zenity or yad as fallbacks. On some Wayland desktops image copy requires wl-clipboard.
 
-按 C 固定左侧参考帧，右侧自动显示相邻图片。也可以再打开文件作为右图。两边同步缩放和平移，再按 C 退出。按 T 可点选底部的相邻缩略图。
+## Development
 
-在欢迎页、错误页和设置中，可用 Tab 或 Shift+Tab 切换焦点，用 Enter 或空格确认。移动指针显示工具栏，静置后自动隐藏。右键菜单提供常用操作。设置窗口可更改主题、语言、快捷键、循环浏览、窗口恢复、幻灯片间隔、预载和缓存上限。最近记录只存储在本机，最多 12 条，可一键清空或关闭。多进程保存时会先读取本机最新设置，已关闭的历史记录不会因旧窗口切图而重新写入。macOS 默认保存到 `~/Library/Application Support/LumaView`，Windows 为 `%APPDATA%\LumaView`，Linux 为 `$XDG_CONFIG_HOME/LumaView` 或 `~/.config/LumaView`。
+[Architecture](ARCHITECTURE.md) · [Testing](TESTING.md) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) · [Packaging](packaging/README.md)
 
-[架构](ARCHITECTURE.md) · [路线](ROADMAP.md) · [验收](TESTING.md) · [变更](CHANGELOG.md)
+Contributions in English or Chinese are welcome. Please read [the contributor guide](CONTRIBUTING.md), [community standards](CODE_OF_CONDUCT.md) and [security policy](SECURITY.md). Keep user photos, private paths and location metadata out of reports.
 
-## 性能和边界
-
-以下性能数字来自此前的私有验收构建。在相应平台的同一台测试机上与 v0.5.7 交替运行，8192×5462 JPEG 的首图帧回调中位数从 330 降至 226 ms（macOS），从 420 降至 375 ms（Windows），从 432 降至 229 ms（Linux）。此组保留文件和驱动缓存。
-
-不同尺寸的改善不一致。Windows 4K 扩样复测中，每版 64 次的首图中位数从 207 变为 209 ms，进程峰值中位数从 64.25 降至 56.86 MiB。[4K 固定归档复测](docs/validation/1.0.0/f0e4943.md#4k-扩样复测) · [万图内存曲线](docs/validation/1.0.0/memory-f0e4943.svg) · [实体设备待验项目](docs/validation/1.0.0/f0e4943.md#验收边界)
-
-独立的 Linux 软件渲染测试中，1080p JPEG 和程序临时副本均无驻留页、着色器缓存为空时，首次可见像素从 1148 降至 947 ms。980×680 的窗口以 100 ms 停留时间连续查看 96 张 8K JPEG，切换中位数从 265 降至 20 ms。详见[测量边界、尾延迟和原始数据](docs/validation/1.0.0/f0e4943.md)。
-
-连续快速翻看大 JPEG 时，大窗口会先显示较小的预览，停下后自动补足适应窗口所需的清晰度。暂停后再沿同一方向翻页，会尝试使用已预取的图片。继续慢速单步时恢复常规浏览。直接打开、原始尺寸起始模式和双图对比不采用此优化。详见[高 DPI 连续切换对照](TESTING.md#v095)和[暂停后继续浏览](TESTING.md#暂停后继续翻看-8k-jpeg)。
-
-按窗口物理像素生成预览。已有像素不足时，缩放停止后再补充细节。大 JPEG 和非隔行静态 PNG 可按视口读取原始像素，缩放和平移时保留低分辨率预览。大 JPEG 采用流式读取，快速同向浏览时根据可用处理器、图像类型和缓存上限预取前方两张。目录变更使用文件系统通知。新配置默认解码缓存 64 MiB，按所有帧的像素字节计费。暂停浏览约五秒后，保留最近四项并释放超过容量四分之一的较早缓存。恢复切图时仍可使用全部预算。进程另有当前图像、解码器和图形驱动开销。超出安全范围的文件会提示错误。[可复现的性能数据](TESTING.md#v100) · [设备验收清单](docs/ACCEPTANCE.md)
-
-当前单文件上限 256 MiB，原图上限约 1 亿像素，动画上限 2000 帧且帧缓冲合计最多 128 MiB。16 位 APNG 读取静态默认图。AVIF 和可选的 HEIC、HEIF 当前读取静态主图。SVG 支持独立矢量内容与本机字体，禁止脚本、DTD、外部文件和内嵌栅格图像。信息面板按需读取 EXIF 中的拍摄信息和方向。带常见 RGB 矩阵型 ICC 配置的图片会转换到 sRGB。信息面板会标注已转换或未应用的 ICC。取色和复制图像使用显示缓冲。HEIC 和 AVIF 由解码器处理色彩。不同厂商的变体、打印用 CMYK、HDR 和显示器校色仍需单独验证。
+LumaView draws inspiration from [qView](https://github.com/jurplel/qView). Its code, interface and icons were implemented independently. Original work is licensed under [MIT](LICENSE). [Third-party works](THIRD_PARTY.md) retain their own terms.

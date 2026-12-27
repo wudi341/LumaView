@@ -1,6 +1,8 @@
 # 原生窗口实测
 
-这些截图来自真实的 GPUI 客户区。使用 [v1.0.0 私有构建 5d8bbb8](https://github.com/wudi341/LumaView/actions/runs/52058699076) 的 Linux 下载包。核对 ZIP 和内层归档散列后直接运行解压出的程序。运行环境为 Debian 13、X11、Xvfb 和 Mesa llvmpipe。右键菜单在独立 Openbox 会话中截取，其他窗口使用 Xfwm4。未合成窗口或修改界面内容。
+[English · Beta screenshots](en/README.md)
+
+这些截图来自真实的 GPUI 客户区。使用 [v1.0.0 私有构建 5d8bbb8 对应源码](https://github.com/wudi341/LumaView/commit/e233790425ad6c21e06a60e5e90c895898323ebc) 的 Linux 下载包。核对 ZIP 和内层归档散列后直接运行解压出的程序。运行环境为 Debian 13、X11、Xvfb 和 Mesa llvmpipe。右键菜单在独立 Openbox 会话中截取，其他窗口使用 Xfwm4。未合成窗口或修改界面内容。
 
 ## 首次打开
 

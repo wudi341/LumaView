@@ -8,7 +8,7 @@ $Output = New-Item -ItemType Directory -Path 'dist' -Force
 $Exe = Join-Path $Output.FullName 'LumaView.exe'
 Copy-Item -LiteralPath 'target/release/lumaview.exe' -Destination $Exe
 Copy-Item -LiteralPath 'LICENSE', 'THIRD_PARTY.md', 'target/THIRD-PARTY-NOTICES.txt', 'target/RUST-COPYRIGHT.html' -Destination $Output.FullName
-Copy-Item -LiteralPath 'packaging/QUICKSTART.md' -Destination (Join-Path $Output.FullName 'README.md')
+Copy-Item -LiteralPath 'QUICKSTART.md' -Destination (Join-Path $Output.FullName 'README.md')
 $Stream = [System.IO.File]::OpenRead($Exe)
 try {
     $Reader = [System.IO.BinaryReader]::new($Stream)

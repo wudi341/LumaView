@@ -1,8 +1,10 @@
 # LumaView 1.0.0 · 5d8bbb8 阶段验收
 
-当前推荐使用[同一版本的后续构建 f0e4943](f0e4943.md)，它修复了暂停后恢复同方向翻页时的额外等待。下文只记录此前的 5d8bbb8 及其独立复测。
+> 本页为私有阶段的历史记录。原构建标识不变，源码链接已更新为对应的同一文件树。旧附件不作为当前下载入口。
 
-[构建提交 5d8bbb8](https://github.com/wudi341/LumaView/commit/5d8bbb89483b1585852e89f822860a0332484d19) · [工作流](https://github.com/wudi341/LumaView/actions/runs/52058699076) · [本轮校验值](../../builds/v1.0.0-SHA256SUMS.txt) · [构建清单](../../builds/v1.0.0-archives.json) · [复现方法](../../../TESTING.md#v100)
+后续的私有验收使用[同一版本的构建 f0e4943](f0e4943.md)，它修复了暂停后恢复同方向翻页时的额外等待。下文只记录此前的 5d8bbb8 及其独立复测。
+
+[构建提交 5d8bbb8 对应源码](https://github.com/wudi341/LumaView/commit/e233790425ad6c21e06a60e5e90c895898323ebc) · [本轮校验值](../../builds/v1.0.0-SHA256SUMS.txt) · [构建清单](../../builds/v1.0.0-archives.json) · [复现方法](../../../TESTING.md#v100)
 
 本次验收使用私有归档。macOS、Windows、Linux 都通过了构建、基本看图、错误处理与自动化交互测试。对比 v0.5.7，8K JPEG 的首图进程峰值中位数下降约 26% 至 36%。在 Linux 的 96 张 8K 连续浏览测试中，1 倍与 2 倍缩放下的切换 P95 分别为 57 和 78 ms。快速浏览的预览响应与停下后的细节恢复分开测量。
 
@@ -67,7 +69,7 @@
 
 ### 独立构建复测
 
-[4f07b17 三平台通过](https://github.com/wudi341/LumaView/actions/runs/52060126079)。该提交只改了测量脚本和测试文档。对两个平台重新下载的验证附件核对 GitHub SHA-256，旋转前后和两种清晰度的全部 8 个 PNG 文件与首轮字节一致。两轮的 Windows 程序散列不同，macOS 程序散列相同。详见[复测数据与回读散列](../../benchmarks/v1.0.0-native-recheck.json)。
+[4f07b17 三平台通过 对应源码](https://github.com/wudi341/LumaView/commit/817a7ff651bfc9cba368fbcc5aaa5de83c1e137b)。该提交只改了测量脚本和测试文档。对两个平台重新下载的验证附件核对 GitHub SHA-256，旋转前后和两种清晰度的全部 8 个 PNG 文件与首轮字节一致。两轮的 Windows 程序散列不同，macOS 程序散列相同。详见[复测数据与回读散列](../../benchmarks/v1.0.0-native-recheck.json)。
 
 复测只运行了新版。单次启动 8192×5462 JPEG 各取 3 个新进程，macOS 帧回调中位数为 229.0 ms，峰值中位数为 73.34 MiB。Windows 为 437.4 ms 和 58.63 MiB。千张图切换中位数分别为 32.74、78.40 ms，P95 为 36.17、108.76 ms。运行器差异尤其影响 Windows 的耗时，复测数据没有混入同机对照。
 
@@ -130,7 +132,7 @@ v1.0.0 的导航 CPU 时间低了 21.9%，进程峰值低了 24.2%，静置一�
 
 ### macOS 与 Windows 万图验证
 
-[三平台工作流 845a38d](https://github.com/wudi341/LumaView/actions/runs/52061672190)在打包后单独构建开启 native-session 的优化程序。该次提交扩展了诊断模式。每个托管系统在同一个窗口显示 10000 张不同的编码图片并回到首张。两个系统均通过 10001 次纹理编号、801 次原生回读及 10000 份文件散列检查。检查回读的位置包括所有 1080p、4K、8K 图片和每次紧接着的第一张小图。
+[三平台工作流 845a38d 对应源码](https://github.com/wudi341/LumaView/commit/484451200b701d1c88bb12fd9959989cf17497e9)在打包后单独构建开启 native-session 的优化程序。该次提交扩展了诊断模式。每个托管系统在同一个窗口显示 10000 张不同的编码图片并回到首张。两个系统均通过 10001 次纹理编号、801 次原生回读及 10000 份文件散列检查。检查回读的位置包括所有 1080p、4K、8K 图片和每次紧接着的第一张小图。
 
 | 独立验证程序 | 切换中位 ms | P95 ms | 第 1000 张附近 MiB | 第 5000 张 MiB | 第 10000 张 MiB | 峰值 MiB | 静置后 MiB |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -141,7 +143,7 @@ v1.0.0 的导航 CPU 时间低了 21.9%，进程峰值低了 24.2%，静置一�
 
 图中 Linux 为首轮分发包数据，间隔 250 张读取一次。两端验证程序使用帧回调，按约 100 张读取一次内存，图形回读会另有开销。macOS 从第 1001 到第 10000 张 RSS 增加了 49.15 MiB，其中后 5000 张增加 19.65 MiB。内存增长变缓，尚不能确定长时间运行的上界。Windows 的工作集在第 10000 张后继续下降。两个系统在 5 秒空闲计数区间内的 CPU 读数都为零，计数器精度有限。
 
-[采样方法](../../../TESTING.md#原生窗口万图压力测试) · [macOS 作业](https://github.com/wudi341/LumaView/actions/runs/52061672190/job/160975912508) · [Windows 作业](https://github.com/wudi341/LumaView/actions/runs/52061672190/job/160975912268)
+[采样方法](../../../TESTING.md#原生窗口万图压力测试) · macOS 作业 · Windows 作业
 
 ## 目录变更和大 PNG
 
@@ -172,7 +174,7 @@ v1.0.0 的导航 CPU 时间低了 21.9%，进程峰值低了 24.2%，静置一�
 
 ## 原生回读证据
 
-[macOS 工作记录](https://github.com/wudi341/LumaView/actions/runs/52058699076/job/160966434278)和[Windows 工作记录](https://github.com/wudi341/LumaView/actions/runs/52058699076/job/160966434314)中的 native-session 使用独立测试构建。成品包不启用此功能。图片由项目独立编码，测试读取应用自身的渲染结果。
+macOS 与 Windows 的工作记录中的 native-session 使用独立测试构建。成品包不启用此功能。图片由项目独立编码，测试读取应用自身的渲染结果。
 
 | 平台 | 旋转前 | 顺时针旋转 | 适应窗口 | 原始像素 |
 | --- | --- | --- | --- | --- |
@@ -194,7 +196,7 @@ Linux 另有[实际窗口截图](../../screenshots/README.md)与[X11 操作测�
 | 全平台 | Rust 1.101.0 Stable。检查格式和严格 Clippy，运行 74 个默认测试、58 个无桌面测试，构建 Release。打包程序确认 JPEG、PNG、BMP、TIFF、ICO、HEIC、AVIF、SVG、GIF、动画 WebP 和 APNG 首帧，核对 EXIF 方向。损坏、超限、混合好坏文件及无效单张图库的诊断均返回失败 |
 | macOS 15 arm64 | 校验应用 ad hoc 签名。Launch Services 向新进程和已运行窗口派发文件，核对三图独立绘制。只读挂载 DMG 后与应用 ZIP 对比。确认 NSOpenPanel 文件与目录两种面板模式，分别取消并保留当前画面。未通过面板确认选中 |
 | Windows Server 2025 x86_64 | 便携版和安装版均能绘图。核对版本、八档图标、PerMonitorV2、静态 VC 运行库、开始菜单及 16 项打开方式。Windows Shell 指定程序打开中文路径。安装到当前用户、卸载后确认原默认应用不变。系统选图和取消目录选择通过 |
-| Linux x86_64 | [CI 回归](https://github.com/wudi341/LumaView/actions/runs/52058699076/job/160966433935)及下载包复测。X11 五档 DPI、三种动画播放和步进、ICC、透明细节、文件替换、设置读写异常、键鼠、多个窗口。独立 Weston 上核对路径和完整剪贴板像素。在 X11 与 Wayland 均使用 GTK Portal 选择文件、取消目录选择及 Thunar 定位 |
+| Linux x86_64 | CI 回归及下载包复测。X11 五档 DPI、三种动画播放和步进、ICC、透明细节、文件替换、设置读写异常、键鼠、多个窗口。独立 Weston 上核对路径和完整剪贴板像素。在 X11 与 Wayland 均使用 GTK Portal 选择文件、取消目录选择及 Thunar 定位 |
 
 ### 边界
 
