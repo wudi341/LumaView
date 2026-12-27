@@ -746,3 +746,5 @@ python3 scripts/compare_native.py --archive ORIGINAL_057_ZIP --repeat-4k ORIGINA
 两份原归档在 GitHub 有效期内，可在私有 main 的 Native desktop 选择 repeat_windows_4k，或在提交消息中加入 `[windows-4k]` 执行。归档来自固定的本库工作流产物，仅下载步骤收到只读 GitHub 凭据。复测结果中的 revision 是待测程序提交，harness_revision 是运行测试的提交。本地在工作流外运行时后者为空。
 
 [Linux 同程序复测](docs/benchmarks/v1.0.0-f0e4943-linux-x86_64-repeat4k.json)已完成 128 次。另用错误归档确认两种程序的散列检查都会拒绝解包，原来的三尺寸对照模式也重新运行通过。
+
+[4ad37c6 的三平台工作流](https://github.com/wudi341/LumaView/actions/runs/52069191210)通过。另行下载 Windows 验证附件，核对 GitHub SHA-256、两个被测程序和测试图片的散列、全部 128 次的顺序和完成状态。Windows 4K 首图中位数为 207.00 → 209.35 ms，P95 为 265.40 → 251.90 ms。详见[原始记录](docs/benchmarks/v1.0.0-f0e4943-windows-x86_64-repeat4k.json)和[两端对照与解释](docs/validation/1.0.0/f0e4943.md#4k-扩样复测)。下载入口仍指向完成同机对照和两端万图检查的 f0e4943。
