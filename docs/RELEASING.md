@@ -23,9 +23,13 @@ python3 scripts/release_assets.py --run "$RUN_ID" --commit "$REVIEWED_SHA" \
 (cd "$NEW_OUTPUT" && sha256sum -c SHA256SUMS.txt)
 ```
 
-The script uses the GitHub CLI for read-only queries. It checks the repository, workflow, event, revision, platform, outer digest, inner manifest, license payload and file layout. It refuses to overwrite an existing output directory. Check the logged application hashes against the native measurements and test the downloaded binaries independently. Use `shasum -a 256 -c SHA256SUMS.txt` on macOS. See [Windows verification](../packaging/README.md#verify-downloads).
+The script uses the GitHub CLI for read-only queries. It checks both workflows against the same main push revision, verifies the individual desktop jobs, and checks that the platform tests and repository scans actually ran. It then validates the outer digest, inner manifest, license payload, executable permissions and file layout. It refuses to overwrite an existing output directory. Check the logged application hashes against the native measurements and test the downloaded binaries independently. Use `shasum -a 256 -c SHA256SUMS.txt` on macOS. See [Windows verification](../packaging/README.md#verify-downloads).
 
-同一提交应通过 Native desktop 三端构建与 Repository audit。保留 GitHub 外层 ZIP 的原始字节供校验。脚本只读 GitHub，验证来源、摘要、格式与许可，仅向新目录输出。另对照测量程序的散列，实际运行下载文件。不同构建各自计算摘要，禁止套用旧校验表。
+同一提交应通过 Native desktop 三端构建与 Repository audit。脚本只读 GitHub，逐项确认三端测试与仓库扫描确实执行并通过。保留 GitHub 外层 ZIP 的原始字节供校验。脚本验证来源、摘要、许可、可执行权限与归档结构，仅向新目录输出。另对照测量程序的散列，实际运行下载文件。不同构建各自计算摘要，禁止套用旧校验表。
+
+The [original private candidate](validation/1.0.0-beta.1/README.md) predates the separate audit workflow. Keep its original manifest for comparison. A public beta needs a subsequent tested revision with both workflow results.
+
+[最初的私有候选包](validation/1.0.0-beta.1/README.md)早于独立审计工作流。保留原清单用于对照。公开测试版应使用后续两项工作流均已通过的实际验收提交。
 
 ## 3. Prerelease only · 仅限预发布
 

@@ -49,9 +49,13 @@ cargo-deny 0.22.3 passed license and source checks. cargo-audit 0.23.0 with the 
 
 ## Recheck · 复查
 
-Use a full, up-to-date clone. Compare advertised remote refs with fetched refs before auditing. Run the staged variant only in a working tree with your own noreply identity configured. The Python check reviews raw identities, ref names, commit and tag text, paths and text blobs. New binaries need separate inspection for embedded metadata, paths and attribution. Gitleaks and the address check are complementary.
+Use a full, up-to-date clone. Compare advertised remote refs with fetched refs before auditing. Run the staged variant only in a working tree with your own noreply identity configured. The Python check reviews raw identities, ref names, commit and tag text, tree entry names, text, binary strings and NUL-separated ASCII addresses. It flags submodules for separate review. Check compressed metadata, embedded paths and attribution separately. Gitleaks and the address check are complementary.
 
-使用最新的完整克隆，先比对远端公布的引用与本地已取回的引用。在使用个人 noreply 身份的工作树中增加暂存区检查。Python 检查原始身份、引用名、提交和标签文本、路径及文本文件。新增二进制文件还需单独核查元数据、路径与来源。
+使用最新的完整克隆，先比对远端公布的引用与本地已取回的引用。在使用个人 noreply 身份的工作树中增加暂存区检查。Python 检查原始身份、引用名、提交和标签文本、目录项名称、文本、二进制字符串和空字节分隔的 ASCII 邮箱，同时标记需单独审查的子模块。压缩元数据、内嵌路径与来源仍需另行核对。
+
+At [6833d5c](https://github.com/wudi341/LumaView/commit/6833d5c8c2b928470683be55c8dc9f5a93b3d0c3), an independent mirror contained 45 commits, 334 trees and 919 blobs, including 28 binary objects. Gitleaks reported no findings across full diffs or the object export. The 22 PNG objects had no text or EXIF chunks. One nine-byte sequence in the compressed pixel data of the viewer screenshot resembled an address. The scanner recognizes the SHA-256 of this reviewed file and the upstream seahash notice. A modified file receives a full scan.
+
+独立镜像在上述提交处共有 45 次提交、334 棵树、919 个文件对象，其中 28 个为二进制。完整差异和导出对象的 Gitleaks 扫描均无报告。22 个 PNG 对象均未发现文本或 EXIF 数据块。一张截图的压缩像素中有 9 个字节形似地址。脚本按完整 SHA-256 识别该截图和已复核的 seahash 版权声明，文件有任何修改都会重新扫描。
 
 ```sh
 git ls-remote --refs origin

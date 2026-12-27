@@ -9,9 +9,17 @@ import subprocess
 import sys
 
 
-# Exact unmodified third-party copyright notice, including its published attribution.
-SEAHASH_NOTICE = "53503412a8d1beb180f3523867bbfb44239d8dc30a6e3874d38e9166185f4892"
-ADDRESS = re.compile(rb"[\w.%+-]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}")
+# Only these exact byte sequences have been reviewed. Editing even one
+# byte, including appended metadata, puts the entire object back in scope.
+REVIEWED = {
+    # Original seahash copyright notice with the upstream attribution.
+    "53503412a8d1beb180f3523867bbfb44239d8dc30a6e3874d38e9166185f4892",
+    # docs/screenshots/viewer.png has nine coincidental bytes in a compressed
+    # IDAT chunk at offset 343171. There are no PNG text chunks in this file.
+    "ae2869e213f0cbb9a8e409f9e3c4f5a183de1dfac78c853feae28a444eb90a24",
+}
+# Start at a token boundary to avoid trying every suffix of long encoded lines.
+ADDRESS = re.compile(rb"(?<![\w.%+-])[\w.%+-]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}")
 NOREPLY = re.compile(rb"(?:[A-Za-z0-9_+.\[\]-]+@users\.noreply\.github\.com|noreply@github\.com)", re.I)
 LFS = b"version https://git-lfs.github.com/spec/v1"
 MAX_OBJECT = 64 * 1024 * 1024
@@ -27,8 +35,26 @@ def unsafe_identity(line):
     return not match or not NOREPLY.fullmatch(match[1])
 
 
-def inspect(kind, data):
-    if kind == b"blob" and hashlib.sha256(data).hexdigest() == SEAHASH_NOTICE:
+def inspect_tree(data, oid_bytes):
+    """A tree stores mode, space, path component, NUL and a raw object ID."""
+    offset = 0
+    while offset < len(data):
+        end = data.find(b"\0", offset)
+        if end < 0 or end + 1 + oid_bytes > len(data):
+            return "invalid tree entry"
+        mode, _, name = data[offset:end].partition(b" ")
+        if not name or mode not in (b"100644", b"100755", b"40000", b"120000"):
+            return "unreviewed tree entry or submodule"
+        if inspect(b"path", name):
+            return "unreviewed email address in path"
+        offset = end + 1 + oid_bytes
+    return None
+
+
+def inspect(kind, data, oid_bytes=20):
+    if kind == b"tree":
+        return inspect_tree(data, oid_bytes)
+    if kind == b"blob" and hashlib.sha256(data).hexdigest() in REVIEWED:
         return None
     if kind == b"blob" and data.startswith(LFS):
         return "unreviewed LFS pointer"
@@ -39,12 +65,15 @@ def inspect(kind, data):
             identities = [line for line in headers if line.startswith(prefix)]
             if len(identities) != 1 or unsafe_identity(identities[0]):
                 return "non-noreply or invalid identity"
-    if kind == b"blob" and b"\0" in data:
-        # Avoid arbitrary character sequences in compressed pixels. Inspect text
-        # metadata independently before publishing any new binary artwork.
+    if b"@" not in data:
         return None
     if any(not NOREPLY.fullmatch(m[0]) for m in ADDRESS.finditer(data)):
         return "unreviewed email address"
+    # Inspect plain ASCII in binary metadata and NUL-interleaved ASCII
+    # (e.g. UTF-16 LE/BE). Compressed metadata still needs format review.
+    if kind == b"blob" and b"\0" in data:
+        if any(not NOREPLY.fullmatch(m[0]) for m in ADDRESS.finditer(data.replace(b"\0", b""))):
+            return "unreviewed NUL-separated address"
     return None
 
 
@@ -95,7 +124,7 @@ def audit(staged):
     problems = 0
     for oid, kind, data in read_objects(oids):
         counts[kind.decode()] += 1
-        finding = inspect(kind, data)
+        finding = inspect(kind, data, len(oid) // 2)
         if finding:
             problems += 1
             # Print no personal address, path, commit message or source line.

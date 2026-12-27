@@ -3,15 +3,18 @@ import io
 import os
 from pathlib import Path
 import plistlib
+import stat
 import tempfile
 import subprocess
 import sys
 import unittest
 from unittest.mock import patch
+import zipfile
 
 from check_build import ROOT, check_report, package_version, TARGETS
 import notices
-from release_assets import REPOSITORY, REPOSITORY_ID, check_manifest, sha, validate_run
+from release_assets import (REPOSITORY, REPOSITORY_ID, check_manifest, check_member_path, read_zip,
+                            run_checks, sha, validate_jobs, validate_run)
 from tool_env import CREDENTIAL_KEYS, run_local
 
 
@@ -50,6 +53,51 @@ class DistributionTests(unittest.TestCase):
                         (a + b).replace(b"first", b"../first")):
             with self.assertRaises(ValueError):
                 check_manifest(invalid, files)
+
+    def test_a_green_workflow_cannot_hide_skipped_platform_checks(self):
+        run = {"id": 101, "head_sha": "b" * 40}
+        step = {"name": "install test", "conclusion": "success"}
+        job = {"name": "win", "run_id": 101, "head_sha": run["head_sha"],
+               "status": "completed", "conclusion": "success", "steps": [step]}
+        checks = {"win": {"install test"}}
+        validate_jobs(run, [job], checks)
+        for invalid in ([], [job, job], [{**job, "conclusion": "skipped"}],
+                        [{**job, "steps": [{**step, "conclusion": "skipped"}]}],
+                        [{**job, "run_id": 102}], [{**job, "head_sha": "c" * 40}]):
+            with self.assertRaises(ValueError):
+                validate_jobs(run, invalid, checks)
+
+    def test_audit_must_match_the_desktop_push(self):
+        repo = {"full_name": REPOSITORY, "id": REPOSITORY_ID}
+        run = {"id": 101, "repository": repo, "head_repository": repo,
+               "head_sha": "b" * 40, "event": "push", "head_branch": "main",
+               "status": "completed", "conclusion": "success", "path": ".github/workflows/native.yml"}
+        audit = {**run, "id": 103, "path": ".github/workflows/audit.yml"}
+        for reviews in ([], [{**audit, "head_sha": "f" * 40}], [run],
+                        [audit, {**audit, "id": 104, "conclusion": "failure"}]):
+            with patch("release_assets.api", side_effect=[{"jobs": []}, {"workflow_runs": reviews}]), \
+                    patch("release_assets.validate_jobs"), self.assertRaises(ValueError):
+                run_checks(run, run["head_sha"])
+
+    def test_archive_members_must_be_ordinary_and_relative(self):
+        def package(name, mode):
+            buf = io.BytesIO()
+            with zipfile.ZipFile(buf, "w") as archive:
+                info = zipfile.ZipInfo(name)
+                info.create_system = 3
+                info.external_attr = mode << 16
+                archive.writestr(info, b"file")
+            return buf.getvalue()
+
+        regular = stat.S_IFREG | 0o755
+        self.assertEqual(read_zip(package("bin/app", regular), executable="bin/app"), {"bin/app": b"file"})
+        for mode in (stat.S_IFLNK | 0o777, stat.S_IFREG | 0o644):
+            with self.assertRaises(ValueError):
+                read_zip(package("bin/app", mode), executable="bin/app")
+        # Windows zipfile normalizes separators when creating a ZipInfo.
+        for name in ("../app", "/app", "folder/../app", "C:/app", r"folder\app"):
+            with self.assertRaises(ValueError):
+                check_member_path(name)
 
     def test_reports_reject_mislabelled_or_instrumented_builds(self):
         for system, (os_name, arch, _) in TARGETS.items():
