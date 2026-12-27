@@ -18,7 +18,8 @@ def run(args, root):
         raise ValueError("Use the even-sized browse album from the release measure example")
     config = root / "LumaView"
     config.mkdir()
-    (config / "settings.toml").write_text(f"prefetch={str(not args.no_prefetch).lower()}\n",
+    (config / "settings.toml").write_text(f"prefetch={str(not args.no_prefetch).lower()}\n"
+                                          f"cache_mib={args.cache_mib}\n",
                                           encoding="utf-8")
     env = {**os.environ, "XDG_CONFIG_HOME": str(root)}
     env.pop("WAYLAND_DISPLAY", None)
@@ -32,7 +33,7 @@ def run(args, root):
         time.sleep(.8)
         initial = memory(proc.pid)
         cpu = ticks(proc.pid)
-        durations = []
+        durations, samples = [], []
         index = 0
         for _ in range(args.steps or count):
             start = CLOCK()
@@ -41,6 +42,8 @@ def run(args, root):
             until(proc, lambda: visible(index))
             durations.append(elapsed_ms(start))
             time.sleep(args.dwell)
+            if len(durations) % 12 == 0:
+                samples.append(dict(step=len(durations), **memory(proc.pid)))
         after = memory(proc.pid)
         seconds = (ticks(proc.pid) - cpu) / os.sysconf("SC_CLK_TCK")
         # An odd number of keys makes the final marker different from the original.
@@ -53,11 +56,12 @@ def run(args, root):
         if not visible(index):
             raise RuntimeError("A superseded decode changed the final selection")
         size = win.get_geometry()
-        return dict(files=count, window_pixels=[size.width, size.height],
+        return dict(files=count, window_pixels=[size.width, size.height], cache_mib=args.cache_mib,
                     dwell_s=args.dwell, prefetch=not args.no_prefetch,
                     mapped_ms=mapped, first_ms=first, initial_mib=initial,
                     next_ms=summary(durations), navigation_cpu_s=seconds,
-                    after_navigation_mib=after, after_reverse_burst_mib=memory(proc.pid),
+                    samples_mib=samples, after_navigation_mib=after,
+                    after_reverse_burst_mib=memory(proc.pid),
                     final_file=f"photo{index}.jpg")
 
 
@@ -68,7 +72,10 @@ def main():
     parser.add_argument("--dwell", type=float, default=.45)
     parser.add_argument("--steps", type=int)
     parser.add_argument("--no-prefetch", action="store_true")
+    parser.add_argument("--cache-mib", type=int, default=64)
     args = parser.parse_args()
+    if not 32 <= args.cache_mib <= 1024:
+        parser.error("Use a cache between 32 and 1024 MiB")
     if args.dwell < 0 or (args.steps is not None and args.steps < 1):
         parser.error("Use a positive number of steps and a nonnegative dwell interval")
     with tempfile.TemporaryDirectory(prefix="lumaview-large-") as tmp:

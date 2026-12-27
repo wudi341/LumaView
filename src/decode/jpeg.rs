@@ -2,7 +2,6 @@ use super::*;
 use crate::{region::Region, transform::Transform};
 use zune_jpeg::{ScanlineReadStatus, ScanlineStatus};
 
-pub(super) const MEMORY_INPUT_LIMIT: u64 = 64 * MIB;
 use image::{RgbaImage, metadata::Orientation};
 use zune_jpeg::{
     JpegDecoder, JpegScale,
@@ -14,6 +13,7 @@ struct Header<R> {
     layout: ColorSpace,
     orientation: Orientation,
     dimensions: (u32, u32),
+    sequential_rows: bool,
 }
 
 fn open<R: BufRead + Seek>(reader: R, request: &Request) -> Result<Header<R>> {
@@ -51,6 +51,7 @@ fn open<R: BufRead + Seek>(reader: R, request: &Request) -> Result<Header<R>> {
         layout,
         orientation,
         dimensions: (w, h),
+        sequential_rows: rows,
     })
 }
 
@@ -60,13 +61,19 @@ pub(super) fn read(
     reader: impl BufRead + Seek,
     file_bytes: u64,
     request: &Request,
+    preview_only: bool,
 ) -> Result<Decoded> {
     let Header {
         mut decoder,
         layout,
         orientation,
         dimensions: (w, h),
+        sequential_rows,
     } = open(reader, request)?;
+    ensure!(
+        !preview_only || (sequential_rows && layout == ColorSpace::BGRA),
+        "JPEG not eligible for parallel preview"
+    );
     let mut conversion = Conversion::new(decoder.icc_profile());
     let original = Transform::from(orientation).dimensions((w, h));
     let limit = request.output_edge(original.0, original.1);
@@ -161,6 +168,7 @@ pub(super) fn scan(
         layout,
         orientation,
         dimensions,
+        ..
     } = open(reader, &request)?;
     let crop = super::source_crop(region, op, orientation, dimensions)?;
     let mut conversion = Conversion::new(decoder.icc_profile());
@@ -227,4 +235,100 @@ pub(super) fn scan(
     }
     conversion.write_bgra(&mut output, Order::Bgra, cancel)?;
     super::orient_crop(output, orientation, op)
+}
+
+/// Keep relative lookahead within the existing file buffer and track the
+/// logical position without querying the OS for each entropy block.
+pub(super) struct Positioned<R> {
+    inner: R,
+    offset: u64,
+}
+
+impl<R: Seek> Positioned<R> {
+    pub(super) fn new(mut input: R) -> std::io::Result<Self> {
+        Ok(Self {
+            offset: input.stream_position()?,
+            inner: input,
+        })
+    }
+}
+
+impl<R: BufRead> std::io::Read for Positioned<R> {
+    #[inline]
+    fn read(&mut self, out: &mut [u8]) -> std::io::Result<usize> {
+        let n = self.inner.read(out)?;
+        self.offset += n as u64;
+        Ok(n)
+    }
+}
+
+impl<R: BufRead> BufRead for Positioned<R> {
+    #[inline]
+    fn fill_buf(&mut self) -> std::io::Result<&[u8]> {
+        self.inner.fill_buf()
+    }
+
+    #[inline]
+    fn consume(&mut self, n: usize) {
+        self.inner.consume(n);
+        self.offset += n as u64;
+    }
+}
+
+impl<R: Seek> Seek for Positioned<R> {
+    #[inline]
+    fn stream_position(&mut self) -> std::io::Result<u64> {
+        Ok(self.offset)
+    }
+
+    fn seek(&mut self, pos: std::io::SeekFrom) -> std::io::Result<u64> {
+        use std::io::SeekFrom;
+        let movement = match pos {
+            SeekFrom::Start(absolute) => {
+                i64::try_from(i128::from(absolute) - i128::from(self.offset)).ok()
+            }
+            SeekFrom::Current(delta) => Some(delta),
+            SeekFrom::End(_) => None,
+        };
+        if let Some(delta) = movement
+            && let Some(offset) = self.offset.checked_add_signed(delta)
+        {
+            self.inner.seek_relative(delta)?;
+            self.offset = offset;
+        } else {
+            self.offset = self.inner.seek(pos)?;
+        }
+        Ok(self.offset)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::{Cursor, Read, SeekFrom};
+
+    #[test]
+    fn logical_position_tracks_peeks_and_relative_seeks_across_refills() -> Result<()> {
+        let mut source = Cursor::new((0..=255).collect::<Vec<u8>>());
+        source.set_position(5);
+        let mut reader = Positioned::new(BufReader::with_capacity(12, source))?;
+        assert_eq!(reader.stream_position()?, 5);
+        assert_eq!(reader.fill_buf()?, &(5..17).collect::<Vec<_>>());
+        reader.consume(8);
+        let mut chunk = [0; 8];
+        reader.read_exact(&mut chunk)?;
+        assert_eq!(chunk, [13, 14, 15, 16, 17, 18, 19, 20]);
+        assert_eq!(reader.stream_position()?, 21);
+        assert_eq!(reader.seek(SeekFrom::Current(-2))?, 19);
+        assert_eq!(reader.fill_buf()?[0], 19);
+        assert_eq!(reader.seek(SeekFrom::Start(1))?, 1);
+        assert!(reader.seek(SeekFrom::Current(-2)).is_err());
+        assert_eq!(reader.stream_position()?, 1);
+        assert_eq!(reader.seek(SeekFrom::End(-2))?, 254);
+        assert!(reader.read_exact(&mut chunk).is_err());
+        assert_eq!(reader.stream_position()?, 256);
+        reader.rewind()?;
+        assert_eq!(reader.fill_buf()?[0], 0);
+        Ok(())
+    }
 }

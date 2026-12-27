@@ -141,6 +141,35 @@ fn scaled_jpeg_is_bgra_oriented_and_cancellable() -> anyhow::Result<()> {
 }
 
 #[test]
+fn extra_preview_slot_accepts_only_small_sequential_color_jpeg() -> anyhow::Result<()> {
+    let temp = tempfile::tempdir()?;
+    let jpeg = temp.path().join("color.jpg");
+    let mono = temp.path().join("mono.jpg");
+    let png = temp.path().join("image.png");
+    let rgb = image::RgbImage::from_fn(800, 400, |x, y| image::Rgb([x as u8, y as u8, 64]));
+    rgb.save(&jpeg)?;
+    rgb.save(&png)?;
+    image::GrayImage::from_pixel(160, 80, image::Luma([172])).save(&mono)?;
+    let mut request = decode::Request::fit([105, 80]);
+    assert!(decode::small_jpeg_preview(&jpeg, &request).is_err());
+    request.preload_budget = Some(12 * 1024 * 1024 + 1);
+    assert!(decode::small_jpeg_preview(&jpeg, &request).is_err());
+    request.preload_budget = Some(105 * 53 * 4);
+    assert!(decode::small_jpeg_preview(&jpeg, &request).is_err());
+    request.preload_budget = Some(12 * 1024 * 1024);
+    for file in [mono, png] {
+        assert!(decode::small_jpeg_preview(&file, &request).is_err());
+        assert!(decode::load_for(&file, &request).is_ok());
+    }
+    let first = decode::small_jpeg_preview(&jpeg, &request)?;
+    let normal = decode::load_for(&jpeg, &request)?;
+    assert_eq!(first.frames[0].buffer(), normal.frames[0].buffer());
+    request.cancel.cancel();
+    assert!(decode::small_jpeg_preview(&jpeg, &request).is_err());
+    Ok(())
+}
+
+#[test]
 fn grayscale_jpeg_stays_opaque_and_neutral() -> anyhow::Result<()> {
     let temp = tempfile::tempdir()?;
     let path = temp.path().join("mono.jpg");

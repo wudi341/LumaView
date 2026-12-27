@@ -92,6 +92,17 @@ fn main() -> Result<()> {
             return Ok(());
         }
         Some(flag) if flag == "--4k" => (3840, 2160),
+        Some(flag) if flag == "--galleries" => {
+            fs::create_dir(&root)?;
+            for (w, h) in [(1920, 1080), (3840, 2160), (8192, 5462)] {
+                let album = root.join(format!("{w}x{h}"));
+                fs::create_dir(&album)?;
+                for index in 0..32 {
+                    pattern(&album.join(format!("photo{index}.jpg")), w, h, index)?;
+                }
+            }
+            return Ok(());
+        }
         Some(flag) if flag == "--large" => {
             let count: u32 = std::env::args()
                 .nth(3)
@@ -115,7 +126,9 @@ fn main() -> Result<()> {
             return pattern(&root.join("large.png"), 8192, 5462, 0);
         }
         _ => {
-            anyhow::bail!("Expected measure OUTPUT_DIR [--4k | --large [COUNT] | --native | --png]")
+            anyhow::bail!(
+                "Expected measure OUTPUT_DIR [--4k | --large [COUNT] | --native | --galleries | --png]"
+            )
         }
     };
     fixtures(&root, resolution)?;

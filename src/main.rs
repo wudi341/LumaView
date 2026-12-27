@@ -95,6 +95,7 @@ fn main() -> std::process::ExitCode {
     };
     let started = std::time::Instant::now();
     let mut check = 0;
+    let mut gallery = None;
     let ready = Arc::new(AtomicBool::new(false));
     let success = ready.clone();
     let mut args = std::env::args_os().skip(1).peekable();
@@ -115,7 +116,7 @@ fn main() -> std::process::ExitCode {
         }
         if arg == "--help" || arg == "-h" {
             println!(
-                "LumaView {}\nUsage: lumaview [--] [IMAGE | DIRECTORY]...\nOpen up to 16 local paths in separate windows.\nUse --check-window IMAGE to verify a native render and exit.",
+                "LumaView {}\nUsage: lumaview [--] [IMAGE | DIRECTORY]...\nOpen up to 16 local paths in separate windows.\nUse --check-window IMAGE to verify a native render and exit.\nUse --check-gallery DELAY_MS DIRECTORY to time a loop through 2 to 128 still images.",
                 env!("CARGO_PKG_VERSION")
             );
             return ExitCode::SUCCESS;
@@ -129,6 +130,19 @@ fn main() -> std::process::ExitCode {
             if args.len() != 0 {
                 return ExitCode::FAILURE;
             }
+        } else if arg == "--check-gallery" {
+            args.next();
+            let delay = args.next().and_then(|v| v.to_str()?.parse::<u64>().ok());
+            let Some(ms @ 0..=1000) = delay.filter(|_| {
+                args.len() == 1
+                    && args
+                        .peek()
+                        .is_some_and(|folder| std::path::Path::new(folder).is_dir())
+            }) else {
+                eprintln!("Expected a delay between 0 and 1000 ms and a directory");
+                return ExitCode::FAILURE;
+            };
+            gallery = Some(std::time::Duration::from_millis(ms));
         } else if arg == "--check-window" || arg == "--check-windows" {
             let single = arg == "--check-window";
             args.next();
@@ -156,7 +170,11 @@ fn main() -> std::process::ExitCode {
     });
     application.run(move |cx: &mut App| {
         cx.set_app_identity(IDENTIFIER, "LumaView");
-        if check > 0 {
+        if let Some(dwell) = gallery {
+            Preferences::temporary(cx);
+            Preferences::edit(cx, |settings| settings.prefetch = true);
+            diagnostics::Gallery::install(dwell, success, cx);
+        } else if check > 0 {
             diagnostics::Check::install(started, check, success, cx);
             Preferences::temporary(cx);
         } else {
@@ -202,7 +220,7 @@ fn main() -> std::process::ExitCode {
         })
         .detach();
     });
-    if check > 0 && !ready.load(Ordering::Acquire) {
+    if (check > 0 || gallery.is_some()) && !ready.load(Ordering::Acquire) {
         ExitCode::FAILURE
     } else {
         ExitCode::SUCCESS

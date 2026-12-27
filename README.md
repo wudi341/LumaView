@@ -2,13 +2,13 @@
 
 A lightweight, native cross-platform image viewer built with Rust and GPUI.
 
-本地、离线、只读的桌面图片查看器。v0.8.1 支持命令行、文件和目录选择、拖放、自然排序与循环浏览。读图在后台进行，损坏或超限文件显示错误。可查看 JPEG、PNG、WebP、BMP、GIF、TIFF、ICO、AVIF、HEIC、HEIF 和 SVG，支持 GIF、动画 WebP 与 8 位 APNG 的播放、暂停和逐帧查看。
+本地、离线、只读的桌面图片查看器。v0.9.0 支持命令行、文件和目录选择、拖放、自然排序与循环浏览。读图在后台进行，损坏或超限文件显示错误。可查看 JPEG、PNG、WebP、BMP、GIF、TIFF、ICO、AVIF、HEIC、HEIF 和 SVG，支持 GIF、动画 WebP 与 8 位 APNG 的播放、暂停和逐帧查看。
 
 ![LumaView 查看照片与像素信息](docs/screenshots/viewer.png)
 
 [欢迎页、图片对比、右键菜单、设置及截图来源](docs/screenshots/README.md)
 
-[v0.5.7 审查](docs/REVIEW-0.5.7.md) · [启动和大图性能对照](TESTING.md#v060) · [原生验证方法](TESTING.md#v070)
+[v0.5.7 审查](docs/REVIEW-0.5.7.md) · [启动对照](TESTING.md#v060) · [96 张大图实测](TESTING.md#v090) · [原生验证方法](TESTING.md#v070)
 
 ## v0.5.7 已验收的私有测试包
 
@@ -63,6 +63,6 @@ cargo run --locked --release -- "/path/to/photo.jpg"
 
 ## 性能和边界
 
-按窗口物理像素生成预览。已有像素不足时，缩放停止后再补充细节。大 JPEG 和非隔行静态 PNG 可按视口读取原始像素，缩放和平移时保留低分辨率预览。邻图预取与后台任务按需启动，目录变更使用文件系统通知。新配置默认解码缓存 64 MiB，按所有帧的像素字节计费。缓存上限不等于进程内存上限。超出安全范围的文件会提示错误。[可复现的 Linux 数据](TESTING.md#下载包实测) · [设备验收清单](docs/ACCEPTANCE.md)
+按窗口物理像素生成预览。已有像素不足时，缩放停止后再补充细节。大 JPEG 和非隔行静态 PNG 可按视口读取原始像素，缩放和平移时保留低分辨率预览。大 JPEG 采用流式读取，快速同向浏览时根据可用处理器、图像类型和缓存上限预取前方两张。目录变更使用文件系统通知。新配置默认解码缓存 64 MiB，按所有帧的像素字节计费。缓存上限不等于进程内存上限。超出安全范围的文件会提示错误。[可复现的 Linux 数据](TESTING.md#下载包实测) · [设备验收清单](docs/ACCEPTANCE.md)
 
 当前单文件上限 256 MiB，原图上限约 1 亿像素，动画上限 2000 帧且帧缓冲合计最多 128 MiB。16 位 APNG 读取静态默认图。HEIC、HEIF 和 AVIF 当前读取静态主图。SVG 支持独立矢量内容与本机字体，禁止脚本、DTD、外部文件和内嵌栅格图像。信息面板按需读取 EXIF 中的拍摄信息和方向。带常见 RGB 矩阵型 ICC 配置的图片会转换到 sRGB。信息面板会标注已转换或未应用的 ICC。取色和复制图像使用显示缓冲。HEIC 和 AVIF 由解码器处理色彩。不同厂商的变体、打印用 CMYK、HDR 和显示器校色仍需单独验证。

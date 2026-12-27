@@ -21,6 +21,7 @@ use image::{
 };
 
 const MIB: u64 = 1024 * 1024;
+pub const MAX_PARALLEL_PREVIEW_BYTES: usize = 12 * MIB as usize;
 const MAX_FILE_BYTES: u64 = 256 * MIB;
 const MAX_BUFFER_BYTES: u64 = 384 * MIB;
 const MAX_EDGE: u32 = 65_535;
@@ -178,6 +179,26 @@ pub fn load(path: &Path) -> Result<Decoded> {
     load_for(path, &Request::default())
 }
 
+/// The second, speculative slot must never run an unrestricted codec
+/// alongside foreground work. Only a bounded, sequential JPEG is eligible.
+pub fn small_jpeg_preview(path: &Path, request: &Request) -> Result<Decoded> {
+    request.cancel.check()?;
+    ensure!(
+        request
+            .preload_budget
+            .is_some_and(|bytes| bytes <= MAX_PARALLEL_PREVIEW_BYTES),
+        "Expected a bounded preview"
+    );
+    let file = File::open(path)?;
+    let meta = file.metadata()?;
+    ensure!(
+        meta.is_file() && meta.len() <= 32 * MIB,
+        "Large file deferred"
+    );
+    let input = jpeg::Positioned::new(BufReader::with_capacity(65536, file))?;
+    jpeg::read(input, meta.len(), request, true)
+}
+
 pub fn load_for(path: &Path, request: &Request) -> Result<Decoded> {
     request.cancel.check()?;
     let metadata = fs::metadata(path).context("Cannot access this file")?;
@@ -229,13 +250,12 @@ fn read_image(
         .filter(|format| crate::supported(*format))
         .context("Unknown or unsupported image format")?;
     if format == ImageFormat::Jpeg {
-        let mut input = reader.into_inner();
-        if file_bytes <= jpeg::MEMORY_INPUT_LIMIT {
-            let mut bytes = vec![0; file_bytes as usize];
-            input.read_exact(&mut bytes)?;
-            return jpeg::read(std::io::Cursor::new(bytes), file_bytes, request);
-        }
-        return jpeg::read(input, file_bytes, request);
+        return jpeg::read(
+            jpeg::Positioned::new(reader.into_inner())?,
+            file_bytes,
+            request,
+            false,
+        );
     }
     let mut limits = Limits::default();
     limits.max_image_width = Some(MAX_EDGE);
@@ -390,7 +410,6 @@ fn animation<'a, D: ImageDecoder>(
 
 /// Decode an original-pixel rectangle, accounting for both file and display orientation.
 pub fn read_region(path: &Path, region: Region, op: Transform, cancel: &Cancel) -> Result<Frame> {
-    use std::io::{Cursor, Read};
     cancel.check()?;
     ensure!(region.suitable(), "Invalid detail region");
     let meta = fs::metadata(path)?;
@@ -407,13 +426,7 @@ pub fn read_region(path: &Path, region: Region, op: Transform, cancel: &Cancel) 
         header.starts_with(&[0xff, 0xd8]),
         "Image does not support region decoding"
     );
-    if meta.len() <= jpeg::MEMORY_INPUT_LIMIT {
-        let mut bytes = vec![0; meta.len() as usize];
-        input.read_exact(&mut bytes)?;
-        jpeg::scan(Cursor::new(bytes), region, op, cancel)
-    } else {
-        jpeg::scan(input, region, op, cancel)
-    }
+    jpeg::scan(jpeg::Positioned::new(input)?, region, op, cancel)
 }
 
 fn source_crop(

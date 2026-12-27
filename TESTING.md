@@ -401,3 +401,42 @@ scripts/probe.py 现在分别启动一张 HEIC 和一组 HEIC、PNG、SVG。要�
 隔离的 X11 配置复现旧进程覆盖问题。先写入未知的顶层键，以当前进程打开图片，再将临时配置改为暗色并关闭历史，最后切图、等待写入并退出。v0.8.0 丢失未知键与新主题，恢复了两条最近路径。v0.8.1 保留未知键与暗色，关闭状态不变，最近路径为零。scripts/verify_x11.py 还启动两个独立进程，验证相同配置下的三条打开记录都能保留，并在关闭历史后检查落盘结果。
 
 默认 58 项、无桌面 48 项测试通过，包含四个写入者同时开始保存、其他进程清空历史、无效配置、写出超限保护。格式、严格 Clippy、Release 构建、独立窗口回归、X11 五档缩放及 Weston 剪贴板检查通过。为超过缓存容量的大图测试，measure 的 --large 可接受 4 到 128 之间的偶数，省略时生成 12 张。
+
+[私有运行 52046219657](https://github.com/wudi341/LumaView/actions/runs/52046219657) 在 macOS arm64、Windows x86_64、Linux x86_64 上通过。三个作业都包含配置并发测试，Linux 额外启动了共享配置的两个独立进程。
+
+## v0.9.0
+
+在同一个 Xvfb、Xfwm4、llvmpipe 会话中，使用 980×680 物理像素窗口和默认 64 MiB 缓存。测试集包含 96 个独立编码的 8192×5462 JPEG，文件共 1,640,697,392 字节。第一张稳定 800 ms 后开始计时，XTEST 注入方向键，标题和实际客户区颜色都匹配才记录。每张完成后停留 100 ms，正向一圈之后间隔 15 ms 反向连按七次，验证目标及 800 ms 后仍显示正确图像。记录导航期间的进程 CPU 时间及包括反向操作在内的进程峰值 RSS。系统和着色器缓存均未清空。
+
+[方案比较和逐张数据](docs/benchmarks/v0.9.0-large-experiments.json)保留了开发阶段的可执行文件散列和所有样本。以下每组均按试验、原版、原版、试验的顺序在同一台机器交替运行。每行合并 192 次切换，P95 按向上取整的顺位计算。试验二之后独立整理了预取模块和取消逻辑。
+
+| 方案 | 中位数 | P95 | 两轮峰值 MiB | 两轮 CPU 秒 |
+| --- | ---: | ---: | ---: | ---: |
+| 试验一对照 v0.8.1 | 107.12 ms | 163.48 ms | 320.98 / 360.15 | 20.34 / 21.31 |
+| 流式读取并跟踪逻辑位置 | 92.35 ms | 164.44 ms | 223.20 / 230.99 | 20.78 / 20.83 |
+| 试验二对照 v0.8.1 | 107.85 ms | 155.72 ms | 331.96 / 322.61 | 21.31 / 21.02 |
+| 加入快速同向预取 | 21.46 ms | 48.04 ms | 217.65 / 229.34 | 19.28 / 19.27 |
+
+另有三种单轮观察。直接使用标准文件缓冲时中位数升至 1106 ms。对同一张 photo0.jpg 的单图诊断用 strace -f -qq -c -e lseek 单独统计，整个进程共调用 404342 次，跟踪缓冲位置后 306 次，整文件读入的 v0.8.1 为 285 次。系统调用跟踪不参与上表计时。复用大输入缓冲的候选版本峰值为 247.51 MiB，最终选择按需读取。整理模块后另外测了 32 次切换，32 MiB 缓存中位 107.89 ms，关闭预取中位 204.92 ms，两种设置都停在 photo25.jpg。
+
+在专用 X11 桌面复测。measure 要求使用新的输出目录。
+
+```sh
+cargo build --release --locked --bins --examples
+target/release/examples/measure /tmp/lv-large96 --large 96
+python3 scripts/bench_large_x11.py --fixtures /tmp/lv-large96 --dwell .1
+python3 scripts/bench_large_x11.py --fixtures /tmp/lv-large96 --dwell .1 --steps 32 --cache-mib 32
+python3 scripts/bench_large_x11.py --fixtures /tmp/lv-large96 --dwell .1 --steps 32 --no-prefetch
+```
+
+### 成品连续浏览测量
+
+```sh
+python3 scripts/bench_gallery_native.py --binary target/release/lumaview --output target/validation/gallery.json
+```
+
+脚本为每种分辨率生成 32 个 JPEG 文件，使用临时配置、默认缓存并开启预取。--check-gallery DELAY_MS DIRECTORY 直接向本进程 GPUI 窗口发送右方向键，计时到加载完成、绘制该索引后的下一个平台帧回调。静态目录含 2 到 128 张图片，延时范围为 0 到 1000 ms。要求逐项浏览并循环到首图。检查的是索引、加载完成状态、原图尺寸和帧回调，与上面的独立屏幕像素观察分开记录。最后静置两秒，在随后六秒内抽取约五秒的 CPU 和 RSS。CPU 按一个逻辑处理器的百分比报告。macOS 从 ps 读取空闲样本，Windows 使用子进程的进程时间与工作集计数器，Linux 读取该进程的 procfs。短期采样会受计数器精度和运行器噪声影响。峰值方法同 v0.7.0。
+
+本地默认 62 项、无桌面 50 项、格式、两个特性组合的严格 Clippy 和 Release 构建通过。X11 五档 DPI、同名替换、双进程和动画回归、独立 GPUI 输入会话及 Weston 剪贴板通过。错误命令行参数、损坏的单图和损坏的目录样本均及时以失败状态退出。
+
+[Linux 本地 Release 逐帧测量](docs/benchmarks/v0.9.0-linux-gallery.json)使用四个可用逻辑处理器与 980×680 的 llvmpipe 窗口。100 ms 停留下，1080p、4K、8192×5462 的帧回调中位数分别为 27.80、27.77、27.76 ms，相应 P95 为 43.18、101.05、113.71 ms。大图改为停留 450 ms 后，中位数 29.77 ms、P95 为 45.35 ms。此组记录的 revision 为空，散列对应源码提交前完成的本地构建。

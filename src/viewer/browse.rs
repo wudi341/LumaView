@@ -96,6 +96,9 @@ impl Viewer {
         self.jobs.watch = None;
         self.jobs.load = None;
         self.jobs.warm = None;
+        self.last_step = None;
+        self.continuous = false;
+        self.backward = false;
         self.jobs.refine = None;
         self.jobs.transform = None;
         self.jobs.animation = None;
@@ -192,18 +195,27 @@ impl Viewer {
     }
 
     pub(super) fn step(&mut self, step: Step, window: &mut Window, cx: &mut Context<Self>) {
-        self.backward = matches!(step, Step::Previous);
         if let Some(index) = self
             .catalog
             .target(step, crate::preferences::Preferences::get(cx).wrap)
             && let Some(path) = self.catalog.select(index)
         {
+            let backward = matches!(step, Step::Previous);
+            let adjacent = matches!(step, Step::Previous | Step::Next);
+            let now = std::time::Instant::now();
+            self.continuous = adjacent
+                && self.backward == backward
+                && self
+                    .last_step
+                    .is_some_and(|last| now - last < Duration::from_millis(350));
+            self.last_step = adjacent.then_some(now);
+            self.backward = backward;
             self.load(path, window, cx);
         }
     }
 
     pub(super) fn load(&mut self, path: PathBuf, window: &mut Window, cx: &mut Context<Self>) {
-        let photo = PendingPhoto::start(path.clone(), viewport(window), cx.background_executor());
+        let photo = self.prioritize(&path, window, cx);
         self.select_file(path, photo, window, cx);
     }
 

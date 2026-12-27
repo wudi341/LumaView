@@ -8,6 +8,7 @@ mod filmstrip;
 mod input;
 mod loader;
 mod menu;
+mod preload;
 mod render;
 mod watch;
 
@@ -104,7 +105,7 @@ struct Jobs {
     transform: Option<loader::Job>,
     refine: Option<loader::Job>,
     reference: Option<loader::Job>,
-    warm: Option<loader::Preload>,
+    warm: Option<preload::Preload>,
     animation: Option<Task<()>>,
     notice: Option<Task<()>>,
     hide: Option<Task<()>>,
@@ -141,6 +142,8 @@ pub struct Viewer {
     popup: Option<menu::Popup>,
     menu_scroll: gpui::ScrollHandle,
     backward: bool,
+    last_step: Option<std::time::Instant>,
+    continuous: bool,
 }
 
 impl Viewer {
@@ -223,6 +226,8 @@ impl Viewer {
             menu_scroll: Default::default(),
             last_motion: std::time::Instant::now(),
             backward: false,
+            last_step: None,
+            continuous: false,
         };
         if let Some(opening) = opening {
             viewer.begin(opening, window, cx);

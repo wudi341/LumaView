@@ -8,7 +8,6 @@ use image::Frame;
 use lumaview::region::Region;
 use lumaview::{
     cache::Cache,
-    catalog::Step,
     decode::{self, Cancel, Request, Scaling},
     transform::Transform,
 };
@@ -24,27 +23,13 @@ const DEFAULT_BUDGET: usize = lumaview::config::DEFAULT_CACHE_MIB as usize * MIB
 const MAX_ENTRIES: usize = 96;
 
 pub(super) struct Job {
-    pub(super) _completion: Task<()>,
+    pub(super) task: Task<()>,
     pub(super) cancel: Cancel,
 }
 
 impl Drop for Job {
     fn drop(&mut self) {
         self.cancel.cancel();
-    }
-}
-
-/// The next request may target a file already being decoded. Hand its
-/// cancellation guard to the foreground instead of throwing away that work.
-pub(super) struct Preload {
-    job: Job,
-    active: Arc<Mutex<Option<PathBuf>>>,
-}
-
-impl Preload {
-    fn promote(self, path: &Path) -> Option<Job> {
-        let active = self.active.lock().ok()?.take()?;
-        (active == path).then_some(self.job)
     }
 }
 
@@ -116,7 +101,7 @@ type Photos = Cache<PathBuf, Photo>;
 static CACHE: LazyLock<Mutex<Photos>> =
     LazyLock::new(|| Mutex::new(Cache::new(DEFAULT_BUDGET, MAX_ENTRIES)));
 static WORK: async_lock::Mutex<()> = async_lock::Mutex::new(());
-
+static EXTRA_PREVIEW: async_lock::Mutex<()> = async_lock::Mutex::new(());
 fn cache() -> std::sync::MutexGuard<'static, Photos> {
     CACHE
         .lock()
@@ -132,7 +117,7 @@ pub(super) fn invalidate_directory(dir: &Path) {
 }
 
 impl Photo {
-    fn decoded_bytes(&self) -> usize {
+    pub(super) fn decoded_bytes(&self) -> usize {
         self.allocated
     }
 
@@ -177,6 +162,14 @@ fn hit(path: &PathBuf, stamp: Stamp, request: &Request) -> Option<Photo> {
 }
 
 async fn fetch(path: PathBuf, request: &Request) -> Result<Photo> {
+    fetch_on(path, request, false).await
+}
+
+pub(super) async fn fetch_on(
+    path: PathBuf,
+    request: &Request,
+    preview_only: bool,
+) -> Result<Photo> {
     request.cancel.check()?;
     let stamp = Stamp::read(&path)?;
     if let Some(photo) = hit(&path, stamp, request) {
@@ -185,7 +178,11 @@ async fn fetch(path: PathBuf, request: &Request) -> Result<Photo> {
     if request.preload_budget.is_some() {
         ensure!(stamp.size <= 128 * MIB as u64, "Large file deferred");
     }
-    let _permit = WORK.lock().await;
+    let _permit = if preview_only {
+        EXTRA_PREVIEW.try_lock().context("Preview worker busy")?
+    } else {
+        WORK.lock().await
+    };
     request.cancel.check()?;
     // The stamp may have changed while we waited for the gate. A prior
     // requester may also have populated the cache in the meantime.
@@ -193,7 +190,12 @@ async fn fetch(path: PathBuf, request: &Request) -> Result<Photo> {
     if let Some(photo) = hit(&path, stamp, request) {
         return Ok(photo);
     }
-    let photo = decode_stable(&path, stamp, request, decode::load_for)?;
+    let decode = if preview_only {
+        decode::small_jpeg_preview
+    } else {
+        decode::load_for
+    };
+    let photo = decode_stable(&path, stamp, request, decode)?;
     let bytes = photo.decoded_bytes();
     let mut cache = cache();
     if request
@@ -231,15 +233,6 @@ fn decode_stable(
     anyhow::bail!("File changed while opening. Reload to try again.")
 }
 
-/// Budget first for the active image. At larger viewports there may only
-/// be room for the neighbor in the current direction, or for neither.
-fn preload_plan(budget: usize, active: usize, neighbors: usize) -> Option<(usize, usize)> {
-    let room = budget.saturating_sub(active);
-    let count = (room / active.max(1)).min(neighbors).min(2);
-    room.checked_div(count)
-        .map(|bytes| (count, bytes.min(budget / 2)))
-}
-
 pub(super) fn viewport(window: &Window) -> [u32; 2] {
     let size = window.viewport_size();
     [size.width, size.height].map(|px| (f32::from(px) * window.scale_factor()).ceil() as u32)
@@ -254,10 +247,24 @@ pub(super) struct PendingPhoto {
 
 impl PendingPhoto {
     pub(super) fn start(path: PathBuf, pixels: [u32; 2], executor: &BackgroundExecutor) -> Self {
+        Self::after(path, pixels, executor, None)
+    }
+
+    fn after(
+        path: PathBuf,
+        pixels: [u32; 2],
+        executor: &BackgroundExecutor,
+        prior: Option<Job>,
+    ) -> Self {
         let request = Request::fit(pixels);
         Self {
             cancel: request.cancel.clone(),
-            work: executor.spawn(async move { fetch(path, &request).await }),
+            work: executor.spawn(async move {
+                if let Some(mut job) = prior {
+                    (&mut job.task).await;
+                }
+                fetch(path, &request).await
+            }),
         }
     }
 }
@@ -269,6 +276,25 @@ impl Drop for PendingPhoto {
 }
 
 impl Viewer {
+    pub(super) fn prioritize(
+        &mut self,
+        path: &Path,
+        window: &Window,
+        cx: &Context<Self>,
+    ) -> PendingPhoto {
+        let prior = self
+            .jobs
+            .warm
+            .as_mut()
+            .and_then(|warm| warm.promote(path, self.continuous));
+        PendingPhoto::after(
+            path.to_owned(),
+            viewport(window),
+            cx.background_executor(),
+            prior,
+        )
+    }
+
     pub(super) fn start_load(
         &mut self,
         mut pending: PendingPhoto,
@@ -276,11 +302,6 @@ impl Viewer {
         cx: &mut Context<Self>,
     ) {
         self.jobs.load = None;
-        let promoted = self
-            .jobs
-            .warm
-            .take()
-            .and_then(|next| next.promote(self.path.as_deref()?));
         self.jobs.refine = None;
         // If the decoder won the race with window creation, paint the file
         // in the first frame. Never wait for a worker on the UI thread.
@@ -295,7 +316,6 @@ impl Viewer {
             // fetch rechecks the cache after acquiring WORK. A speculative
             // budget miss still falls through to a normal foreground decode.
             let result = (&mut pending.work).await;
-            drop(promoted);
             let _ = view.update_in(cx, |this, window, cx| {
                 this.finish_load(result, window, cx);
             });
@@ -320,83 +340,14 @@ impl Viewer {
                 self.refine(window, cx);
                 self.prefetch(window, cx);
             }
-            Err(error) => self.error = Some(error.to_string()),
+            Err(error) => {
+                self.jobs.warm = None;
+                self.error = Some(error.to_string());
+            }
         }
         self.schedule_slide(window, cx);
         self.refresh_thumbnails(window, cx);
         cx.notify();
-    }
-
-    pub(super) fn prefetch(&mut self, window: &Window, cx: &mut Context<Self>) {
-        self.jobs.warm = None;
-        let Some(display) = &self.display else { return };
-        if !window.is_visible()
-            || !Preferences::get(cx).prefetch
-            || self.jobs.load.is_some()
-            || self.catalog.len() < 2
-        {
-            return;
-        }
-        let mut paths = Vec::new();
-        let steps = if self.backward {
-            [Step::Previous, Step::Next]
-        } else {
-            [Step::Next, Step::Previous]
-        };
-        for step in steps {
-            if let Some(index) = self.catalog.target(step, Preferences::get(cx).wrap)
-                && let Some(path) = self.catalog.at(index)
-                && !paths.iter().any(|p| p == path)
-            {
-                paths.push(path.to_owned());
-            }
-        }
-        let budget = Preferences::get(cx).cache_mib as usize * MIB;
-        let Some((count, per_image)) =
-            preload_plan(budget, display.photo.decoded_bytes(), paths.len())
-        else {
-            return;
-        };
-        paths.truncate(count);
-        let request = Request {
-            preload_budget: Some(per_image),
-            ..Request::fit(viewport(window))
-        };
-        let cancel = request.cancel.clone();
-        let large =
-            display.photo.scaling == Scaling::Regions && display.photo.bytes >= 4 * MIB as u64;
-        let delay = cx
-            .background_executor()
-            .timer(Duration::from_millis(if large { 18 } else { 65 }));
-        let active = Arc::new(Mutex::new(None));
-        let current = active.clone();
-        let task = cx.background_spawn(async move {
-            delay.await;
-            for path in paths {
-                if request.cancel.is_cancelled() {
-                    break;
-                }
-                if let Ok(mut slot) = current.lock() {
-                    *slot = Some(path.clone());
-                }
-                let _ = fetch(path, &request).await;
-                if current
-                    .lock()
-                    .ok()
-                    .and_then(|mut slot| slot.take())
-                    .is_none()
-                {
-                    break; // Promoted. Do not start the other neighbor.
-                }
-            }
-        });
-        self.jobs.warm = Some(Preload {
-            active,
-            job: Job {
-                _completion: task,
-                cancel,
-            },
-        });
     }
 
     /// Both sides keep their last texture while higher quality pixels are
@@ -529,10 +480,7 @@ impl Viewer {
                 cx.notify();
             });
         });
-        *pane.job(self) = Some(Job {
-            _completion: task,
-            cancel,
-        });
+        *pane.job(self) = Some(Job { task, cancel });
     }
 
     pub(super) fn transform(&mut self, op: Transform, window: &mut Window, cx: &mut Context<Self>) {
@@ -567,10 +515,7 @@ impl Viewer {
                 }
             });
         });
-        self.jobs.transform = Some(Job {
-            _completion: task,
-            cancel,
-        });
+        self.jobs.transform = Some(Job { task, cancel });
     }
 }
 
@@ -713,36 +658,6 @@ mod tests {
             }
         }
         Ok(())
-    }
-
-    #[test]
-    fn only_the_selected_preload_survives_navigation() {
-        for selected in ["next.jpg", "other.jpg"] {
-            let cancel = Cancel::default();
-            let active = Arc::new(Mutex::new(Some(PathBuf::from("next.jpg"))));
-            let preload = Preload {
-                job: Job {
-                    _completion: Task::ready(()),
-                    cancel: cancel.clone(),
-                },
-                active: active.clone(),
-            };
-            let promoted = preload.promote(Path::new(selected));
-            assert_eq!(promoted.is_some(), selected == "next.jpg");
-            assert!(active.lock().expect("slot").is_none());
-            assert_eq!(cancel.is_cancelled(), promoted.is_none());
-            drop(promoted);
-            assert!(cancel.is_cancelled());
-        }
-    }
-
-    #[test]
-    fn preload_reserves_current_pixels_before_adjacent_files() {
-        assert_eq!(preload_plan(64, 12, 2), Some((2, 26)));
-        assert_eq!(preload_plan(64, 26, 2), Some((1, 32)));
-        assert_eq!(preload_plan(64, 40, 2), None);
-        assert_eq!(preload_plan(64, 12, 0), None);
-        assert_eq!(preload_plan(64, 12, 1), Some((1, 32)));
     }
 
     #[test]

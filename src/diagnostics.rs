@@ -1,6 +1,9 @@
 //! Explicit, local rendering check for machines with no interactive tester.
 //! A successful paint and a subsequent OS frame callback are required.
 //! This does not claim that the monitor displayed a particular color.
+mod gallery;
+pub use gallery::Gallery;
+
 use gpui::{App, Global, Window, WindowId};
 use std::{
     collections::HashSet,
@@ -19,6 +22,13 @@ pub struct Check {
 }
 
 impl Global for Check {}
+
+pub fn failed(cx: &mut App) {
+    if cx.has_global::<Check>() || cx.has_global::<Gallery>() {
+        eprintln!("Could not render the requested image");
+        cx.defer(|cx| cx.quit());
+    }
+}
 
 impl Check {
     pub fn install(started: Instant, count: usize, success: Arc<AtomicBool>, cx: &mut App) {

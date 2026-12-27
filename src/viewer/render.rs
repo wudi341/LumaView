@@ -9,6 +9,9 @@ impl Render for Viewer {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let ui = Ui::get(window, cx);
         let checker = Preferences::get(cx).checker;
+        if self.error.is_some() && self.display.is_none() && self.jobs.load.is_none() {
+            crate::diagnostics::failed(cx);
+        }
         let file_error = self
             .path
             .as_deref()
@@ -138,6 +141,11 @@ impl Render for Viewer {
         if let (Some(display), Some(space)) = (&self.display, self.space(window)) {
             let placement = self.view.place(space);
             let main = display.clone();
+            // Keep painting the old image while a request is in flight, but
+            // only acknowledge the new index after its pixels were loaded.
+            let ready = self.jobs.load.is_none() && self.scanning.is_none();
+            let index = self.catalog.index();
+            let count = self.catalog.len();
             let reference = self
                 .reference
                 .as_ref()
@@ -161,6 +169,15 @@ impl Render for Viewer {
                             }
                             if paint_photo(&main, view, space, left, checker, ui, window) {
                                 crate::diagnostics::Check::submitted(main.dimensions(), window, cx);
+                                if ready {
+                                    crate::diagnostics::Gallery::submitted(
+                                        index,
+                                        count,
+                                        main.dimensions(),
+                                        window,
+                                        cx,
+                                    );
+                                }
                             }
                         },
                     )

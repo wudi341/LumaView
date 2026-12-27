@@ -85,10 +85,7 @@ impl Viewer {
                 }
             }
         });
-        self.jobs.thumbnails = Some(Job {
-            _completion: task,
-            cancel,
-        });
+        self.jobs.thumbnails = Some(Job { task, cancel });
     }
 
     pub(super) fn thumbnails(&self, ui: Ui, window: &Window, cx: &mut Context<Self>) -> Div {

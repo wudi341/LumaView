@@ -18,7 +18,7 @@ OS = platform.system()
 FRAME = re.compile(r"LumaView frame ready \| (\d+x\d+) \| ([0-9.]+) ms \| (.*)")
 
 
-def windows_peak(proc):
+def windows_peak(proc, observer=None, timeout=60):
     # Only the child created here. Query its kernel-maintained peak working
     # set while it runs. No elevated permissions or system setting changes.
     from ctypes import wintypes as w
@@ -41,12 +41,14 @@ def windows_peak(proc):
     try:
         entry = Counters(size=ct.sizeof(Counters))
         peak = 0
-        until = time.monotonic() + 60
+        until = time.monotonic() + timeout
         while proc.poll() is None:
             if query(handle, ct.byref(entry), ct.sizeof(entry)):
                 peak = max(peak, entry.peak)
+                if observer:
+                    observer(handle, entry.working)
             if time.monotonic() >= until:
-                raise subprocess.TimeoutExpired(proc.args, 60)
+                raise subprocess.TimeoutExpired(proc.args, timeout)
             time.sleep(.003)
         if not peak:
             raise RuntimeError("No peak working set available for the viewer")
@@ -55,15 +57,17 @@ def windows_peak(proc):
         kernel.CloseHandle(handle)
 
 
-def posix_peak(proc):
-    until = time.monotonic() + 60
+def posix_peak(proc, observer=None, timeout=60):
+    until = time.monotonic() + timeout
     while time.monotonic() < until:
         pid, status, usage = os.wait4(proc.pid, os.WNOHANG)
         if pid:
             proc.returncode = os.waitstatus_to_exitcode(status)
             return usage.ru_maxrss if OS == "Darwin" else usage.ru_maxrss * 1024
+        if observer:
+            observer(proc.pid, None)
         time.sleep(.003)
-    raise subprocess.TimeoutExpired(proc.args, 60)
+    raise subprocess.TimeoutExpired(proc.args, timeout)
 
 
 def measure(binary, photo):
