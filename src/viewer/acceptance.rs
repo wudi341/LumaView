@@ -335,7 +335,7 @@ impl Session<'_> {
             self.check("cancelled AppKit open panel", |v| {
                 v.jobs.picker.is_none()
                     && v.catalog.index() == 0
-                    && v.path.as_ref().is_some_and(|p| p.ends_with("图 1 #.heic"))
+                    && v.path.as_ref().is_some_and(|p| p.ends_with("图 1 #.png"))
             })
             .await?;
         }
@@ -431,7 +431,7 @@ impl Session<'_> {
             .handle
             .read_with(self.cx, |v, _| v.path.as_ref()?.parent().map(PathBuf::from))?
             .context("No image directory")?;
-        let paths = ["图 1 #.heic", "图 10 #.gif", "图 2 #.avif"].map(|name| folder.join(name));
+        let paths = ["图 1 #.png", "图 10 #.gif", "图 2 #.avif"].map(|name| folder.join(name));
         let position = point(px(110.), px(112.));
         let start = FileDropEvent::Entered {
             position,

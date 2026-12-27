@@ -9,11 +9,17 @@ cargo build --locked --release
 
 [v1.0.0](#v100) · [基线成品](#下载包实测) · [v0.5.7 本地记录](#v057) · [设备验收清单](docs/ACCEPTANCE.md) · [大 PNG 对照](#大-png-对照) · [v0.5.4 三轮测量](#三轮窗口测量) · [界面截图](docs/screenshots/README.md)
 
+## 1.0.0-beta.1 本地预检
+
+Debian 13 云端 x86_64，Rust 1.101.0。默认与 Release 各 78 项测试，无桌面 59 项。覆盖可选 HEIC 的独立解码测试另跑。格式、三个功能组合的严格 Clippy、release 程序与示例构建、许可和来源检查通过。版本及功能由二进制的 `--build-info` 确认。默认依赖图不含 HEVC 解码器。
+
+从本地归档解压后，在独立的 Xvfb、Openbox、Weston 和软件渲染会话验证 JPEG 与 PNG 在 1、1.25、1.5、1.75 和 2 倍缩放下的适应与原始像素细节。切换、动画、万图目录、损坏恢复、工具栏、文件选择和取消、Thunar 定位、Wayland 剪贴板回读通过。独立 AVIF 窗口的 strace 未观察到 IPv4 或 IPv6 套接字与连接。上述结果未覆盖实体屏幕、无线网络中的其他服务或所有文件类型的系统调用。
+
 ## 已验证的 v1.0.0 私有包
 
-[成品报告与实测数据](docs/validation/1.0.0/f0e4943.md) · [最新归档校验值](docs/builds/v1.0.0-f0e4943-SHA256SUMS.txt) · [下载与使用](README.md#v100-私有测试包)
+[成品报告与实测数据](docs/validation/1.0.0/f0e4943.md) · [最新归档校验值](docs/builds/v1.0.0-f0e4943-SHA256SUMS.txt) · [当前快速指南](packaging/QUICKSTART.md)
 
-[推荐构建 f0e4943](https://github.com/wudi341/LumaView/actions/runs/52065176865) 修复了暂停后继续翻看大 JPEG 的延迟。三端通过 76 项默认测试、58 项无桌面测试、Release 构建与分发包验证。macOS 与 Windows 托管运行器分别核对 10000 张图片的纹理序号和抽样画面。Linux 下载包在一个窗口连续显示 10000 张，外部客户端逐一检查实际像素。详细时序和限制见[最新报告](docs/validation/1.0.0/f0e4943.md)。
+[历史构建 f0e4943](https://github.com/wudi341/LumaView/actions/runs/52065176865) 修复了暂停后继续翻看大 JPEG 的延迟。三端通过 76 项默认测试、58 项无桌面测试、Release 构建与分发包验证。macOS 与 Windows 托管运行器分别核对 10000 张图片的纹理序号和抽样画面。Linux 下载包在一个窗口连续显示 10000 张，外部客户端逐一检查实际像素。详细时序和限制见[最新报告](docs/validation/1.0.0/f0e4943.md)。
 
 此前[成品记录](docs/validation/1.0.0/README.md)对应[构建 5d8bbb8](https://github.com/wudi341/LumaView/actions/runs/52058699076) 的 macOS、Windows、Linux 作业全部通过。三份下载包都已经解压核对。初版在 macOS 暴露的[失败退出状态](#诊断退出状态回归)已修复。下面按开发顺序保留历史记录，最新版本的验证与限制以成品报告为准。
 
@@ -654,7 +660,7 @@ python3 scripts/compare_native.py --archive ORIGINAL_ACTIONS_ZIP --binary CURREN
 
 两边都使用 --check-window。在同一台运行器上，对 1920×1080、3840×2160 和 8192×5462 的 JPEG，交替按旧、新、新、旧运行四轮。每版每个尺寸启动 8 个进程。记录应用入口到绘制申请后下一次原生帧回调的耗时，另记启动进程到退出耗时和本进程峰值内存。各尺寸使用同一输入，前后校验散列。两端保留系统文件和驱动缓存，不能将帧回调解释为冷机或显示器扫描输出。v0.5.7 不输出首张纹理尺寸，原样保留这一差异。
 
-需要自动对照时，在原归档可用期间选择 Native desktop 的 compare_057，或在私有 main 分支的提交消息中明确加入 `[compare-0.5.7]`。旧包预计在 2027 年 1 月 9 日 UTC 到期，普通提交不触发下载。Linux 的移除测试副本文件页和空着色器缓存对照另列，未清空整机缓存。
+旧版对照使用经过校验的固定归档。当前工作流移除了对旧附件 ID 的依赖，持有原包时可用 scripts/compare_native.py 在独立桌面复查。Linux 单文件移除缓存的对照另列，未清空整机缓存。
 
 ### 格式及文件完整性
 
@@ -697,7 +703,7 @@ python3 scripts/bench_gallery_native.py --endurance 10000 --binary target/releas
 
 脚本生成并校验全量文件的 SHA-256。连续向应用分发右方向键，验证自然排序序号、图像尺寸、下一帧回调与提交纹理中的 14 位文件编号、两个明暗校验块。macOS 与 Windows 另在每次打开大图和紧接着的小图时回读实际渲染结果。包括回到首图在内，要求 10001 次纹理检查及 801 次原生回读全部按顺序通过。每约 100 次记录累计 CPU 时间和驻留内存。计时到图像提交后的原生帧回调，回读发生在计时之后。回读带来额外开销，本项用于检查长期趋势和画面正确性，不能替代分发包的性能记录。
 
-仅在私有仓库 main 的 Native desktop 手动选择 endurance 或提交消息包含 `[endurance]` 时，macOS 和 Windows 才在打包后另外构建并执行。Linux 的独立 X11 逐图窗口测量不依赖此接口。
+仅在本仓库 main 的 Native desktop 手动选择 endurance 或提交消息包含 `[endurance]` 时，macOS 和 Windows 才在打包后另外构建并执行。Linux 的独立 X11 逐图窗口测量不依赖此接口。
 
 ### 暂停后继续翻看 8K JPEG
 
@@ -743,7 +749,7 @@ python3 scripts/compare_native.py --archive ORIGINAL_057_ZIP --repeat-4k ORIGINA
 
 每份归档按仓库记录的 SHA-256 检查，再将程序与 3840×2160 JPEG 的 SHA-256 与首轮报告逐一比较。任何不匹配都在运行程序前报错。固定 v0.5.7 为 A、f0e4943 为 B，按 ABBA、BAAB 各一组交替 16 轮，共 128 个新进程。每版 64 个，启动先后顺序完全均衡。每次读取帧回调时间、进程全程和内存峰值。展示与首轮相同的中位数，并保留其他样本。这里保留系统文件及着色器缓存。
 
-两份原归档在 GitHub 有效期内，可在私有 main 的 Native desktop 选择 repeat_windows_4k，或在提交消息中加入 `[windows-4k]` 执行。归档来自固定的本库工作流产物，仅下载步骤收到只读 GitHub 凭据。复测结果中的 revision 是待测程序提交，harness_revision 是运行测试的提交。本地在工作流外运行时后者为空。
+复查需在独立 Windows 测试环境中将原先两份归档分别作为 scripts/compare_native.py 的 --archive 和 --repeat-4k 输入。当前工作流不会自动下载历史附件。
 
 [Linux 同程序复测](docs/benchmarks/v1.0.0-f0e4943-linux-x86_64-repeat4k.json)已完成 128 次。另用错误归档确认两种程序的散列检查都会拒绝解包，原来的三尺寸对照模式也重新运行通过。
 

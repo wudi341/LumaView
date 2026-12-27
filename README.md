@@ -2,7 +2,7 @@
 
 A lightweight, native cross-platform image viewer built with Rust and GPUI.
 
-本地、离线、只读的桌面图片查看器。v1.0.0 支持命令行、文件和目录选择、拖放、自然排序与循环浏览。读图在后台进行，损坏或超限文件显示错误。可查看 JPEG（含 .jfif 和 .jpe）、PNG、WebP、BMP、GIF、TIFF、ICO、AVIF、HEIC、HEIF 和 SVG，支持 GIF、动画 WebP 与 8 位 APNG 的播放、暂停和逐帧查看。
+本地、离线、只读的桌面图片查看器。v1.0.0-beta.1 支持命令行、文件和目录选择、拖放、自然排序与循环浏览。读图在后台进行，损坏或超限文件显示错误。可查看 JPEG（含 .jfif 和 .jpe）、PNG、WebP、BMP、GIF、TIFF、ICO、静态 AVIF 和 SVG，支持 GIF、动画 WebP 与 8 位 APNG 的播放、暂停和逐帧查看。
 
 ![LumaView 查看照片与像素信息](docs/screenshots/viewer.png)
 
@@ -10,21 +10,15 @@ A lightweight, native cross-platform image viewer built with Rust and GPUI.
 
 [v0.5.7 审查](docs/REVIEW-0.5.7.md) · [v1.0.0 成品实测](docs/validation/1.0.0/f0e4943.md) · [高 DPI 预览](TESTING.md#v095) · [万图持续浏览](TESTING.md#万图持续浏览) · [原生验证方法](TESTING.md#v070)
 
-## v1.0.0 私有测试包
+## v1.0.0-beta.1 · 内部验证
 
-[构建 f0e4943](https://github.com/wudi341/LumaView/actions/runs/52065176865) 已通过三平台自动验收。各测试包按提交号区分。下载需要登录有仓库权限的 GitHub 账号。选择系统获取对应 ZIP。
+首次公开预发布仍在准备中。此前的 v1.0.0 为私有验收里程碑。正式稳定版继续等待[实体设备验收](docs/ACCEPTANCE.md)。项目原创部分采用 [MIT](LICENSE)，参见[第三方软件与素材](THIRD_PARTY.md)。
 
-| 系统 | 下载内容 |
-| --- | --- |
-| [macOS Apple Silicon](https://github.com/wudi341/LumaView/actions/runs/52065176865/artifacts/17959080828) | 应用 ZIP 与 DMG，目标系统为 macOS 12.0 起。挂载 DMG 后可将应用拖入 Applications |
-| [Windows x86_64](https://github.com/wudi341/LumaView/actions/runs/52065176865/artifacts/17959780540) | 便携 EXE 与当前用户安装器。程序使用静态 VC 运行库。安装器仅添加到“打开方式”，不替换默认应用 |
-| [Linux x86_64](https://github.com/wudi341/LumaView/actions/runs/52065176865/artifacts/17958855261) | 解压 tar.gz 后运行 bin/lumaview。需要 glibc 2.39、桌面图形库与驱动 |
+- macOS Apple Silicon 提供 DMG 与应用 ZIP，目标 macOS 12 起。仅有 ad hoc 签名，未经开发者签名和公证。
+- Windows x86_64 提供便携 ZIP 和当前用户安装器。安装器添加“打开方式”，保留默认应用。程序和安装器未签名。
+- Linux x86_64 提供 tar.gz。需要 glibc 2.39 及兼容的桌面库和图形驱动。
 
-先核对 [GitHub ZIP 的 SHA-256](docs/builds/v1.0.0-f0e4943-SHA256SUMS.txt)，再解压并核对[随包校验值](packaging/README.md#校验下载文件)。归档预计于 2027 年 1 月 10 日 UTC 到期，之后可在 [Native desktop](https://github.com/wudi341/LumaView/actions/workflows/native.yml) 重新构建。新构建需核对它自己的校验值。
-
-macOS 仅有本地 ad hoc 签名，无开发者证书及公证。Windows 程序与安装器未签名。系统可能限制下载后的首次打开。保留系统安全策略。
-
-本版用于私有日用验收。云端构建、自动化图形测试和[实体设备验收](docs/ACCEPTANCE.md)分开记录。未公开发布。
+下载后先[核对 SHA-256](packaging/README.md#校验下载文件)，再按[快速指南](packaging/QUICKSTART.md)运行。请保留系统安全策略。可选 HEIC 解码需自行核实适用条件并在源码构建时增加 `--features heic`。
 
 ## 运行
 
@@ -65,7 +59,7 @@ cargo run --locked --release -- "/path/to/photo.jpg"
 
 ## 性能和边界
 
-在相应平台的同一台测试机上与 v0.5.7 交替运行，8192×5462 JPEG 的首图帧回调中位数从 330 降至 226 ms（macOS），从 420 降至 375 ms（Windows），从 432 降至 229 ms（Linux）。此组保留文件和驱动缓存。
+以下性能数字来自此前的私有验收构建。在相应平台的同一台测试机上与 v0.5.7 交替运行，8192×5462 JPEG 的首图帧回调中位数从 330 降至 226 ms（macOS），从 420 降至 375 ms（Windows），从 432 降至 229 ms（Linux）。此组保留文件和驱动缓存。
 
 不同尺寸的改善不一致。Windows 4K 扩样复测中，每版 64 次的首图中位数从 207 变为 209 ms，进程峰值中位数从 64.25 降至 56.86 MiB。[4K 固定归档复测](docs/validation/1.0.0/f0e4943.md#4k-扩样复测) · [万图内存曲线](docs/validation/1.0.0/memory-f0e4943.svg) · [实体设备待验项目](docs/validation/1.0.0/f0e4943.md#验收边界)
 
@@ -75,4 +69,4 @@ cargo run --locked --release -- "/path/to/photo.jpg"
 
 按窗口物理像素生成预览。已有像素不足时，缩放停止后再补充细节。大 JPEG 和非隔行静态 PNG 可按视口读取原始像素，缩放和平移时保留低分辨率预览。大 JPEG 采用流式读取，快速同向浏览时根据可用处理器、图像类型和缓存上限预取前方两张。目录变更使用文件系统通知。新配置默认解码缓存 64 MiB，按所有帧的像素字节计费。暂停浏览约五秒后，保留最近四项并释放超过容量四分之一的较早缓存。恢复切图时仍可使用全部预算。进程另有当前图像、解码器和图形驱动开销。超出安全范围的文件会提示错误。[可复现的性能数据](TESTING.md#v100) · [设备验收清单](docs/ACCEPTANCE.md)
 
-当前单文件上限 256 MiB，原图上限约 1 亿像素，动画上限 2000 帧且帧缓冲合计最多 128 MiB。16 位 APNG 读取静态默认图。HEIC、HEIF 和 AVIF 当前读取静态主图。SVG 支持独立矢量内容与本机字体，禁止脚本、DTD、外部文件和内嵌栅格图像。信息面板按需读取 EXIF 中的拍摄信息和方向。带常见 RGB 矩阵型 ICC 配置的图片会转换到 sRGB。信息面板会标注已转换或未应用的 ICC。取色和复制图像使用显示缓冲。HEIC 和 AVIF 由解码器处理色彩。不同厂商的变体、打印用 CMYK、HDR 和显示器校色仍需单独验证。
+当前单文件上限 256 MiB，原图上限约 1 亿像素，动画上限 2000 帧且帧缓冲合计最多 128 MiB。16 位 APNG 读取静态默认图。AVIF 和可选的 HEIC、HEIF 当前读取静态主图。SVG 支持独立矢量内容与本机字体，禁止脚本、DTD、外部文件和内嵌栅格图像。信息面板按需读取 EXIF 中的拍摄信息和方向。带常见 RGB 矩阵型 ICC 配置的图片会转换到 sRGB。信息面板会标注已转换或未应用的 ICC。取色和复制图像使用显示缓冲。HEIC 和 AVIF 由解码器处理色彩。不同厂商的变体、打印用 CMYK、HDR 和显示器校色仍需单独验证。

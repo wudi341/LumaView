@@ -127,9 +127,18 @@ fn main() -> std::process::ExitCode {
             println!("LumaView {}", env!("CARGO_PKG_VERSION"));
             return ExitCode::SUCCESS;
         }
+        if arg == "--build-info" {
+            println!("LumaView {}", env!("CARGO_PKG_VERSION"));
+            println!("os={}", std::env::consts::OS);
+            println!("arch={}", std::env::consts::ARCH);
+            println!("heic={}", cfg!(feature = "heic"));
+            println!("native-session={}", cfg!(feature = "native-session"));
+            println!("runtime-shaders={}", cfg!(feature = "runtime-shaders"));
+            return ExitCode::SUCCESS;
+        }
         if arg == "--help" || arg == "-h" {
             println!(
-                "LumaView {}\nUsage: lumaview [--] [IMAGE | DIRECTORY]...\nOpen up to 16 local paths in separate windows.\nUse --check-window IMAGE to verify a native render and exit.\nUse --check-gallery DELAY_MS DIRECTORY to time a loop through 2 to 1024 still images (5 minute limit).",
+                "LumaView {}\nUsage: lumaview [--] [IMAGE | DIRECTORY]...\nOpen up to 16 local paths in separate windows.\nUse --build-info to list the platform and enabled features.\nUse --check-window IMAGE to verify a native render and exit.\nUse --check-gallery DELAY_MS DIRECTORY to time a loop through 2 to 1024 still images (5 minute limit).",
                 env!("CARGO_PKG_VERSION")
             );
             return ExitCode::SUCCESS;

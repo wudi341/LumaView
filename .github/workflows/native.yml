@@ -8,22 +8,13 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
-      compare_057:
-        description: Compare the packaged Mac and Windows programs with the original v0.5.7 archives while available
-        type: boolean
-        default: false
       endurance:
         description: Verify 10000 numbered photos in one optimized native test session on macOS and Windows
-        type: boolean
-        default: false
-      repeat_windows_4k:
-        description: Recheck the original v0.5.7 and f0e4943 packages on one Windows runner while both archives are available
         type: boolean
         default: false
 
 permissions:
   contents: read
-  actions: read
 
 concurrency:
   group: native-${{ github.ref }}
@@ -93,7 +84,7 @@ jobs:
         with:
           key: ${{ matrix.host }}
           save-if: ${{ github.ref == 'refs/heads/main' }}
-          cache-on-failure: true
+          cache-on-failure: false
 
       - name: Formatting
         run: cargo fmt --all --check
@@ -108,6 +99,15 @@ jobs:
         run: |
           cargo clippy --locked --no-default-features --all-targets -- -D warnings
           cargo test --locked --no-default-features
+          cargo test --locked --no-default-features --features heic --test modern --test files
+
+      - name: Distribution checks
+        run: |
+          if [[ "$RUNNER_OS" = Windows ]]; then
+            python -m unittest discover -s scripts
+          else
+            python3 -m unittest discover -s scripts
+          fi
 
       - name: Release build
         run: cargo build --release --locked --bins --examples ${GPUI_FEATURES:-}
@@ -117,7 +117,7 @@ jobs:
           if [[ "$RUNNER_OS" = Windows ]]; then
             python scripts/notices.py target/THIRD-PARTY-NOTICES.txt
           else
-            python3 scripts/notices.py target/THIRD-PARTY-NOTICES.txt
+            python3 scripts/notices.py target/THIRD-PARTY-NOTICES.txt ${GPUI_FEATURES:-}
           fi
 
       - name: Package macOS app and disk image
@@ -132,24 +132,6 @@ jobs:
       - name: Package Linux archive
         if: runner.os == 'Linux'
         run: bash scripts/package-linux.sh
-
-      - name: Fetch the private v0.5.7 reference for an explicit comparison
-        if: >-
-          runner.os != 'Linux' && runner.environment == 'github-hosted' &&
-          github.repository == 'wudi341/LumaView' && github.event.repository.private &&
-          github.ref == 'refs/heads/main' &&
-          (inputs.compare_057 || (github.event_name == 'push' && contains(github.event.head_commit.message, '[compare-0.5.7]')))
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          case "$RUNNER_OS" in
-            macOS) id=17930451396 ;;
-            Windows) id=17929288810 ;;
-            *) exit 1 ;;
-          esac
-          archive="$RUNNER_TEMP/lumaview-reference.zip"
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$archive"
-          echo "LUMAVIEW_REFERENCE=$archive" >> "$GITHUB_ENV"
 
       - name: Check the packaged Linux program in X11 and Wayland
         if: runner.os == 'Linux'
@@ -178,16 +160,13 @@ jobs:
             --output target/validation/gallery.json
           python3 scripts/bench_gallery_native.py --library --binary "$temp/LumaView.app/Contents/MacOS/LumaView" \
             --output target/validation/library.json
-          if [[ -n "${LUMAVIEW_REFERENCE:-}" ]]; then
-            python3 scripts/compare_native.py --archive "$LUMAVIEW_REFERENCE" \
-              --binary "$temp/LumaView.app/Contents/MacOS/LumaView" --output target/validation/comparison.json
-          fi
           volume=$(mktemp -d)
           hdiutil attach -readonly -nobrowse -noautoopen -mountpoint "$volume" dist/*.dmg
           trap 'hdiutil detach "$volume"' EXIT
           codesign --verify --strict "$volume/LumaView.app"
           test "$(readlink "$volume/Applications")" = "/Applications"
-          for file in Info.plist MacOS/LumaView Resources/LumaView.icns Resources/THIRD-PARTY-NOTICES.txt; do
+          for file in Info.plist MacOS/LumaView Resources/LumaView.icns Resources/THIRD-PARTY-NOTICES.txt \
+              Resources/LICENSE Resources/README.md Resources/THIRD_PARTY.md Resources/RUST-COPYRIGHT.html; do
             cmp "$temp/LumaView.app/Contents/$file" "$volume/LumaView.app/Contents/$file"
           done
           echo 'Verified the read-only DMG against the checked application ZIP.'
@@ -201,10 +180,6 @@ jobs:
           python scripts/bench_native.py --binary dist/LumaView.exe --output target/validation/startup.json
           python scripts/bench_gallery_native.py --binary dist/LumaView.exe --output target/validation/gallery.json
           python scripts/bench_gallery_native.py --library --binary dist/LumaView.exe --output target/validation/library.json
-          if [[ -n "${LUMAVIEW_REFERENCE:-}" ]]; then
-            python scripts/compare_native.py --archive "$LUMAVIEW_REFERENCE" \
-              --binary dist/LumaView.exe --output target/validation/comparison.json
-          fi
 
       - name: Install, check Open With, and uninstall on the disposable Windows runner
         if: runner.os == 'Windows' && runner.environment == 'github-hosted'
@@ -212,25 +187,6 @@ jobs:
         env:
           LUMAVIEW_RUNNER: ${{ runner.environment }}
         run: python scripts/verify_windows_install.py
-
-      - name: Retrieve the original Windows pair for an explicit 4K rerun
-        if: >-
-          runner.os == 'Windows' && runner.environment == 'github-hosted' &&
-          github.repository == 'wudi341/LumaView' && github.event.repository.private &&
-          github.ref == 'refs/heads/main' &&
-          (inputs.repeat_windows_4k || (github.event_name == 'push' && contains(github.event.head_commit.message, '[windows-4k]')))
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17929288810/zip" > "$RUNNER_TEMP/lumaview-057.zip"
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17959780540/zip" > "$RUNNER_TEMP/lumaview-f0e4943.zip"
-          echo "LUMAVIEW_REPEAT_4K=1" >> "$GITHUB_ENV"
-
-      - name: Compare 64 launches of each verified Windows package
-        if: runner.os == 'Windows' && env.LUMAVIEW_REPEAT_4K == '1'
-        run: |
-          python scripts/compare_native.py --archive "$RUNNER_TEMP/lumaview-057.zip" \
-            --repeat-4k "$RUNNER_TEMP/lumaview-f0e4943.zip" --output target/validation/repeat-4k.json
 
       - name: Exercise native windows and read back Metal or Direct3D textures
         if: runner.os != 'Linux' && runner.environment == 'github-hosted'
@@ -248,7 +204,7 @@ jobs:
       - name: Verify ten thousand numbered textures and native readbacks
         if: >-
           runner.os != 'Linux' && runner.environment == 'github-hosted' &&
-          github.repository == 'wudi341/LumaView' && github.event.repository.private &&
+          github.repository == 'wudi341/LumaView' &&
           github.ref == 'refs/heads/main' &&
           (inputs.endurance || (github.event_name == 'push' && contains(github.event.head_commit.message, '[endurance]')))
         run: |
@@ -261,8 +217,8 @@ jobs:
             python3 scripts/bench_gallery_native.py --endurance 10000 --binary target/release/lumaview --output target/validation/endurance.json
           fi
 
-      - name: Keep private measurements and test-fixture readbacks
-        if: always() && runner.os != 'Linux' && github.event.repository.private && github.event_name != 'pull_request'
+      - name: Keep generated measurements and test-fixture readbacks
+        if: always() && runner.os != 'Linux' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: verification-${{ matrix.arch }}-${{ github.sha }}
@@ -270,11 +226,24 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
-      - name: Store private test build
-        if: github.event.repository.private && github.event_name != 'pull_request'
+      - name: Store verified desktop build
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: LumaView-${{ matrix.arch }}-${{ github.sha }}
-          path: dist/
+          path: |
+            dist/LumaView-*.tar.gz
+            dist/LumaView-*.app.zip
+            dist/LumaView-*.dmg
+            dist/LumaView-*.sha256
+            dist/LumaView-*-setup.exe
+            dist/LumaView-*-portable.zip
+            dist/LumaView.exe
+            dist/SHA256SUMS.txt
+            dist/LICENSE
+            dist/README.md
+            dist/THIRD_PARTY.md
+            dist/THIRD-PARTY-NOTICES.txt
+            dist/RUST-COPYRIGHT.html
           retention-days: 14
           if-no-files-found: error

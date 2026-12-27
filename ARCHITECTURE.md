@@ -61,11 +61,11 @@
 
 目录扫描及预取直接比较扩展名，支持 JPG、JPEG、JFIF、JPE 的大小写变体。扩展名只用于发现和调度，解码器仍通过内容识别文件。Windows 注册当前用户的打开方式。macOS 声明备用查看器角色。Linux 以 MIME 类型标识支持的图像。
 
-`.cargo/config.toml` 只设置 x86_64-pc-windows-msvc 的 crt-static 目标特性。Windows 打包使用 Visual Studio 自带的 dumpbin 核对最终程序导入表。macOS 由 lipo、codesign 和 hdiutil 检查架构、临时签名和镜像。Linux 桌面入口由 desktop-file-validate 检查。工作流只在私有仓库的非 PR 运行中保存通过测试的构建包。
+`.cargo/config.toml` 只设置 x86_64-pc-windows-msvc 的 crt-static 目标特性。Windows 打包使用 Visual Studio 自带的 dumpbin 核对最终程序导入表。macOS 由 lipo、codesign 和 hdiutil 检查架构、临时签名和镜像。Linux 桌面入口由 desktop-file-validate 检查。工作流仅在 main 的非 PR 运行中保存通过测试的构建包。打包前读取成品的 --build-info，核对版本、运行平台、编译选项和随包许可。
 
 ## 扩展格式
 
-HEIF 容器按 ftyp 检测，通过 heifer 1.11.0 的只解码功能读取静态主图。预览接口显式传入像素和内存上限，限制为一个工作线程。HEIF 容器自身的裁剪、旋转与反射由解码器应用。SVG 复用 GPUI 依赖的 resvg 0.49.0，按显示尺寸重绘，限制 4 MiB 和 64,000 个 XML 节点，禁用外部引用与 DTD。解码结果携带缩放方式。含滤镜的 SVG 最长边限制为 2048 像素，其他 SVG 为 4096。检查 XML 与展开后的嵌套深度、遍历节点数，将同时存在的隔离层、蒙版与滤镜中间结果纳入 128 MiB 的像素开销估算。复杂文档按此进一步下调最长边。该估算不包括字体、路径和渲染库的全部临时分配。缓存按文档自身上限判断是否需要重绘。JPEG 和逐行 PNG 从同次解码的 EXIF 块提取有限的展示字段，不在缓存里保留完整的 EXIF。其他容器由信息面板按需读取最多 8 MiB 前缀，前后检查文件版本。JPEG 的方向读取和变换独立于信息面板。
+默认只启用 AVIF，HEIC 解码器由 heic 特性单独控制。默认目录扫描不列出 .heic 和 .heif，直接打开 HEIC 时明确提示版本限制。HEIF 容器按 ftyp 检测，通过 heifer 1.11.0 的只解码功能读取静态主图。预览接口显式传入像素和内存上限，限制为一个工作线程。HEIF 容器自身的裁剪、旋转与反射由解码器应用。SVG 复用 GPUI 依赖的 resvg 0.49.0，按显示尺寸重绘，限制 4 MiB 和 64,000 个 XML 节点，禁用外部引用与 DTD。解码结果携带缩放方式。含滤镜的 SVG 最长边限制为 2048 像素，其他 SVG 为 4096。检查 XML 与展开后的嵌套深度、遍历节点数，将同时存在的隔离层、蒙版与滤镜中间结果纳入 128 MiB 的像素开销估算。复杂文档按此进一步下调最长边。该估算不包括字体、路径和渲染库的全部临时分配。缓存按文档自身上限判断是否需要重绘。JPEG 和逐行 PNG 从同次解码的 EXIF 块提取有限的展示字段，不在缓存里保留完整的 EXIF。其他容器由信息面板按需读取最多 8 MiB 前缀，前后检查文件版本。JPEG 的方向读取和变换独立于信息面板。
 
 ## 色彩处理
 

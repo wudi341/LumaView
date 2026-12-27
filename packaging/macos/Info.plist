@@ -9,8 +9,10 @@
     <key>CFBundleExecutable</key><string>LumaView</string>
     <key>CFBundleIconFile</key><string>LumaView.icns</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>@VERSION@</string>
-    <key>CFBundleVersion</key><string>@VERSION@</string>
+    <key>CFBundleShortVersionString</key><string>@SHORT_VERSION@</string>
+    <key>CFBundleVersion</key><string>@BUILD_VERSION@</string>
+    <key>LumaViewVersion</key><string>@VERSION@</string>
+    <key>NSHumanReadableCopyright</key><string>Copyright © 2026 LumaView contributors</string>
     <key>CFBundleDevelopmentRegion</key><string>en</string>
     <key>CFBundleLocalizations</key><array><string>en</string><string>zh-Hans</string></array>
     <key>LSApplicationCategoryType</key><string>public.app-category.photography</string>
@@ -27,7 +29,7 @@
             <array>
                 <string>public.jpeg</string><string>public.png</string><string>org.webmproject.webp</string>
                 <string>com.microsoft.bmp</string><string>com.compuserve.gif</string><string>public.tiff</string>
-                <string>com.microsoft.ico</string><string>public.heic</string><string>public.heif</string>
+                <string>com.microsoft.ico</string>
                 <string>public.avif</string><string>public.svg-image</string>
             </array>
             <key>CFBundleTypeExtensions</key>
@@ -35,7 +37,7 @@
                 <string>jpg</string><string>jpeg</string><string>jfif</string><string>jpe</string>
                 <string>png</string><string>apng</string><string>webp</string>
                 <string>bmp</string><string>gif</string><string>tif</string><string>tiff</string>
-                <string>ico</string><string>heic</string><string>heif</string><string>avif</string><string>svg</string>
+                <string>ico</string><string>avif</string><string>svg</string>
             </array>
         </dict>
         <dict>

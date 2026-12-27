@@ -37,6 +37,12 @@ pub(super) fn heif(
     request: &Request,
 ) -> Result<Decoded> {
     let info = heifer::read_info_reader(&mut input).context("Invalid HEIF header")?;
+    #[cfg(not(feature = "heic"))]
+    ensure!(
+        !matches!(info.kind, heifer::FileKind::Heic)
+            && !matches!(&info.item_type.0, b"hvc1" | b"hev1"),
+        "HEIC decoding is not enabled in this build"
+    );
     check_size(info.width, info.height, request)?;
     let edge = request.output_edge(info.width, info.height);
     let budget = request.raster_budget();

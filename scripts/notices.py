@@ -1,16 +1,35 @@
 #!/usr/bin/env python3
-"""Collect shipped Rust libraries' declared licenses and packaged notices."""
+"""Assemble license texts from the same locked graph as the desktop binary."""
+import argparse
 import json
 from pathlib import Path
+import shutil
 import subprocess
-import sys
+from xml.etree import ElementTree
 
 
-def cargo_metadata():
+NOTICES = Path(__file__).resolve().parents[1] / "packaging/notices"
+NESTED = {
+    "regex-syntax": ["src/unicode_tables/LICENSE-UNICODE"],
+    "tracing-core": ["src/spin/LICENSE"],
+    "wayland-protocols": ["protocols/COPYING"],
+    "wayland-protocols-plasma": [
+        "plasma-wayland-protocols/COPYING.LIB",
+        "plasma-wayland-protocols/src/protocols/blur.xml",
+    ],
+    "freetype-sys": [
+        "freetype2/docs/FTL.TXT", "freetype2/src/bdf/README", "freetype2/src/pcf/README",
+    ],
+}
+
+
+def cargo_metadata(features=()):
     version = subprocess.check_output(["rustc", "-vV"], text=True)
     host = next(line.split()[1] for line in version.splitlines() if line.startswith("host:"))
-    data = subprocess.check_output(["cargo", "metadata", "--format-version", "1", "--locked",
-                                    "--filter-platform", host])
+    command = ["cargo", "metadata", "--format-version", "1", "--locked", "--filter-platform", host]
+    if features:
+        command += ["--features", ",".join(features)]
+    data = subprocess.check_output(command)
     return host, json.loads(data)
 
 
@@ -48,48 +67,97 @@ def notice_files(package):
             files.add(path)
     for path in sorted(files):
         if path.is_symlink() or not path.resolve().is_relative_to(root.resolve()):
-            continue
-        yield path.relative_to(root), path.read_text(encoding="utf-8", errors="replace").strip()
+            raise ValueError(f"Unsafe license file for {package['name']}")
+        text = path.read_text(encoding="utf-8").strip()
+        if not text:
+            raise ValueError(f"Empty license file for {package['name']}")
+        yield path.relative_to(root), text
+
+
+def supplemental(package):
+    """Include terms not visible in the crate's SPDX field or top-level files."""
+    root = Path(package["manifest_path"]).parent
+    name = package["name"]
+    for path in NESTED.get(name, ()):
+        yield path, (root / path).read_text(encoding="utf-8")
+    if name == "option-ext" and package["version"] == "0.2.0":
+        # Supply the unmodified Source Code Form offline as well as the exact upstream URL.
+        yield "MPL-2.0 source", (
+            "This component remains available under the Mozilla Public License 2.0.\n"
+            "https://static.crates.io/crates/option-ext/option-ext-0.2.0.crate\n"
+            "SHA-256 04744f49eae99ab78e0d5c0b603ab218f515ea8cfe5a456d7629ad883a3b6e7d\n"
+            "The following files reproduce its unmodified source. Use Cargo.toml.orig as Cargo.toml."
+        )
+        for path in ["Cargo.toml.orig", "README.md", "src/lib.rs", "src/impl.rs"]:
+            yield path, (root / path).read_text(encoding="utf-8")
+    elif package["license"] == "MPL-2.0":
+        raise ValueError(f"Review source distribution for {name} {package['version']}")
+    if name == "self_cell":
+        yield "License choice", "LumaView uses this crate under Apache-2.0."
+    if name == "freetype-sys":
+        yield "FreeType License", ("Portions of this software are copyright © 2023 The FreeType "
+                                  "Project (www.freetype.org). All rights reserved.")
+        header = (root / "freetype2/src/gzip/zlib.h").read_text(encoding="utf-8")
+        yield "FreeType bundled zlib", header[:header.index("*/") + 2]
+    if name == "wayland-protocols":
+        # The XML files carry separate contributor attributions.
+        for path in sorted((root / "protocols").rglob("*.xml")):
+            text = ElementTree.parse(path).findtext("copyright")
+            if text:
+                yield path.relative_to(root), text.strip()
+
+
+def render(rows, host, out):
+    extra = json.loads((NOTICES / "index.json").read_text(encoding="utf-8"))
+    print(f"LumaView · Third-party notices · {host}\n", file=out)
+    print("The MIT license for LumaView does not replace the terms below.", file=out)
+    print("See RUST-COPYRIGHT.html for the Rust standard library.\n", file=out)
+    for package in rows:
+        name = package["name"]
+        version = package["version"]
+        key = f"{name}@{version}"
+        print("=" * 72, file=out)
+        print(name, version, package["license"] or "See license file", file=out)
+        print(f"https://crates.io/crates/{name}/{version}", file=out)
+        if package["repository"]:
+            print(package["repository"], file=out)
+        files = list(notice_files(package))
+        if not files:
+            record = extra.get(key)
+            if not record:
+                raise ValueError(f"Missing upstream notice for {key}. Review before packaging.")
+            print(record["url"], file=out)
+            path = NOTICES / record["file"]
+            files.append((path.name, path.read_text(encoding="utf-8")))
+            if record["file"] == "objc2.txt":
+                print("Authors listed in the manifest:", ", ".join(package["authors"]), file=out)
+                files.append(("MIT terms", (NOTICES / "mit-terms.txt").read_text(encoding="utf-8")))
+        files.extend(supplemental(package))
+        for path, text in files:
+            if not text.strip():
+                raise ValueError(f"Empty notice for {key} at {path}")
+            print(f"\n{path}\n{text}\n", file=out)
 
 
 def main():
-    host, tree = cargo_metadata()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("destination", type=Path)
+    parser.add_argument("--features", action="append", default=[])
+    args = parser.parse_args()
+    host, tree = cargo_metadata(args.features)
     rows = dependencies(tree)
-    destination = Path(sys.argv[1])
+    destination = args.destination
     destination.parent.mkdir(parents=True, exist_ok=True)
-    root = Path(__file__).resolve().parents[1] / "packaging/notices"
-    extra = json.loads((root / "index.json").read_text())
-    mit = (root / "mit-terms.txt").read_text()
-    count = 0
-    with destination.open("w", encoding="utf-8", newline="\n") as out:
-        print(f"LumaView · Third-party notices · {host}\n", file=out)
-        print("Generated from the locked normal Cargo dependency graph.\n", file=out)
-        for package in rows:
-            name = package["name"]
-            version = package["version"]
-            print("=" * 72, file=out)
-            print(name, version, package["license"] or "See license file", file=out)
-            print(f"https://crates.io/crates/{name}/{version}", file=out)
-            if package["repository"]:
-                print(package["repository"], file=out)
-            files = list(notice_files(package))
-            if not files:
-                record = extra.get(f"{name}@{version}")
-                if record:
-                    print(record["url"], file=out)
-                    path = root / record["file"]
-                    files.append((path.name, path.read_text(encoding="utf-8")))
-                if not files or record["file"] == "objc2.txt":
-                    if not files:
-                        count += 1
-                        print(f"Review original notices for {name} {version}", file=sys.stderr)
-                    if "MIT" in str(package["license"]):
-                        if package["authors"]:
-                            print("Authors listed in the manifest:", ", ".join(package["authors"]), file=out)
-                        files.append(("MIT terms · https://spdx.org/licenses/MIT.html", mit))
-            for path, text in files:
-                print(f"\n{path}\n{text}\n", file=out)
-    print(f"{len(rows)} packages, {count} requiring upstream attribution review")
+    sysroot = Path(subprocess.check_output(["rustc", "--print", "sysroot"], text=True).strip())
+    library = sysroot / "share/doc/rust/COPYRIGHT-library.html"
+    if not library.is_file():
+        raise SystemExit("Use a Rust Stable toolchain with the standard library copyright file.")
+    temporary = destination.with_suffix(".part")
+    with temporary.open("w", encoding="utf-8", newline="\n") as out:
+        render(rows, host, out)
+    shutil.copyfile(library, destination.with_name("RUST-COPYRIGHT.html"))
+    temporary.replace(destination)
+    print(f"Collected notices for {len(rows)} normal dependencies on {host} and the Rust standard library.")
 
 
 if __name__ == "__main__":

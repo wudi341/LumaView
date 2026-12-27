@@ -20,10 +20,16 @@ fn jpeg_aliases_are_sorted_and_decoded_in_folders() -> anyhow::Result<()> {
         assert_eq!(decode::load(&path)?.dimensions, (65, 49));
     }
     for suffix in [
-        "png", "WEBP", "gif", "tiff", "TIF", "bmp", "ico", "heic", "heif", "avif", "svg", "apng",
+        "png", "WEBP", "gif", "tiff", "TIF", "bmp", "ico", "avif", "svg", "apng",
     ] {
         let path = temp.path().join(format!("test.{suffix}"));
         assert!(is_candidate(&path) && !jpeg_path(&path), "{suffix}");
+    }
+    for name in ["photo.HeIC", "photo.heif"] {
+        assert_eq!(
+            is_candidate(&temp.path().join(name)),
+            cfg!(feature = "heic")
+        );
     }
     for name in ["pic.jpg.tmp", "pic", "pic.pdf", "x.notjpg", "abc.tga"] {
         assert!(!is_candidate(&temp.path().join(name)));

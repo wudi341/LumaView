@@ -1,12 +1,17 @@
 [package]
 name = "lumaview"
-version = "1.0.0"
+version = "1.0.0-beta.1"
 edition = "2024"
 publish = false
+license = "MIT"
+repository = "https://github.com/wudi341/LumaView"
 description = "An offline, native image viewer for macOS, Windows and Linux"
 
 [features]
 default = ["desktop"]
+# The separately licensed HEVC patent landscape varies by jurisdiction.
+# Keep the implementation available to source builders who opt in.
+heic = ["heifer/heic"]
 runtime-shaders = ["gpui_platform/runtime_shaders"]
 # Separate native renderer checks. Never enable in packaged builds.
 native-session = [
@@ -23,7 +28,7 @@ desktop = [
 
 [dependencies]
 anyhow = "1.0.105"
-heifer = { version = "=1.11.0", default-features = false, features = ["heic", "avif"] }
+heifer = { version = "=1.11.0", default-features = false, features = ["avif"] }
 resvg = { version = "=0.49.0", default-features = false, features = ["text", "system-fonts"] }
 kamadak-exif = "=0.6.2"
 moxcms = "=0.8.2"

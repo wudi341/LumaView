@@ -4,6 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 test "$(uname -m)" = arm64
+python3 scripts/check_build.py target/release/lumaview
 version=$(awk -F'"' '/^version = / {print $2;exit}' Cargo.toml)
 name="LumaView-$version-macos-arm64"
 mkdir -p dist
@@ -16,7 +17,11 @@ install -m755 target/release/lumaview "$bundle/Contents/MacOS/LumaView"
 xcrun strip -x "$bundle/Contents/MacOS/LumaView"
 wc -c target/release/lumaview "$bundle/Contents/MacOS/LumaView"
 test "$(lipo -archs "$bundle/Contents/MacOS/LumaView")" = arm64
-sed "s/@VERSION@/$version/g" packaging/macos/Info.plist > "$bundle/Contents/Info.plist"
+short_version=${version%%-*}
+build_version=${version/-beta./b}
+[[ "$build_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(b[1-9][0-9]{0,2})?$ ]]
+sed -e "s/@VERSION@/$version/g" -e "s/@SHORT_VERSION@/$short_version/g" \
+    -e "s/@BUILD_VERSION@/$build_version/g" packaging/macos/Info.plist > "$bundle/Contents/Info.plist"
 plutil -lint "$bundle/Contents/Info.plist"
 target/release/examples/icons "$staging/source"
 for edge in 16 32 128 256 512; do
@@ -24,7 +29,8 @@ for edge in 16 32 128 256 512; do
     cp "$staging/source/lumaview-$((edge * 2)).png" "$icons/icon_${edge}x${edge}@2x.png"
 done
 iconutil -c icns "$icons" -o "$bundle/Contents/Resources/LumaView.icns"
-cp target/THIRD-PARTY-NOTICES.txt "$bundle/Contents/Resources/"
+cp LICENSE THIRD_PARTY.md target/THIRD-PARTY-NOTICES.txt target/RUST-COPYRIGHT.html "$bundle/Contents/Resources/"
+cp packaging/QUICKSTART.md "$bundle/Contents/Resources/README.md"
 codesign --force --sign - --timestamp=none "$bundle"
 codesign --verify --strict "$bundle"
 "$bundle/Contents/MacOS/LumaView" --version | grep -F "LumaView $version"

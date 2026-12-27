@@ -5,11 +5,16 @@ use lumaview::{
 use std::{fs, path::Path};
 
 #[test]
-fn reads_independently_encoded_avif_and_heic() -> anyhow::Result<()> {
+fn reads_independently_encoded_stills_for_enabled_codecs() -> anyhow::Result<()> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
     let files = Catalog::scan(&root, None, |_| true)?;
-    assert_eq!(files.len(), 2);
-    for (name, format) in [("tiles.avif", Format::Avif), ("tiles.heic", Format::Heic)] {
+    let samples = [
+        ("tiles.avif", Format::Avif),
+        #[cfg(feature = "heic")]
+        ("tiles.heic", Format::Heic),
+    ];
+    assert_eq!(files.len(), samples.len());
+    for (name, format) in samples {
         let path = root.join(name);
         let raw = fs::read(&path)?;
         for edge in [32, 100] {
@@ -37,6 +42,24 @@ fn reads_independently_encoded_avif_and_heic() -> anyhow::Result<()> {
         }
         assert_eq!(raw, fs::read(path)?);
     }
+    Ok(())
+}
+
+#[cfg(not(feature = "heic"))]
+#[test]
+fn heic_is_reported_as_disabled_even_with_an_avif_extension() -> anyhow::Result<()> {
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("renamed.avif");
+    let original = include_bytes!("fixtures/tiles.heic");
+    fs::write(&path, original)?;
+    let error = decode::load(&path)
+        .err()
+        .expect("HEVC decoder must be absent");
+    assert_eq!(
+        error.to_string(),
+        "HEIC decoding is not enabled in this build"
+    );
+    assert_eq!(fs::read(path)?, original);
     Ok(())
 }
 

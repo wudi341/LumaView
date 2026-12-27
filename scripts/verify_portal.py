@@ -52,7 +52,7 @@ def run(backend, binary, libexec, temp, reveal):
     album.mkdir(parents=True)
     target = album / "图 2 #.avif"
     next_image = album / "图 10 #.gif"
-    for src, dest in [("tiles.heic", album / "图 1 #.heic"), ("tiles.avif", target),
+    for src, dest in [("rgb/tiles.png", album / "图 1 #.png"), ("tiles.avif", target),
                       ("animated/rgb.gif", next_image)]:
         shutil.copyfile(ROOT / "tests/fixtures" / src, dest)
 

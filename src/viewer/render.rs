@@ -280,6 +280,7 @@ fn translate_error(error: &str) -> &'static str {
         "Cannot read this folder" => "无法读取此文件夹",
         "Cannot access this file" | "Cannot open this file" => "无法打开文件，请检查路径与权限",
         "Unknown or unsupported image format" => "无法识别或暂不支持此图片格式",
+        "HEIC decoding is not enabled in this build" => "此版本未启用 HEIC 解码",
         "File dialog unavailable. Drop a local image here." => {
             "无法打开选择器，请将图片或文件夹拖到这里"
         }

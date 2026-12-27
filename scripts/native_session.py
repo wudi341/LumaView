@@ -31,7 +31,7 @@ def main():
         album = root / "Local images"
         album.mkdir()
         for source, target in [
-            ("tiles.heic", "图 1 #.heic"),
+            ("rgb/tiles.png", "图 1 #.png"),
             ("tiles.avif", "图 2 #.avif"),
             ("animated/rgb.gif", "图 10 #.gif"),
         ]:

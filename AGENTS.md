@@ -1,6 +1,7 @@
 # LumaView 开发约定
 
-- 只在 LumaView 工作树开发。提交前核对 origin 与 main，保留用户修改，禁止强推。当前仓库私有，未经授权不发布或修改可见性。
+- 只在 LumaView 工作树开发。提交前核对 origin 与 main，保留用户修改，禁止强推。仓库在隐私核验通过前保持私有。历史重写或强推仅限用户针对具体操作另行授权的情况。不要自行发布稳定版。
+- 新提交使用 GitHub noreply 隐私邮箱。推送前核对作者、提交者、提交说明和暂存文件。禁止将个人地址、原始工单、凭据、原始 Actions 元数据或旧历史备份提交到仓库。
 - 使用 Rust Stable，提交 Cargo.lock。桌面应用使用 GPUI，保持离线、无遥测、只读原图。避免 unsafe、隐式 panic、大型依赖和 UI 线程解码。
 - 模型与纯逻辑应能通过 `cargo test --no-default-features` 执行。处理不可信图片时验证尺寸、字节、溢出、帧数和失败路径。窗口关闭或请求被替换后不要写入过期结果。
 - 提交前运行 `cargo fmt --check`、`cargo clippy --locked --all-targets -- -D warnings`、`cargo test --locked`。有界面改动时实际检查交互。里程碑检查 release 构建。
@@ -13,3 +14,4 @@
 - Windows 系统对话框测试必须限于托管临时桌面和刚刚启动的测试进程。只操作经 PID 确认的原生文件选择框，不向其他程序发送输入。
 - 修改快速切图或显示比例时，同时验证预览响应和静止后的完整细节。原生比例的渲染回读与 GPUI 测试接口覆盖的比例要分开报告。
 - 对照旧版程序前先核实目标仓库、提交和原始归档 SHA-256。只从可信的本仓库构建取样，下载步骤与执行步骤分开，不将 GitHub 凭据传给被测程序。
+- 打包前执行 `cargo deny --locked check licenses sources` 和 `python3 -m unittest discover -s scripts`。核对 `--build-info`，分发版不得启用 `heic` 或 `native-session`。变更依赖时复核嵌套许可、随包源码义务、目标平台数量和第三方声明。

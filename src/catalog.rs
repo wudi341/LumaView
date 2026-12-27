@@ -22,9 +22,10 @@ pub fn jpeg_path(path: &Path) -> bool {
 pub fn is_candidate(path: &Path) -> bool {
     path.extension().is_some_and(|ext| {
         jpeg_suffix(ext)
+            || (cfg!(feature = "heic")
+                && (ext.eq_ignore_ascii_case("heic") || ext.eq_ignore_ascii_case("heif")))
             || [
-                "png", "webp", "gif", "tif", "tiff", "bmp", "ico", "heic", "heif", "avif", "svg",
-                "apng",
+                "png", "webp", "gif", "tif", "tiff", "bmp", "ico", "avif", "svg", "apng",
             ]
             .iter()
             .any(|s| ext.eq_ignore_ascii_case(s))

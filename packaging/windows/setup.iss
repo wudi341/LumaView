@@ -6,6 +6,9 @@
 AppId={{AF9A15EB-F2EB-454C-AED9-9BF65216DE69}
 AppName=LumaView
 AppVersion={#AppVersion}
+VersionInfoVersion={#NumericVersion}
+VersionInfoTextVersion={#AppVersion}
+VersionInfoProductTextVersion={#AppVersion}
 AppPublisher=LumaView
 DefaultDirName={localappdata}\Programs\LumaView
 PrivilegesRequired=lowest
@@ -23,6 +26,10 @@ DisableProgramGroupPage=yes
 [Files]
 Source: "..\..\target\release\lumaview.exe"; DestDir: "{app}"; DestName: "LumaView.exe"; Flags: ignoreversion
 Source: "..\..\target\THIRD-PARTY-NOTICES.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\target\RUST-COPYRIGHT.html"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\THIRD_PARTY.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\QUICKSTART.md"; DestDir: "{app}"; DestName: "README.md"; Flags: ignoreversion
 
 [Icons]
 Name: "{userprograms}\LumaView"; Filename: "{app}\LumaView.exe"
@@ -43,7 +50,5 @@ Root: HKCU; Subkey: "Software\Classes\.gif\OpenWithProgids"; ValueType: string; 
 Root: HKCU; Subkey: "Software\Classes\.tif\OpenWithProgids"; ValueType: string; ValueName: "LumaView.Image"; ValueData: ""; Flags: uninsdeletevalue
 Root: HKCU; Subkey: "Software\Classes\.tiff\OpenWithProgids"; ValueType: string; ValueName: "LumaView.Image"; ValueData: ""; Flags: uninsdeletevalue
 Root: HKCU; Subkey: "Software\Classes\.ico\OpenWithProgids"; ValueType: string; ValueName: "LumaView.Image"; ValueData: ""; Flags: uninsdeletevalue
-Root: HKCU; Subkey: "Software\Classes\.heic\OpenWithProgids"; ValueType: string; ValueName: "LumaView.Image"; ValueData: ""; Flags: uninsdeletevalue
-Root: HKCU; Subkey: "Software\Classes\.heif\OpenWithProgids"; ValueType: string; ValueName: "LumaView.Image"; ValueData: ""; Flags: uninsdeletevalue
 Root: HKCU; Subkey: "Software\Classes\.avif\OpenWithProgids"; ValueType: string; ValueName: "LumaView.Image"; ValueData: ""; Flags: uninsdeletevalue
 Root: HKCU; Subkey: "Software\Classes\.svg\OpenWithProgids"; ValueType: string; ValueName: "LumaView.Image"; ValueData: ""; Flags: uninsdeletevalue

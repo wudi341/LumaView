@@ -44,10 +44,10 @@ def formats(binary):
             (fixtures / "animated/rgb.apng", "64x48"),
             (fixtures / "animated/rgb.gif", "64x48"),
             (fixtures / "animated/rgb.webp", "64x48"),
-            (fixtures / "tiles.avif", "64x48"),
+            (fixtures / "rgb/tiles.png", "64x48"),
             (ROOT / "packaging/windows/lumaview.ico", "256x256"),
         ]
-        # The base probe already checks HEIC, PNG and SVG.
+        # The base probe already checks AVIF, PNG and SVG.
         damaged = album / "damaged.jpg"
         damaged.write_bytes(b"\xff\xd8\xff\xe0")
         oversized = album / "oversized.gif"
@@ -147,7 +147,7 @@ def main():
     args = parser.parse_args()
     binary = args.binary.resolve(strict=True)
     print(f"Checking {binary}", flush=True)
-    fixtures = [ROOT / "tests/fixtures/tiles.heic", ROOT / "assets/lumaview-192.png",
+    fixtures = [ROOT / "tests/fixtures/tiles.avif", ROOT / "assets/lumaview-192.png",
                 ROOT / "assets/lumaview.svg"]
     sizes = ["64x48", "192x192", "512x512"]
     for count, flag in [(1, "--check-window"), (3, "--check-windows")]:

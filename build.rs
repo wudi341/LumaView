@@ -11,11 +11,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         fs::write(
             out.join("lumaview-version.h"),
             format!(
-                "#define LV_VERSION {},{},{},0\n#define LV_VERSION_STRING \"{}\"\n",
+                "#define LV_VERSION {},{},{},0\n#define LV_VERSION_STRING \"{}\"\n#define LV_FILE_FLAGS {}\n",
                 env!("CARGO_PKG_VERSION_MAJOR"),
                 env!("CARGO_PKG_VERSION_MINOR"),
                 env!("CARGO_PKG_VERSION_PATCH"),
                 env!("CARGO_PKG_VERSION"),
+                if env!("CARGO_PKG_VERSION_PRE").is_empty() {
+                    "0x0L"
+                } else {
+                    "0x2L" // VS_FF_PRERELEASE
+                },
             ),
         )?;
         embed_resource::compile(

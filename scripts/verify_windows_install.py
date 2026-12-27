@@ -12,7 +12,7 @@ from windows_open_with import check_installed
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
-EXTENSIONS = "jpg jpeg jfif jpe png apng webp bmp gif tif tiff ico heic heif avif svg".split()
+EXTENSIONS = "jpg jpeg jfif jpe png apng webp bmp gif tif tiff ico avif svg".split()
 CLASSES = r"Software\Classes"
 PROG_ID = "LumaView.Image"
 ASSOCIATION = CLASSES + "\\" + PROG_ID
@@ -66,7 +66,8 @@ def main():
         try:
             subprocess.run([installer, *FLAGS, "/SP-", "/NOCLOSEAPPLICATIONS",
                             "/NORESTARTAPPLICATIONS", f"/DIR={dest}"], check=True, timeout=120)
-            for name in ("LumaView.exe", "THIRD-PARTY-NOTICES.txt"):
+            for name in ("LumaView.exe", "LICENSE", "THIRD_PARTY.md", "THIRD-PARTY-NOTICES.txt",
+                         "RUST-COPYRIGHT.html", "README.md"):
                 if not filecmp.cmp(DIST / name, dest / name, shallow=False):
                     raise RuntimeError(f"Installed file differs from the portable package: {name}")
             if not shortcut.is_file() or not uninstall.is_file() or not exists(UNINSTALL):
@@ -80,10 +81,10 @@ def main():
             print(f"Verified installed payload, Start menu and {len(EXTENSIONS)} Open With entries.")
             subprocess.run([sys.executable, ROOT / "scripts/probe.py", "--binary", exe],
                            check=True, timeout=90)
-            photo = Path(tmp) / "图 01 #.heic"
+            photo = Path(tmp) / "图 01 #.png"
             second = Path(tmp) / "图 2 #.avif"
             third = Path(tmp) / "图 10 #.gif"
-            shutil.copyfile(ROOT / "tests/fixtures/tiles.heic", photo)
+            shutil.copyfile(ROOT / "tests/fixtures/rgb/tiles.png", photo)
             shutil.copyfile(ROOT / "tests/fixtures/tiles.avif", second)
             shutil.copyfile(ROOT / "tests/fixtures/animated/rgb.gif", third)
             check_installed(exe, (photo, second, third), PROG_ID)
