@@ -1,6 +1,6 @@
 # Testing and acceptance · 构建和验收记录
 
-[Beta verification / Beta 验收](docs/validation/1.0.0-beta.1/README.md) · [Physical devices / 实体设备](docs/ACCEPTANCE.en.md) · [中文预检](#100-beta1-本地预检)
+[Beta verification / Beta 验收](docs/validation/1.0.0-beta.1/5358352/README.md) · [Earlier trials / 早期记录](docs/validation/1.0.0-beta.1/README.md) · [Physical devices / 实体设备](docs/ACCEPTANCE.en.md) · [中文预检](#100-beta1-本地预检)
 
 ## Reproducing the beta checks
 
@@ -91,7 +91,7 @@ cargo build --locked --release
 
 ## 1.0.0-beta.1 本地预检
 
-[三端 CI 成品与散列](docs/validation/1.0.0-beta.1/README.md) · [仓库审查](docs/SECURITY-REVIEW.md) · [实体设备要求](docs/ACCEPTANCE.md)
+[三端 CI 成品与散列](docs/validation/1.0.0-beta.1/5358352/README.md) · [仓库审查](docs/SECURITY-REVIEW.md) · [实体设备要求](docs/ACCEPTANCE.md)
 
 Debian 13 云端 x86_64，Rust 1.101.0。首个私有候选包默认与 Release 各 78 项测试，无桌面 59 项。增加快速切换、预取恢复与整数像素边界测试后，默认与 Release 各 83 项，无桌面 61 项，Python 检查 20 项。可选 HEIC 的 files 与 modern 两套测试另跑 18 项。格式、三个功能组合的严格 Clippy、release 程序与示例构建、许可和来源检查通过。版本及功能由二进制的 `--build-info` 确认。默认依赖图不含 HEVC 解码器。
 

@@ -1,5 +1,13 @@
 # 1.0.0-beta.1 · Package verification / 成品验收
 
+**[Verified build 5358352 and measurements / 已验证构建 5358352 及实测](5358352/README.md)** · [Matching SHA-256 / 对应校验表](5358352/SHA256SUMS.txt)
+
+Several private builds use the same beta filename. Check the revision and use its own manifest. The earlier trials below retain their original hashes and timing boundaries.
+
+多个私有测试构建使用相同的文件名。请确认提交后选用对应的校验表。下方各轮记录保留原始校验值与计时条件。
+
+## First private build · 首次私有构建
+
 [Source / 源码](https://github.com/wudi341/LumaView/commit/9ebe495b658dbee8a349972027ede16582d37bc4) · [Native CI](https://github.com/wudi341/LumaView/actions/runs/52077520726) · [Build provenance / 构建来源](builds.json) · [SHA-256](SHA256SUMS.txt)
 
 **Private candidate, 2026-12-27.** All three hosted jobs passed. This report describes the five exact files in the manifest. Subsequent builds, even with the same version string, must be verified independently. The public release is on hold. Stable acceptance is pending on physical devices.

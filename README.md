@@ -18,7 +18,7 @@ English · [简体中文](README.zh-CN.md) · [Contributing](CONTRIBUTING.md) ·
 | Windows x86-64 | Portable ZIP or per-user installer | Direct3D 11 and system ICU. Unsigned. The installer registers Open With and preserves defaults. |
 | Linux x86-64 | tar.gz | glibc 2.39 or later, desktop libraries and a supported GPU driver. Extract and run `./bin/lumaview`. |
 
-[Verified candidate and timing data](docs/validation/1.0.0-beta.1/README.md) · [Five candidate SHA-256 values](docs/validation/1.0.0-beta.1/SHA256SUMS.txt)
+[Verified build 5358352 and timing data](docs/validation/1.0.0-beta.1/5358352/README.md) · [Five matching SHA-256 values](docs/validation/1.0.0-beta.1/5358352/SHA256SUMS.txt)
 
 Check the [package SHA-256](packaging/README.md#verify-downloads) before running a download. Keep OS security protections enabled.
 

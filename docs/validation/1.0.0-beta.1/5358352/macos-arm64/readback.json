@@ -1,0 +1,64 @@
+{
+  "detail-strip.png": {
+    "bytes": 482,
+    "sha256": "a9bad2d3b257111fb4cbe09f8973fbebffa4ad06b50633c0d4db230fdfa679cb",
+    "pixels": [
+      64,
+      32
+    ],
+    "contrast": 207
+  },
+  "fit-strip.png": {
+    "bytes": 2940,
+    "sha256": "2fb4f60773853ce14ef21a3e6c786109d2257301800697f33429f786b94738ab",
+    "pixels": [
+      64,
+      32
+    ],
+    "contrast": 0
+  },
+  "original.png": {
+    "bytes": 14344,
+    "sha256": "26dfe54f18ad27ace4634d0af109871684e0197174797496ce308a5092a6fd81",
+    "pixels": [
+      980,
+      653
+    ],
+    "red_blue_samples": [
+      [
+        176,
+        55,
+        35,
+        255
+      ],
+      [
+        18,
+        111,
+        157,
+        255
+      ]
+    ]
+  },
+  "rotated.png": {
+    "bytes": 14348,
+    "sha256": "948ab6ed9fb21c76ebd21b2506f8b66f4ff845795eaba546e4762a241517ed85",
+    "pixels": [
+      980,
+      653
+    ],
+    "red_blue_samples": [
+      [
+        176,
+        55,
+        35,
+        255
+      ],
+      [
+        18,
+        111,
+        157,
+        255
+      ]
+    ]
+  }
+}

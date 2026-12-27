@@ -29,6 +29,16 @@ The authenticated repository events and archived benchmark reports still referen
 
 有权限的账户仍能在仓库事件及历史基准记录中看到部分旧提交编号。分别在 Git 对象与仓库提交接口核对全部旧编号，每个接口另用三个已脱敏提交验证访问权限。两个接口均能读取 38 条旧身份信息。已私下申请服务端清理，收到答复后需复查。鉴权失败、限流或超时均不能作为已清除的证据。
 
+### Retained artifacts · 保留的构建附件
+
+At the [5358352 verification](validation/1.0.0-beta.1/5358352/README.md), all 35 remaining workflow artifacts matched their GitHub SHA-256 digests. Local checks included filenames, ZIP and tar members, and targeted searches for the removed address and common credential signatures. No matches were reported. The tested candidate's installer and disk image were also compared against the portable ZIP and app ZIP. The artifact count is a snapshot. Future uploads and expired files change it.
+
+验收构建 5358352 时，保留的 35 份工作流附件均与 GitHub 的 SHA-256 一致。检查了文件名、ZIP 与 tar 成员，并定向搜索原地址的多种编码和常见凭据特征，未报告命中。另将本次候选包的安装器、磁盘镜像与对应 ZIP 内的文件逐项比对。附件数量为检查时的记录，会随上传与到期而变化。
+
+Earlier local test processes could inherit GitHub authentication variables from the developer shell. No use or transmission by the viewer was observed. The verification procedures now remove eight GitHub, Actions and build authentication variables before running local programs. Authenticated downloads remain separate. The isolated X11 format check observed local sockets and no IPv4 or IPv6 socket activity. This check covers the exercised paths only.
+
+早期本地测试进程可能继承开发终端的 GitHub 认证变量，未发现查看器使用或传输这些变量。现将认证下载与程序运行分开，测试前清除八项相关认证变量。独立 X11 格式测试观察到本地套接字，未见 IPv4 或 IPv6 活动。此结论仅限实际运行过的路径。
+
 ## Dependency review · 依赖审查
 
 The [lockfile inventory](validation/1.0.0-beta.1/dependencies.csv) contains 709 external packages. All 709 local crates.io archive hashes matched Cargo.lock. All 20 pinned GitHub license sources matched their local texts. The two remaining supplemental sources were checked against the pathfinder_geometry source headers and the Debian seahash package respectively. See [the distribution review](../THIRD_PARTY.md) for license choices, nested notices, source availability and the optional HEVC decoder.
