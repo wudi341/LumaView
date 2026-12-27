@@ -1,0 +1,417 @@
+{
+  "system": "Linux",
+  "machine": "x86_64",
+  "revision": null,
+  "baseline_revision": "fc56557cd94f928a780e2e28459853d0aab94e8f",
+  "order": [
+    "baseline",
+    "candidate",
+    "candidate",
+    "baseline",
+    "baseline",
+    "candidate",
+    "candidate",
+    "baseline",
+    "baseline",
+    "candidate",
+    "candidate",
+    "baseline",
+    "baseline",
+    "candidate",
+    "candidate",
+    "baseline"
+  ],
+  "sha256": {
+    "baseline": "e999febc63448d4e554ec84b0179e8ffd1b0bd0d534ba9fc0d84b95e3febd8da",
+    "candidate": "cc93da85f776ca918c81e005efa8e4ada9bf8c8cb9170de41ea8cc6b8ec12512"
+  },
+  "photos": {
+    "1920x1080": {
+      "sha256": "ee1d06bb05112ee192dcb64f14ca0adc856468bc6646cf36c0f7a03b280ae4c9",
+      "samples": {
+        "baseline": [
+          {
+            "frame_ms": 209.5,
+            "process_ms": 280.29,
+            "peak_mib": 126.86,
+            "device": "llvmpipe (LLVM 19.1.7, 256 bits)"
+          },
+          {
+            "frame_ms": 183.2,
+            "process_ms": 201.25,
+            "peak_mib": 126.8,
+            "device": "llvmpipe (LLVM 19.1.7, 256 bits)"
+          },
+          {
+            "frame_ms": 182.1,
+            "process_ms": 201.23,
+            "peak_mib": 127.05,
+            "device": "llvmpipe (LLVM 19.1.7, 256 bits)"
+          },
+          {
+            "frame_ms": 205.9,
+            "process_ms": 231.62,
+            "peak_mib": 126.77,
+            "device": "llvmpipe (LLVM 19.1.7, 256 bits)"
+          },
+          {
+            "frame_ms": 186.8,
+            "process_ms": 201.86,
+            "peak_mib": 126.9,
+            "device": "llvmpipe (LLVM 19.1.7, 256 bits)"
+          },
+          {
+            "frame_ms": 259.4,
+            "process_ms": 284.62,
+            "peak_mib": 126.45,
+            "device": "llvmpipe (LLVM 19.1.7, 256 bits)"
+          },
+          {
+            "frame_ms": 186.8,
+            "process_ms": 203.82,
+            "peak_mib": 126.92,
+            "device": "llvmpipe (LLVM 19.1.7, 256 bits)"
+          },
+          {
+            "frame_ms": 192.6,
+            "process_ms": 208.18,
+            "peak_mib": 126.59,
+            "device": "llvmpipe (LLVM 19.1.7, 256 bits)"
+          }
+        ],
+        "candidate": [
+          {
+            "frame_ms": 197.9,
+            "process_ms": 260.74,
+            "peak_mib": 117.47,
+            "device": "llvmpipe (LLVM 19.1.7, 256 bits)",
+            "initial_texture": "1200x675",
+            "viewport_pixels": "980x680",
+            "scale": 1.0
+          },
+          {
+            "frame_ms": 142.4,
+            "process_ms": 187.9,
+            "peak_mib": 116.24,
+            "device": "llvmpipe (LLVM 19.1.7, 256 bits)",
+            "initial_texture": "1200x675",
+            "viewport_pixels": "980x680",
+            "scale": 1.0
+          },
+          {
+            "frame_ms": 126.1,
+            "process_ms": 176.53,
+            "peak_mib": 117.28,
+            "device": "llvmpipe (LLVM 19.1.7, 256 bits)",
+            "initial_texture": "1200x675",
+            "viewport_pixels": "980x680",
+            "scale": 1.0
+          },
+          {
+            "frame_ms": 128.2,
+            "process_ms": 181.36,
+            "peak_mib": 117.65,
+            "device": "llvmpipe (LLVM 19.1.7, 256 bits)",
+            "initial_texture": "1200x675",
+            "viewport_pixels": "980x680",
+            "scale": 1.0
+          },
+          {
+            "frame_ms": 119.8,
+            "process_ms": 159.07,
+            "peak_mib": 117.59,
+            "device": "llvmpipe (LLVM 19.1.7, 256 bits)",
+            "initial_texture": "1200x675",
+            "viewport_pixels": "980x680",
+            "scale": 1.0
+          },
+          {
+            "frame_ms": 125.3,
+            "process_ms": 167.9,
+            "peak_mib": 117.43,
+            "device": "llvmpipe (LLVM 19.1.7, 256 bits)",
+            "initial_texture": "1200x675",
+            "viewport_pixels": "980x680",
+            "scale": 1.0
+          },
+          {
+            "frame_ms": 143.3,
+            "process_ms": 190.32,
+            "peak_mib": 117.39,
+            "device": "llvmpipe (LLVM 19.1.7, 256 bits)",
+            "initial_texture": "1200x675",
+            "viewport_pixels": "980x680",
+            "scale": 1.0
+          },
+          {
+            "frame_ms": 141.4,
+            "process_ms": 182.68,
+            "peak_mib": 117.29,
+            "device": "llvmpipe (LLVM 19.1.7, 256 bits)",
+            "initial_texture": "1200x675",
+            "viewport_pixels": "980x680",
+            "scale": 1.0
+          }
+        ]
+      }
+    },
+    "3840x2160": {
+      "sha256": "55c345c773624dcf928e881a1dedaa115b293eafca9a30accd42961329d1a54c",
+      "samples": {
+        "baseline": [
+          {
+            "frame_ms": 237.9,
+            "process_ms": 255.55,
+            "peak_mib": 130.7,
+            "device": "llvmpipe (LLVM 19.1.7, 256 bits)"
+          },
+          {
+            "frame_ms": 211.3,
+            "process_ms": 232.79,
+            "peak_mib": 130.96,
+            "device": "llvmpipe (LLVM 19.1.7, 256 bits)"
+          },
+          {
+            "frame_ms": 225.9,
+            "process_ms": 371.27,
+            "peak_mib": 130.75,
+            "device": "llvmpipe (LLVM 19.1.7, 256 bits)"
+          },
+          {
+            "frame_ms": 204.8,
+            "process_ms": 228.32,
+            "peak_mib": 130.93,
+            "device": "llvmpipe (LLVM 19.1.7, 256 bits)"
+          },
+          {
+            "frame_ms": 208.5,
+            "process_ms": 224.5,
+            "peak_mib": 131.09,
+            "device": "llvmpipe (LLVM 19.1.7, 256 bits)"
+          },
+          {
+            "frame_ms": 206.8,
+            "process_ms": 223.76,
+            "peak_mib": 130.73,
+            "device": "llvmpipe (LLVM 19.1.7, 256 bits)"
+          },
+          {
+            "frame_ms": 223.5,
+            "process_ms": 241.61,
+            "peak_mib": 131.2,
+            "device": "llvmpipe (LLVM 19.1.7, 256 bits)"
+          },
+          {
+            "frame_ms": 263.6,
+            "process_ms": 308.09,
+            "peak_mib": 131.33,
+            "device": "llvmpipe (LLVM 19.1.7, 256 bits)"
+          }
+        ],
+        "candidate": [
+          {
+            "frame_ms": 126.7,
+            "process_ms": 167.83,
+            "peak_mib": 121.61,
+            "device": "llvmpipe (LLVM 19.1.7, 256 bits)",
+            "initial_texture": "1440x810",
+            "viewport_pixels": "980x680",
+            "scale": 1.0
+          },
+          {
+            "frame_ms": 125.9,
+            "process_ms": 170.99,
+            "peak_mib": 121.74,
+            "device": "llvmpipe (LLVM 19.1.7, 256 bits)",
+            "initial_texture": "1440x810",
+            "viewport_pixels": "980x680",
+            "scale": 1.0
+          },
+          {
+            "frame_ms": 158.3,
+            "process_ms": 212.43,
+            "peak_mib": 121.16,
+            "device": "llvmpipe (LLVM 19.1.7, 256 bits)",
+            "initial_texture": "1440x810",
+            "viewport_pixels": "980x680",
+            "scale": 1.0
+          },
+          {
+            "frame_ms": 135.9,
+            "process_ms": 185.59,
+            "peak_mib": 121.41,
+            "device": "llvmpipe (LLVM 19.1.7, 256 bits)",
+            "initial_texture": "1440x810",
+            "viewport_pixels": "980x680",
+            "scale": 1.0
+          },
+          {
+            "frame_ms": 133.4,
+            "process_ms": 198.22,
+            "peak_mib": 121.28,
+            "device": "llvmpipe (LLVM 19.1.7, 256 bits)",
+            "initial_texture": "1440x810",
+            "viewport_pixels": "980x680",
+            "scale": 1.0
+          },
+          {
+            "frame_ms": 125.0,
+            "process_ms": 166.46,
+            "peak_mib": 121.38,
+            "device": "llvmpipe (LLVM 19.1.7, 256 bits)",
+            "initial_texture": "1440x810",
+            "viewport_pixels": "980x680",
+            "scale": 1.0
+          },
+          {
+            "frame_ms": 125.7,
+            "process_ms": 173.39,
+            "peak_mib": 119.88,
+            "device": "llvmpipe (LLVM 19.1.7, 256 bits)",
+            "initial_texture": "1440x810",
+            "viewport_pixels": "980x680",
+            "scale": 1.0
+          },
+          {
+            "frame_ms": 192.6,
+            "process_ms": 319.86,
+            "peak_mib": 121.29,
+            "device": "llvmpipe (LLVM 19.1.7, 256 bits)",
+            "initial_texture": "1440x810",
+            "viewport_pixels": "980x680",
+            "scale": 1.0
+          }
+        ]
+      }
+    },
+    "8192x5462": {
+      "sha256": "8011dc057668ed6db2c784a57f4517252c8d5d3c8563052094e5150dec711197",
+      "samples": {
+        "baseline": [
+          {
+            "frame_ms": 410.0,
+            "process_ms": 428.05,
+            "peak_mib": 161.38,
+            "device": "llvmpipe (LLVM 19.1.7, 256 bits)"
+          },
+          {
+            "frame_ms": 421.2,
+            "process_ms": 437.5,
+            "peak_mib": 161.25,
+            "device": "llvmpipe (LLVM 19.1.7, 256 bits)"
+          },
+          {
+            "frame_ms": 471.1,
+            "process_ms": 494.06,
+            "peak_mib": 160.65,
+            "device": "llvmpipe (LLVM 19.1.7, 256 bits)"
+          },
+          {
+            "frame_ms": 413.8,
+            "process_ms": 438.26,
+            "peak_mib": 160.79,
+            "device": "llvmpipe (LLVM 19.1.7, 256 bits)"
+          },
+          {
+            "frame_ms": 403.9,
+            "process_ms": 431.71,
+            "peak_mib": 160.98,
+            "device": "llvmpipe (LLVM 19.1.7, 256 bits)"
+          },
+          {
+            "frame_ms": 435.9,
+            "process_ms": 454.03,
+            "peak_mib": 160.96,
+            "device": "llvmpipe (LLVM 19.1.7, 256 bits)"
+          },
+          {
+            "frame_ms": 415.2,
+            "process_ms": 432.12,
+            "peak_mib": 161.34,
+            "device": "llvmpipe (LLVM 19.1.7, 256 bits)"
+          },
+          {
+            "frame_ms": 421.0,
+            "process_ms": 543.01,
+            "peak_mib": 161.31,
+            "device": "llvmpipe (LLVM 19.1.7, 256 bits)"
+          }
+        ],
+        "candidate": [
+          {
+            "frame_ms": 238.6,
+            "process_ms": 275.89,
+            "peak_mib": 118.62,
+            "device": "llvmpipe (LLVM 19.1.7, 256 bits)",
+            "initial_texture": "1024x683",
+            "viewport_pixels": "980x680",
+            "scale": 1.0
+          },
+          {
+            "frame_ms": 245.5,
+            "process_ms": 269.9,
+            "peak_mib": 118.5,
+            "device": "llvmpipe (LLVM 19.1.7, 256 bits)",
+            "initial_texture": "1024x683",
+            "viewport_pixels": "980x680",
+            "scale": 1.0
+          },
+          {
+            "frame_ms": 218.2,
+            "process_ms": 250.88,
+            "peak_mib": 119.16,
+            "device": "llvmpipe (LLVM 19.1.7, 256 bits)",
+            "initial_texture": "1024x683",
+            "viewport_pixels": "980x680",
+            "scale": 1.0
+          },
+          {
+            "frame_ms": 250.3,
+            "process_ms": 287.81,
+            "peak_mib": 118.9,
+            "device": "llvmpipe (LLVM 19.1.7, 256 bits)",
+            "initial_texture": "1024x683",
+            "viewport_pixels": "980x680",
+            "scale": 1.0
+          },
+          {
+            "frame_ms": 210.7,
+            "process_ms": 243.25,
+            "peak_mib": 118.23,
+            "device": "llvmpipe (LLVM 19.1.7, 256 bits)",
+            "initial_texture": "1024x683",
+            "viewport_pixels": "980x680",
+            "scale": 1.0
+          },
+          {
+            "frame_ms": 316.7,
+            "process_ms": 348.33,
+            "peak_mib": 118.2,
+            "device": "llvmpipe (LLVM 19.1.7, 256 bits)",
+            "initial_texture": "1024x683",
+            "viewport_pixels": "980x680",
+            "scale": 1.0
+          },
+          {
+            "frame_ms": 248.8,
+            "process_ms": 279.21,
+            "peak_mib": 119.0,
+            "device": "llvmpipe (LLVM 19.1.7, 256 bits)",
+            "initial_texture": "1024x683",
+            "viewport_pixels": "980x680",
+            "scale": 1.0
+          },
+          {
+            "frame_ms": 241.8,
+            "process_ms": 257.6,
+            "peak_mib": 118.65,
+            "device": "llvmpipe (LLVM 19.1.7, 256 bits)",
+            "initial_texture": "1024x683",
+            "viewport_pixels": "980x680",
+            "scale": 1.0
+          }
+        ]
+      }
+    }
+  }
+}

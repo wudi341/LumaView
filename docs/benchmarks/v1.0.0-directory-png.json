@@ -1,0 +1,365 @@
+{
+  "environment": "Private Linux Actions archives, Xvfb 1440x960, Xfwm4 and Mesa llvmpipe, four available logical CPUs, 980x680 client.",
+  "directory": "scripts/bench_directory_x11.py --cycles 32. 10,000 files with 3 marker photographs. The scan_us measurements use the current Rust example in both runs. Timed navigation and 800 input changes use each specific binary.",
+  "png": "scripts/bench_png_x11.py --runs 5 with the same 8192x5462 PNG. Dwell .65 s before key 1. Times are to first visible marker pixels and to the 1:1 fine lines after keypress, respectively.",
+  "versions": {
+    "0.5.7": {
+      "directory": {
+        "binary_sha256": "e999febc63448d4e554ec84b0179e8ffd1b0bd0d534ba9fc0d84b95e3febd8da",
+        "initial_images": 10000,
+        "burst": 800,
+        "scan_us": [
+          11356,
+          10155,
+          10631,
+          10302,
+          10112,
+          10256,
+          10285,
+          10853,
+          10476,
+          10368,
+          10379
+        ],
+        "map_ms": 232.066,
+        "first_pixels_ms": 363.123,
+        "end_ms": {
+          "n": 32,
+          "median": 20.624499999999998,
+          "p95": 29.776,
+          "samples": [
+            25.454,
+            25.109,
+            23.832,
+            21.166,
+            29.776,
+            9.234,
+            9.843,
+            25.076,
+            23.174,
+            20.083,
+            9.664,
+            8.086,
+            25.509,
+            9.252,
+            13.82,
+            27.671,
+            27.883,
+            7.348,
+            33.094,
+            21.421,
+            23.234,
+            7.906,
+            24.412,
+            14.939,
+            7.864,
+            7.363,
+            7.149,
+            8.634,
+            12.311,
+            21.494,
+            10.485,
+            24.349
+          ]
+        },
+        "wrap_ms": {
+          "n": 32,
+          "median": 21.4935,
+          "p95": 36.686,
+          "samples": [
+            19.204,
+            22.2,
+            24.371,
+            19.926,
+            18.143,
+            21.62,
+            25.895,
+            23.844,
+            29.313,
+            17.537,
+            22.844,
+            7.986,
+            22.077,
+            96.214,
+            21.367,
+            20.412,
+            18.903,
+            9.146,
+            20.044,
+            19.66,
+            8.679,
+            24.502,
+            31.59,
+            22.56,
+            8.186,
+            7.715,
+            8.43,
+            36.686,
+            23.973,
+            7.749,
+            27.403,
+            22.272
+          ]
+        },
+        "second_ms": 36.199,
+        "insert_ms": 251.306,
+        "move_out_ms": 127.206,
+        "resident_mib": {
+          "VmHWM": 149.29,
+          "VmRSS": 149.29
+        },
+        "final_selection": "image2.jpg  (2/10000)  —  LumaView",
+        "verified_inputs": 10000
+      },
+      "png": {
+        "sharp_timeout_s": 5.0,
+        "samples": [
+          {
+            "map_ms": 334.008,
+            "first_pixels_ms": 893.133,
+            "fit_mib": {
+              "VmHWM": 128.68,
+              "VmRSS": 128.68
+            },
+            "sharp_ms": 297.85,
+            "detail_mib": {
+              "VmHWM": 143.26,
+              "VmRSS": 140.68
+            }
+          },
+          {
+            "map_ms": 141.626,
+            "first_pixels_ms": 623.361,
+            "fit_mib": {
+              "VmHWM": 128.96,
+              "VmRSS": 128.96
+            },
+            "sharp_ms": 262.333,
+            "detail_mib": {
+              "VmHWM": 143.56,
+              "VmRSS": 140.95
+            }
+          },
+          {
+            "map_ms": 121.839,
+            "first_pixels_ms": 572.206,
+            "fit_mib": {
+              "VmHWM": 128.46,
+              "VmRSS": 128.46
+            },
+            "sharp_ms": 240.995,
+            "detail_mib": {
+              "VmHWM": 143.05,
+              "VmRSS": 140.45
+            }
+          },
+          {
+            "map_ms": 140.699,
+            "first_pixels_ms": 578.755,
+            "fit_mib": {
+              "VmHWM": 129.02,
+              "VmRSS": 129.02
+            },
+            "sharp_ms": 254.015,
+            "detail_mib": {
+              "VmHWM": 143.81,
+              "VmRSS": 141.02
+            }
+          },
+          {
+            "map_ms": 164.478,
+            "first_pixels_ms": 607.313,
+            "fit_mib": {
+              "VmHWM": 129.07,
+              "VmRSS": 129.07
+            },
+            "sharp_ms": 291.548,
+            "detail_mib": {
+              "VmHWM": 143.79,
+              "VmRSS": 141.07
+            }
+          }
+        ]
+      }
+    },
+    "1.0.0": {
+      "directory": {
+        "binary_sha256": "cc93da85f776ca918c81e005efa8e4ada9bf8c8cb9170de41ea8cc6b8ec12512",
+        "initial_images": 10000,
+        "burst": 800,
+        "scan_us": [
+          10886,
+          10536,
+          10244,
+          10046,
+          10163,
+          10461,
+          10108,
+          9810,
+          9911,
+          9782,
+          10323
+        ],
+        "map_ms": 250.693,
+        "first_pixels_ms": 317.662,
+        "end_ms": {
+          "n": 32,
+          "median": 20.683,
+          "p95": 41.432,
+          "samples": [
+            41.432,
+            28.101,
+            24.227,
+            9.606,
+            23.233,
+            26.468,
+            21.256,
+            9.438,
+            22.663,
+            9.423,
+            20.372,
+            24.516,
+            18.842,
+            22.329,
+            52.138,
+            10.744,
+            9.179,
+            20.163,
+            8.869,
+            14.368,
+            8.767,
+            7.727,
+            7.28,
+            21.339,
+            22.629,
+            8.727,
+            8.206,
+            20.994,
+            21.715,
+            23.902,
+            9.402,
+            21.229
+          ]
+        },
+        "wrap_ms": {
+          "n": 32,
+          "median": 17.061500000000002,
+          "p95": 54.057,
+          "samples": [
+            54.057,
+            22.203,
+            17.003,
+            10.346,
+            20.618,
+            26.341,
+            20.784,
+            9.47,
+            7.716,
+            63.293,
+            18.676,
+            25.297,
+            9.028,
+            9.291,
+            39.384,
+            19.825,
+            9.228,
+            10.466,
+            20.605,
+            17.12,
+            8.591,
+            8.283,
+            9.379,
+            29.01,
+            19.807,
+            8.233,
+            9.011,
+            9.73,
+            28.6,
+            17.974,
+            10.172,
+            9.143
+          ]
+        },
+        "second_ms": 21.206,
+        "insert_ms": 134.88,
+        "move_out_ms": 138.775,
+        "resident_mib": {
+          "VmHWM": 150.11,
+          "VmRSS": 143.06
+        },
+        "final_selection": "image2.jpg  (2/10000)  —  LumaView",
+        "verified_inputs": 10000
+      },
+      "png": {
+        "sharp_timeout_s": 5.0,
+        "samples": [
+          {
+            "map_ms": 172.441,
+            "first_pixels_ms": 497.326,
+            "fit_mib": {
+              "VmHWM": 127.12,
+              "VmRSS": 127.12
+            },
+            "sharp_ms": 241.664,
+            "detail_mib": {
+              "VmHWM": 142.12,
+              "VmRSS": 140.25
+            }
+          },
+          {
+            "map_ms": 122.299,
+            "first_pixels_ms": 439.361,
+            "fit_mib": {
+              "VmHWM": 126.64,
+              "VmRSS": 126.64
+            },
+            "sharp_ms": 244.85,
+            "detail_mib": {
+              "VmHWM": 141.75,
+              "VmRSS": 139.82
+            }
+          },
+          {
+            "map_ms": 149.816,
+            "first_pixels_ms": 452.781,
+            "fit_mib": {
+              "VmHWM": 127.05,
+              "VmRSS": 127.05
+            },
+            "sharp_ms": 249.974,
+            "detail_mib": {
+              "VmHWM": 142.2,
+              "VmRSS": 140.21
+            }
+          },
+          {
+            "map_ms": 167.326,
+            "first_pixels_ms": 437.571,
+            "fit_mib": {
+              "VmHWM": 127.28,
+              "VmRSS": 127.28
+            },
+            "sharp_ms": 272.395,
+            "detail_mib": {
+              "VmHWM": 141.98,
+              "VmRSS": 140.41
+            }
+          },
+          {
+            "map_ms": 126.091,
+            "first_pixels_ms": 432.894,
+            "fit_mib": {
+              "VmHWM": 127.06,
+              "VmRSS": 127.06
+            },
+            "sharp_ms": 242.639,
+            "detail_mib": {
+              "VmHWM": 141.95,
+              "VmRSS": 140.18
+            }
+          }
+        ]
+      }
+    }
+  }
+}

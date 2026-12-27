@@ -9,6 +9,14 @@ cargo build --locked --release
 
 [v1.0.0](#v100) · [基线成品](#下载包实测) · [v0.5.7 本地记录](#v057) · [设备验收清单](docs/ACCEPTANCE.md) · [大 PNG 对照](#大-png-对照) · [v0.5.4 三轮测量](#三轮窗口测量) · [界面截图](docs/screenshots/README.md)
 
+## 已验证的 v1.0.0 私有包
+
+[成品报告与实测数据](docs/validation/1.0.0/README.md) · [原始归档校验值](docs/builds/v1.0.0-SHA256SUMS.txt) · [下载与使用](README.md#v100-私有测试包)
+
+[构建 5d8bbb8](https://github.com/wudi341/LumaView/actions/runs/52058699076) 的 macOS、Windows、Linux 作业全部通过。三份下载包都已经解压核对。初版在 macOS 暴露的[失败退出状态](#诊断退出状态回归)已修复。下面按开发顺序保留历史记录，最新版本的验证与限制以成品报告为准。
+
+Linux 下载包使用独立的 X11 桌面，以 `strace -f -qq -e trace=socket,connect` 跟踪普通进程。通过真实键盘事件切换四个扩展名不同的 JPEG 共八次，并检查缩放、缩略图、信息和对比。只观察到本地 AF_UNIX，运行前后四份输入散列相同。见[本次记录](docs/benchmarks/v1.0.0-offline.json)。
+
 ## 历史基线
 
 [v0.5.7 构建 fc56557](https://github.com/wudi341/LumaView/actions/runs/51994365114) 的三台 GitHub 托管运行器均通过格式、严格 Clippy、47 个默认测试和 Release 打包。三份归档下载后对照 [GitHub SHA-256](docs/builds/v0.5.7-SHA256SUMS.txt)，检查外层 ZIP 与各包内校验文件。没有公开发布。

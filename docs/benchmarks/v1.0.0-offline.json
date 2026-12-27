@@ -1,0 +1,15 @@
+{
+  "binary_sha256": "cc93da85f776ca918c81e005efa8e4ada9bf8c8cb9170de41ea8cc6b8ec12512",
+  "syscall_families": {
+    "AF_UNIX": 12
+  },
+  "trace": "strace -f -qq -e trace=socket,connect during normal directory browsing with zoom, information, thumbnails and comparison",
+  "extensions": [
+    ".jpg",
+    ".jpe",
+    ".JFiF",
+    ".jpeg"
+  ],
+  "verified_inputs": 4,
+  "next_image_steps": 8
+}

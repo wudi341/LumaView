@@ -1,0 +1,88 @@
+{
+  "archive": "LumaView-1.0.0-test-album.zip",
+  "sha256": "5684a7568fca60ad647cac0cba0b93b799c2d9e1600a1c011d0f6090eb73dcf4",
+  "bytes": 20523748,
+  "images": {
+    "01 顺序与对比/图 1 #.png": {
+      "sha256": "cc02f8ca188b167c775a7101b5d767d1e71792cf762c33d6fa15a4599b5a8de7",
+      "displayed": "600x400"
+    },
+    "01 顺序与对比/图 2 #.png": {
+      "sha256": "596aa1e7cb875eb79f437e310381d26b338a81c2da23439704a73c4651e8c4bb",
+      "displayed": "451x300"
+    },
+    "01 顺序与对比/图 10 #.png": {
+      "sha256": "5feef674a0d78210e94776854d84ea29afded705e723cc8336335ab8ec7479a2",
+      "displayed": "192x192"
+    },
+    "02 细节/1920 × 1080.jpg": {
+      "sha256": "729d735d5384489286ee488b7ed8b0e0a7c88daa9813ace9d2b8b413d179b9f7",
+      "displayed": "1920x1080"
+    },
+    "02 细节/3840 × 2160.jpg": {
+      "sha256": "7b76fe663c3d86c143117d77aa618ce71894152937acd0378bf2224db0b97507",
+      "displayed": "3840x2160"
+    },
+    "02 细节/8192 × 5462.jpg": {
+      "sha256": "4caf259be8862d53772c3ae176d0085b530b7ee84c57fb5815c965fa1eeb6616",
+      "displayed": "8192x5462"
+    },
+    "03 动画/RGB.gif": {
+      "sha256": "7edf5827e9d5f9f1a5e07f502b0de0f568e6f301bedcbc7999186e8f3237a678",
+      "displayed": "64x48"
+    },
+    "03 动画/RGB.apng": {
+      "sha256": "aa25da691d8fd19e57ef17298f0f0f463fde75e787a887482d80631d190af9cc",
+      "displayed": "64x48"
+    },
+    "03 动画/RGB.webp": {
+      "sha256": "9ae5760fa8a9f187647b9ad3f7f9b0a0494c9b4bffb6a7c5b12771b0b934fbd2",
+      "displayed": "64x48"
+    },
+    "04 格式/EXIF 6.jfif": {
+      "sha256": "bf22d61caaa93ce3298faa7d80164d3890d1de9266ab4e95a009870faf64f5fe",
+      "displayed": "53x79"
+    },
+    "04 格式/渐进 JPEG.jpe": {
+      "sha256": "b8b353c247ec89ea46c918db3f01543d75f03acf0354e7609a7a8a6329b1bf2b",
+      "displayed": "65x49"
+    },
+    "04 格式/两色.heic": {
+      "sha256": "1bf4da495ab2dafa1cb587e58712758b343632c75d9a2f18e7067b11f74f14a7",
+      "displayed": "64x48"
+    },
+    "04 格式/两色.avif": {
+      "sha256": "3109afed84963420b4fa04c10cb7e2e408d81602679d938eb87f46fbb0aa6fc2",
+      "displayed": "64x48"
+    },
+    "04 格式/渐变.bmp": {
+      "sha256": "8de4ee42c10fa8d3d4fd1f19b559ade72373cd8501230c78635fe8ca480dda59",
+      "displayed": "79x53"
+    },
+    "04 格式/渐变.tiff": {
+      "sha256": "19305e1e389337b4aa61e24bd24694c10ca6456b9bd7fffc63a5784e3eb1f867",
+      "displayed": "79x53"
+    },
+    "04 格式/图标.ico": {
+      "sha256": "9306db585de6888ca6859275927be05fc0a0bb2885f0dc36fef62d6e37a4c454",
+      "displayed": "256x256"
+    },
+    "04 格式/图标.svg": {
+      "sha256": "fbd69ab57763e5547872c6bc757c24237acd1230f20fefdde2e475f333243b0b",
+      "displayed": "512x512"
+    },
+    "05 色彩与透明/Display P3.png": {
+      "sha256": "b8c4c640966dc6f906c136145b06ba10c7d4a823d80d4dd1195da7f1af3c0fc0",
+      "displayed": "640x320"
+    },
+    "05 色彩与透明/Display P3.jpg": {
+      "sha256": "c947559861378cda5e2f771130bc63e259934b1021971b36cfc255dac44b0f0f",
+      "displayed": "4096x2048"
+    },
+    "05 色彩与透明/半透明.png": {
+      "sha256": "8345e3d994808372c58f197587c12d27f06c28c77046ccc26db899a56a09a5e1",
+      "displayed": "4096x512"
+    }
+  },
+  "viewer_sha256": "cc93da85f776ca918c81e005efa8e4ada9bf8c8cb9170de41ea8cc6b8ec12512"
+}
