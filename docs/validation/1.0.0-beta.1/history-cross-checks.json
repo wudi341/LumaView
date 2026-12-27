@@ -1,0 +1,64 @@
+{
+  "platform": "Linux x86_64",
+  "rustc": "rustc 1.101.0 (4fe83d837 2026-12-22)",
+  "scope": "Rust checks and Clippy only. No cross-linked or executed application. No replacement downloads.",
+  "common_flags": [
+    "--target",
+    "TARGET",
+    "--locked",
+    "--offline"
+  ],
+  "commands": {
+    "core": "cargo check --lib --tests --no-default-features",
+    "gui": "cargo check --all-targets",
+    "native": "cargo check --features native-session --bin lumaview",
+    "clippy": "cargo clippy --all-targets -- -D warnings",
+    "native-clippy": "cargo clippy --features native-session --bin lumaview -- -D warnings",
+    "release": "cargo check --release --all-targets",
+    "optimized": "cargo check --release --features native-session --bin lumaview"
+  },
+  "targets": {
+    "x86_64-pc-windows-msvc": {
+      "rust_std_archive_sha256": "449e2e577f4b3418d6e121bd7f17825819ea2c19daae07b8aedfe6ed52d01378",
+      "passed": [
+        "core",
+        "gui",
+        "native",
+        "clippy",
+        "native-clippy",
+        "release",
+        "optimized"
+      ]
+    },
+    "aarch64-apple-darwin": {
+      "rust_std_archive_sha256": "7122678529507c84881fe191fa2be6d28014b9cbf73723853d161680bffe2b0d",
+      "passed": [
+        "core",
+        "gui",
+        "native",
+        "clippy",
+        "native-clippy",
+        "release",
+        "optimized"
+      ]
+    }
+  },
+  "graphics": {
+    "matching_metal_libraries": 4,
+    "matching_d3d11_slots": 64,
+    "reference": "cross-checks.json"
+  },
+  "files_sha256": {
+    "src/config.rs": "16f278b89878014b854bc3eeadc2d452997f1e1d1ea90f2c3adf60c77edd4892",
+    "src/preferences.rs": "767e642da2f383dcf1f155872b6337a9fcec11965348eafc5ba35a661b85bcef",
+    "src/viewer/watch.rs": "40e2d308bc61a0eaed376fee7a29d962115ae900c5e65e5fc1781702b44e7981",
+    "src/viewer/browse.rs": "7c685e8c3ea2744b95eac9efb61451cf6574893a7d202723ec2f092ce8d379db",
+    "src/viewer/loader.rs": "132cea451be2e7eefabb0fb75e66d04dedfcbe750e505fd75af85789d0738a5a",
+    "src/viewer/acceptance.rs": "7625e0ed639e11c49169e9ea90d7058101461f5dfe0ae8cf13f7dad1cab13db2",
+    "Cargo.lock": "861a274307f1924b5e81e78f0b7cc9509a859605c02f5854a3b228e26bd0fc67",
+    "Cargo.toml": "f0bbd033c53363a7fb26ec381ec19417487b15e7cfd4cc92798f037879b86217",
+    "build.rs": "fc8f1a3f8875495147314ac87fa1d75b19728870d41c35a4b1fa5813907ac2f5",
+    "scripts/verify_history_x11.py": "b86b5cfa4617b71fffa66144b0970ce1e81be651fbf337318ca301a3b729c700",
+    "scripts/native_session.py": "3f78922b69ae3ac79876f0eb639dd9dc09f909c297aeec875b01e4efecd8f0e1"
+  }
+}

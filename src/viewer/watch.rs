@@ -152,7 +152,7 @@ impl Viewer {
                         };
                         match this.catalog.current() {
                             Some(path) if Some(path) != old || reload => {
-                                this.load(path.to_owned(), window, cx)
+                                this.reload_from_disk(path.to_owned(), window, cx)
                             }
                             Some(_) => {
                                 this.title(window);

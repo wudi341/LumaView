@@ -19,6 +19,12 @@ LumaView is a native Rust desktop application. GPUI and gpui_platform 0.3.0 own 
 | `src/config.rs`, `src/preferences.rs`, `src/settings.rs` | Store local TOML preferences, synchronize windows and merge recent entries under a file lock. |
 | `src/diagnostics/`, `scripts/`, `tests/` | Verify pure logic, packaged processes and native rendering separately. The native test harness is excluded from the packaged viewer. |
 
+### Recent files across processes
+
+An open or navigation request carries its start time through directory scanning and decoding. A watcher refresh carries no history request. On success the UI submits a settings delta. The writer coalesces changes, takes a separate lock and reloads the settings before atomic replacement. Clearing or toggling history advances a single local `recent_reset_us` value. Earlier requests, ties and previously queued opt-ins cannot cross that boundary. The on-disk list contains only paths. Individual request times remain in memory. Existing files without the key need no migration.
+
+The boundary assumes the same machine clock. Turning history off or clearing still works if the clock moves back. New entries can be skipped until time advances past the last reset. Processes update their own views on a successful merge. Other idle windows can still show their previous in-memory list until their next save or exit. A viewer predating this change does not enforce the boundary.
+
 ### From a path to a frame
 
 1. Start reading the requested file before waiting for the directory listing. Natural sorting and file notifications should not delay the first picture.
@@ -90,6 +96,12 @@ The default desktop build handles AVIF. HEVC is optional for local builds. The p
 命令表提供双语名称和默认映射，按钮、菜单与快捷键走同一分发器。macOS 由 native_menu 将当前焦点窗口的命令状态映射到 AppKit 菜单。隐藏窗口会暂停动画、幻灯片、缩略图、高清补充与预取，恢复时保留手动暂停的状态。GPUI 的焦点顺序与滚动位置联动，按钮和菜单项通过 AccessKit 提供名称和状态。设置是 GPUI 全局状态，窗口订阅变化。每个进程有一个配置写入线程，220 ms 合并连续变更，持续操作时约每两秒写入并在退出时冲刷队列。写入时对同目录的 settings.lock 获取系统文件锁，竞争时按 4 到 64 ms 的间隔退避，等待上限约三秒。锁文件保留，锁在句柄关闭时释放。读取磁盘上的最新 TOML，只应用本进程更改的选项、快捷键和新打开路径。若其他进程关闭了历史记录，切图和移动窗口不会重新启用。写入临时文件并同步后原子替换，保持未知顶层键，不保留 TOML 注释。配置上限为 256 KiB，读取、合并或写入失败时保留原文件。合并结果仅在前台没有更新操作时回送。其他进程的更改在下一次本地保存或重开时生效。
 
 `platform` 隔离 X11 的 EWMH 客户区位置恢复、系统对话框后备与剪贴板。图片复制在后台完成，使用 arboard 持有原生图片剪贴板所有权。Wayland 写入失败后可通过系统 wl-copy 的标准输入发送 PNG，不创建临时图像。剪贴板写入有独立的串行限制，等待系统时不持有解码锁。若重新读取时文件版本已经改变，则复制已显示的缓冲并在降采样时提示。路径走 GPUI 文本剪贴板。原图始终以只读方式打开。显示器变化时裁剪还原边界，Wayland 由合成器决定位置。
+
+### 多进程最近记录
+
+用户打开或切换图片时记录请求时刻，随目录扫描和解码结果传递。文件监视器刷新不产生历史请求。解码成功后由设置线程合并增量、持有独立文件锁、重读配置并原子替换。清空或切换开关时只更新本机的 `recent_reset_us`。早于或等于边界的路径和旧的开启请求会被过滤。文件列表只保存路径，各次请求的时刻只在内存中使用。旧配置无需迁移。
+
+进程共用本机时钟。系统时间回拨后仍能清空或关闭，但时间超过上次重置前，新的路径可能不会被记录。其他进程在下一次成功合并或退出前，空闲窗口仍可能保留内存里的旧列表。旧版本无法识别这一边界。
 
 ### 减少重复绘制
 

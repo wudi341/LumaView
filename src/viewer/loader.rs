@@ -295,11 +295,17 @@ pub(super) fn viewport(window: &Window) -> [u32; 2] {
 pub(super) struct PendingPhoto {
     work: Task<Result<Photo>>,
     cancel: Cancel,
+    history_request: Option<SystemTime>,
 }
 
 impl PendingPhoto {
-    pub(super) fn start(path: PathBuf, pixels: [u32; 2], executor: &BackgroundExecutor) -> Self {
-        Self::after(path, Request::fit(pixels), executor, None)
+    pub(super) fn start(
+        path: PathBuf,
+        pixels: [u32; 2],
+        executor: &BackgroundExecutor,
+        history_request: Option<SystemTime>,
+    ) -> Self {
+        Self::after(path, Request::fit(pixels), executor, None, history_request)
     }
 
     fn after(
@@ -307,8 +313,10 @@ impl PendingPhoto {
         request: Request,
         executor: &BackgroundExecutor,
         prior: Option<Job>,
+        history_request: Option<SystemTime>,
     ) -> Self {
         Self {
+            history_request,
             cancel: request.cancel.clone(),
             work: executor.spawn(async move {
                 if let Some(mut job) = prior {
@@ -332,6 +340,7 @@ impl Viewer {
         path: &Path,
         window: &Window,
         cx: &Context<Self>,
+        history_request: Option<SystemTime>,
     ) -> PendingPhoto {
         let prior = self
             .jobs
@@ -343,6 +352,7 @@ impl Viewer {
             self.request_for_step(path, window, cx),
             cx.background_executor(),
             prior,
+            history_request,
         )
     }
 
@@ -354,13 +364,14 @@ impl Viewer {
     ) {
         self.jobs.load = None;
         self.jobs.refine = None;
+        let history = pending.history_request;
         // If the decoder won the race with window creation, paint the file
         // in the first frame. Never wait for a worker on the UI thread.
         if pending.work.is_ready()
             && let std::task::Poll::Ready(result) = std::pin::Pin::new(&mut pending.work)
                 .poll(&mut std::task::Context::from_waker(std::task::Waker::noop()))
         {
-            self.finish_load(result, window, cx);
+            self.finish_load(result, history, window, cx);
             return;
         }
         self.jobs.load = Some(cx.spawn_in(window, async move |view, cx| {
@@ -368,12 +379,18 @@ impl Viewer {
             // budget miss still falls through to a normal foreground decode.
             let result = (&mut pending.work).await;
             let _ = view.update_in(cx, |this, window, cx| {
-                this.finish_load(result, window, cx);
+                this.finish_load(result, history, window, cx);
             });
         }));
     }
 
-    fn finish_load(&mut self, result: Result<Photo>, window: &mut Window, cx: &mut Context<Self>) {
+    fn finish_load(
+        &mut self,
+        result: Result<Photo>,
+        history: Option<SystemTime>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         self.jobs.load = None;
         self.jobs.opening_label = None;
         self.clear_display(window, cx);
@@ -389,8 +406,8 @@ impl Viewer {
                     self.last_step = Some(Instant::now());
                 }
                 self.display = Some(Displayed::new(photo));
-                if let Some(path) = &self.path {
-                    Preferences::edit(cx, |settings| settings.remember(path));
+                if let (Some(path), Some(requested)) = (&self.path, history) {
+                    Preferences::remember(cx, path, requested);
                 }
                 self.play(window, cx);
                 self.read_metadata(cx);

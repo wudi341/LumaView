@@ -12,6 +12,10 @@ After the [Linux dependency change](../../../platform/linux/README.md), both tar
 
 ## Scope · 范围
 
+The [recent-file privacy change and test driver](history-cross-checks.json) passed all fourteen checks below. We verified both standard library archives, all four Metal inputs and 64 Direct3D shader slots again. The delayed two-process scenario ran only on Linux. The Mac and Windows builds still need native tests on the revised source.
+
+[最近记录修复与测试驱动](history-cross-checks.json)通过下方 14 项检查。再次核对两套标准库归档、四份 Metal 输入和 64 个 Direct3D 着色器位置。双进程延迟保存场景仅在 Linux 实际运行。新版仍需在 macOS 和 Windows 原生环境复测。
+
 The target standard libraries came from the Rust 1.101.0 distribution. Their SHA-256 digests matched the toolchain manifest. Only the two target libraries were extracted into a temporary sysroot. The installed Rust toolchain retained its original Linux target. Cargo used the existing locked registry sources offline.
 
 标准库来自 Rust 1.101.0 官方发行档案，SHA-256 与工具链清单一致。两套目标库均解压到独立临时目录，未向原工具链安装交叉目标。Cargo 使用本地锁定的源码离线检查。

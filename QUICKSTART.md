@@ -13,6 +13,8 @@ Verify the SHA-256 for the downloaded file before opening it. Checksums help det
 
 Drop a file or folder, or use Ctrl+O. On Mac, use Command in place of Ctrl. Press ← or → to browse, scroll to zoom at the pointer and drag to pan. Double-click toggles fit and actual size. Press I for information, T for thumbnails, C to compare, P for animation playback or Ctrl+, for preferences. The app reads local files without modifying originals. Recent paths stay on this device and can be cleared or disabled. Still AVIF is enabled. The optional HEVC decoder is absent from this package.
 
+Close older versions before upgrading so a delayed save cannot restore cleared paths. Clearing or toggling history stores one local reset time. The app does not save individual photo opening times.
+
 ## 简体中文
 
 首次运行前，请核对下载文件的 SHA-256。校验值能帮助发现文件损坏或下载版本不符，不能证明签名者身份。此测试版仍待实体设备验收。
@@ -22,3 +24,5 @@ Drop a file or folder, or use Ctrl+O. On Mac, use Command in place of Ctrl. Pres
 - **Linux x86-64** 需要图形桌面、glibc 2.39 或更新版本、兼容的图形驱动和桌面库。解压后在包内运行 `./bin/lumaview`。文件选择器使用桌面 Portal 或系统已有的 zenity、yad。部分 Wayland 桌面需 wl-copy 才能复制图片。
 
 拖入图片或文件夹，或按 Ctrl+O 打开。Mac 上将 Ctrl 换成 ⌘。按 ← 或 → 浏览，在光标位置滚动缩放，按住左键拖动平移，双击切换适应窗口与原始大小。I 显示信息，T 显示缩略图，C 对比，P 播放或暂停动画，Ctrl+, 打开设置。应用离线读取本地文件，不改写原图。最近路径可在设置中清空或关闭。支持静态 AVIF，此包不含可选的 HEVC 解码器。
+
+升级前请关闭旧版本，避免旧进程延迟写回已清空的路径。清空或切换历史记录时，本机只保留一个重置时间，不保存每张图片的打开时间。

@@ -5,11 +5,12 @@ use lumaview::config::{Edits, Geometry, Settings};
 use std::{
     sync::{Arc, mpsc},
     thread,
-    time::{Duration, Instant},
+    time::{Duration, Instant, SystemTime},
 };
 
 type Snapshot = Arc<Settings>;
 type Change = (Snapshot, Snapshot);
+type QueuedChange = (Snapshot, Snapshot, SystemTime);
 
 enum WriteReport {
     Saved(Option<Change>),
@@ -18,7 +19,8 @@ enum WriteReport {
 
 pub struct Preferences {
     settings: Snapshot,
-    writer: Option<mpsc::Sender<Change>>,
+    last_reset: Option<SystemTime>,
+    writer: Option<mpsc::Sender<QueuedChange>>,
     worker: Option<thread::JoinHandle<()>>,
     failed: bool,
 }
@@ -27,22 +29,23 @@ impl Global for Preferences {}
 
 fn write_settings(
     path: &std::path::Path,
-    edits: mpsc::Receiver<Change>,
+    edits: mpsc::Receiver<QueuedChange>,
     updates: async_channel::Sender<WriteReport>,
 ) {
     let mut pending = None;
-    while let Ok((before, mut after)) = edits.recv() {
+    while let Ok((before, mut after, mut edited)) = edits.recv() {
         let changes = pending.get_or_insert_with(|| Edits::new(before));
         let start = Instant::now();
         loop {
-            changes.record(after.clone());
+            changes.record_at(after.clone(), edited);
             if start.elapsed() >= Duration::from_secs(2) {
                 break;
             }
-            let Ok((_, next)) = edits.recv_timeout(Duration::from_millis(220)) else {
+            let Ok((_, next, time)) = edits.recv_timeout(Duration::from_millis(220)) else {
                 break;
             };
             after = next;
+            edited = time;
         }
         let report = match changes.save(path) {
             Ok(merged) => {
@@ -58,6 +61,7 @@ fn write_settings(
 impl Preferences {
     pub fn temporary(cx: &mut App) {
         cx.set_global(Self {
+            last_reset: None,
             settings: Arc::new(Settings {
                 history: false,
                 restore_window: false,
@@ -85,6 +89,7 @@ impl Preferences {
         let settings = loaded.unwrap_or_default();
         crate::viewer::cache_budget(settings.cache_mib);
         cx.set_global(Self {
+            last_reset: None,
             settings: Arc::new(settings),
             writer: worker.as_ref().map(|_| tx),
             worker,
@@ -158,6 +163,22 @@ impl Preferences {
     }
 
     pub fn edit(cx: &mut App, edit: impl FnOnce(&mut Settings)) {
+        Self::edit_at(cx, SystemTime::now(), edit);
+    }
+
+    pub fn history_request(cx: &App) -> Option<SystemTime> {
+        Self::get(cx).history.then(SystemTime::now)
+    }
+
+    /// A slow file scan or decode can finish after the user cleared history.
+    pub fn remember(cx: &mut App, path: &std::path::Path, requested: SystemTime) {
+        let prefs = cx.global::<Self>();
+        if prefs.settings.history && prefs.last_reset.is_none_or(|t| requested > t) {
+            Self::edit_at(cx, requested, |settings| settings.remember(path));
+        }
+    }
+
+    fn edit_at(cx: &mut App, edited: SystemTime, edit: impl FnOnce(&mut Settings)) {
         let settings = Self::get(cx);
         let mut next = settings.clone();
         edit(&mut next);
@@ -170,8 +191,15 @@ impl Preferences {
         }
         let this = cx.global_mut::<Self>();
         let next = Arc::new(next);
+        if next.history != this.settings.history
+            || (next.recent.is_empty() && !this.settings.recent.is_empty())
+        {
+            this.last_reset = this.last_reset.max(Some(edited));
+        }
         if let Some(tx) = &this.writer
-            && tx.send((this.settings.clone(), next.clone())).is_err()
+            && tx
+                .send((this.settings.clone(), next.clone(), edited))
+                .is_err()
         {
             this.failed = true;
         }
@@ -283,7 +311,7 @@ mod tests {
             theme: Theme::Dark,
             ..Settings::default()
         });
-        send.send((before, first.clone()))?;
+        send.send((before, first.clone(), SystemTime::now()))?;
         assert!(matches!(reports.recv_blocking()?, WriteReport::Failed));
         assert_eq!(std::fs::read_to_string(&path)?, invalid);
         std::fs::write(&path, "future=76\n")?;
@@ -291,7 +319,7 @@ mod tests {
             history: false,
             ..(*first).clone()
         });
-        send.send((first, next.clone()))?;
+        send.send((first, next.clone(), SystemTime::now()))?;
         drop(send);
         assert!(matches!(reports.recv_blocking()?, WriteReport::Saved(_)));
         worker.join().expect("writer finished");

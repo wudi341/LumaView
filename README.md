@@ -66,6 +66,8 @@ Use ⌘ instead of Ctrl on macOS. Customize shortcuts in Settings.
 
 Settings include light, dark and system appearance, English and Simplified Chinese, opening size, slideshow timing, looping, window restoration, preload and cache limits. Clear or disable recent paths at any time. At most 12 paths are remembered. Preferences are in `LumaView/settings.toml` under the platform's configuration directory.
 
+After you clear or toggle history, the file stores one local reset time. Other instances use it to discard delayed saves. Individual photo opening times stay in memory only. Close older builds before upgrading. An older process can still add a path after you clear the list.
+
 | System | Configuration directory |
 | --- | --- |
 | macOS | `~/Library/Application Support` |

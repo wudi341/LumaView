@@ -4,6 +4,7 @@ use super::{
     preload::Paging,
     watch::Watch,
 };
+use crate::preferences::Preferences;
 use gpui::{Context, PathPromptOptions, Window};
 
 use lumaview::{
@@ -28,6 +29,7 @@ pub(crate) struct Opening(async_channel::Receiver<Scan>);
 impl Opening {
     pub(crate) fn start(path: PathBuf, pixels: [u32; 2], cx: &gpui::App) -> Self {
         let (send, receive) = async_channel::bounded(4);
+        let requested = Preferences::history_request(cx);
         let executor = cx.background_executor().clone();
         executor
             .clone()
@@ -35,7 +37,7 @@ impl Opening {
                 let path = std::path::absolute(&path).unwrap_or(path);
                 let folder = path.is_dir();
                 let first = |path: &Path| {
-                    let photo = PendingPhoto::start(path.to_owned(), pixels, &executor);
+                    let photo = PendingPhoto::start(path.to_owned(), pixels, &executor, requested);
                     Scan::File(path.to_owned(), photo)
                 };
                 if !folder && send.send(first(&path)).await.is_err() {
@@ -198,9 +200,7 @@ impl Viewer {
     }
 
     pub(super) fn step(&mut self, step: Step, window: &mut Window, cx: &mut Context<Self>) {
-        if let Some(index) = self
-            .catalog
-            .target(step, crate::preferences::Preferences::get(cx).wrap)
+        if let Some(index) = self.catalog.target(step, Preferences::get(cx).wrap)
             && let Some(path) = self.catalog.select(index)
         {
             let backward = matches!(step, Step::Previous);
@@ -219,20 +219,37 @@ impl Viewer {
             );
             self.last_step = adjacent.then_some(now);
             self.backward = backward;
-            self.load_selection(path, window, cx);
+            self.load_selection(path, Preferences::history_request(cx), window, cx);
         }
     }
 
     pub(super) fn load(&mut self, path: PathBuf, window: &mut Window, cx: &mut Context<Self>) {
-        // A thumbnail click, file replacement or comparison starts a new
-        // sequence even if the previous input came from held arrow keys.
+        // A thumbnail click or comparison starts a new sequence.
         self.paging = Paging::Idle;
         self.last_step = None;
-        self.load_selection(path, window, cx);
+        self.load_selection(path, Preferences::history_request(cx), window, cx);
     }
 
-    fn load_selection(&mut self, path: PathBuf, window: &mut Window, cx: &mut Context<Self>) {
-        let photo = self.prioritize(&path, window, cx);
+    /// A filesystem event is not a request to add a file to recent images.
+    pub(super) fn reload_from_disk(
+        &mut self,
+        path: PathBuf,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.paging = Paging::Idle;
+        self.last_step = None;
+        self.load_selection(path, None, window, cx);
+    }
+
+    fn load_selection(
+        &mut self,
+        path: PathBuf,
+        requested: Option<std::time::SystemTime>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let photo = self.prioritize(&path, window, cx, requested);
         self.select_file(path, photo, window, cx);
     }
 

@@ -4,6 +4,22 @@
 
 ## Reproducing the beta checks
 
+### Recent file privacy · 最近记录隐私
+
+Before the fix two new Rust tests failed. In an isolated X11 session, one viewer was paused with one pending path while the other used Settings. Leaving history off kept the list empty. Clearing or turning history off and back on each allowed one stale path to return. All 24 source hashes matched.
+
+With the fix all three scenarios passed. The 95 optimized tests, 67 headless tests and 18 optional HEIC integration tests passed, with some overlap. The [Mac and Windows checks](docs/validation/1.0.0-beta.1/history-cross-checks.json) cover compilation through type checking and Clippy only.
+
+The [two-process check](scripts/verify_history_x11.py) runs from `scripts/ci-x11.sh` on a disposable Openbox desktop. It delays a save under the settings lock, suspends only its own child process, checks the second process has saved the change, resumes the first and confirms an atomic replacement. Two further file changes use temporary copies with distinct visible markers. The test also checks the next explicit open, file permissions, unknown settings, original hashes and clean shutdown.
+
+修复前两项新增 Rust 测试失败。在隔离 X11 桌面暂停一个有一条待保存路径的进程，另一个实例通过设置修改记录。保持关闭时列表为空。清空以及关闭后重新开启两种情况下均恢复了一条旧路径。24 张源图散列保持一致。
+
+修复后三种场景均通过。优化构建、无桌面、可选 HEIC 集成测试分别通过 95、67 和 18 项，各组存在重叠。[Mac 和 Windows 检查](docs/validation/1.0.0-beta.1/history-cross-checks.json)仅覆盖类型检查和 Clippy。
+
+[双进程检查](scripts/verify_history_x11.py)由 `scripts/ci-x11.sh` 在一次性 Openbox 桌面运行。使用设置文件锁延迟保存，仅暂停自行启动的子进程，核实另一实例已保存后恢复并检查文件确实发生了原子替换。再用两次带不同像素标记的临时副本替换验证自动刷新。另查下一次主动打开、配置权限、未知键、原图散列和正常退出。
+
+### Desktop dependencies · 桌面依赖
+
 [Linux zbus 6 measurements and limits / Linux 更新依赖后实测与限制](docs/validation/1.0.0-beta.1/linux-x86_64/23e9077/README.md)
 
 **Linux dependency update.** The older Linux test packages below are retained for historical comparisons. Do not run them. See the [security review](docs/SECURITY-REVIEW.md), [desktop adapter sources and test commands](platform/linux/README.md) and [updated graph and target checks](docs/validation/1.0.0-beta.1/desktop-dependencies.json).

@@ -2,6 +2,7 @@
 
 ## 1.0.0-beta.1 · Unreleased
 
+- Prevent a delayed settings write from restoring paths after another viewer clears history or disables and re-enables it. File watcher reloads no longer add recent entries. Close older instances before upgrading.
 - Make Linux archive metadata reproducible for the same payload and tools. Check ownership, permission bits and repeat packaging under two file creation masks.
 - Remove zbus 5.19.0 from the Linux build for RUSTSEC-2026-0724. Use zbus 6.9.0 for portal and accessibility traffic. Preserve the structure of AT-SPI cache signals. Test the packaged viewer with a separate accessibility bus on X11 and Wayland.
 - Keep the next JPEG ready during long runs of small images. Skip a second speculative decode for a small file while preserving early reads for larger neighbors. Add optional Linux memory counters to the browsing test.
@@ -18,6 +19,7 @@
 
 ## 1.0.0-beta.1 · 准备中
 
+- 修复另一个进程清空或关闭再开启最近记录后，延迟保存可能重新写入旧路径的问题。文件监视器自动刷新不再添加最近记录。升级前请关闭旧进程。
 - Linux 归档固定成员顺序、时间、权限与归属，使用相同工具和文件在两种默认权限下重复打包并比较摘要。
 - 处理 RUSTSEC-2026-0724，Linux 桌面门户与无障碍服务统一使用 zbus 6.9.0，移除 5.19.0。修正 AT-SPI 缓存通知参数，在 X11、Wayland 的隔离总线上检查分发程序。
 - 小图目录中继续预取紧邻的 JPEG，按文件大小减少第二张的提前解码。前方大文件仍可提前准备。连续浏览测试增加可选的 Linux 进程内存分类。

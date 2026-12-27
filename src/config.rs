@@ -8,10 +8,20 @@ use std::{
     io::{self, Read, Write},
     path::{Path, PathBuf},
     sync::Arc,
-    time::{Duration, Instant},
+    time::{Duration, Instant, SystemTime},
 };
 
 const MAX_SETTINGS: usize = 256 * 1024;
+// A reset applies across processes, including writers delayed by a busy
+// disk. Only the reset boundary is persisted, never a timestamp per path.
+const RECENT_RESET: &str = "recent_reset_us";
+
+fn micros(time: SystemTime) -> i64 {
+    let elapsed = time
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .unwrap_or_default();
+    i64::try_from(elapsed.as_micros()).unwrap_or(i64::MAX)
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -185,8 +195,10 @@ impl Settings {
 pub struct Edits {
     before: Arc<Settings>,
     after: Arc<Settings>,
-    forget: bool,
-    opened: Vec<PathBuf>,
+    reset: Option<i64>,
+    cleared: bool,
+    history_change: Option<i64>,
+    opened: Vec<(PathBuf, i64)>,
 }
 
 impl Edits {
@@ -194,29 +206,40 @@ impl Edits {
         Self {
             after: before.clone(),
             before,
-            forget: false,
+            reset: None,
+            cleared: false,
+            history_change: None,
             opened: Vec::new(),
         }
     }
 
     pub fn record(&mut self, next: Arc<Settings>) {
+        self.record_at(next, SystemTime::now());
+    }
+
+    /// Use the time of the UI action, even when the writer was blocked.
+    pub fn record_at(&mut self, next: Arc<Settings>, edited: SystemTime) {
+        let policy_changed = next.history != self.after.history;
+        if policy_changed {
+            self.history_change = Some(micros(edited));
+        }
         // The UI modifies recents by clearing or remembering one path at a time.
-        if (!next.history && self.after.history)
-            || (next.recent.is_empty() && !self.after.recent.is_empty())
-        {
-            self.forget = true;
+        let cleared = next.recent.is_empty() && !self.after.recent.is_empty();
+        if policy_changed || cleared {
+            self.reset = self.reset.max(Some(micros(edited)));
+            self.cleared |= cleared || !next.history;
             self.opened.clear();
         } else if next.recent != self.after.recent
             && let Some(path) = next.recent.first()
         {
-            self.opened.retain(|p| p != path);
-            self.opened.insert(0, path.clone());
+            self.opened.retain(|(p, _)| p != path);
+            self.opened.insert(0, (path.clone(), micros(edited)));
             self.opened.truncate(Settings::RECENT_COUNT);
         }
         self.after = next;
     }
 
-    fn merge(&self, mut current: Settings) -> Settings {
+    fn merge(&self, mut current: Settings, cutoff: Option<i64>) -> Settings {
         current.normalize();
         let (before, after) = (&self.before, &self.after);
         macro_rules! apply {
@@ -232,7 +255,6 @@ impl Edits {
             start_size,
             wrap,
             checker,
-            history,
             restore_window,
             prefetch,
             slideshow_secs,
@@ -249,11 +271,23 @@ impl Edits {
                 }
             }
         }
-        if self.forget {
+        // Ties and clocks behind the saved reset favor privacy. An old opt-in
+        // must not undo a later opt-out. Clearing and disabling always work.
+        let now = micros(SystemTime::now());
+        let newer = |at, boundary: Option<i64>| at <= now && boundary.is_none_or(|t| at > t);
+        if self
+            .history_change
+            .is_some_and(|at| !after.history || newer(at, cutoff))
+        {
+            current.history = after.history;
+        }
+        if self.cleared {
             current.recent.clear();
         }
-        for path in self.opened.iter().rev() {
-            current.remember(path);
+        for (path, at) in self.opened.iter().rev() {
+            if newer(*at, cutoff.max(self.reset)) {
+                current.remember(path);
+            }
         }
         current.normalize();
         current
@@ -284,7 +318,18 @@ impl Edits {
             }
         }
         let mut table = Settings::read_text(path)?.parse::<toml::Table>()?;
-        let merged = self.merge(table.clone().try_into()?);
+        let cutoff = table
+            .get(RECENT_RESET)
+            .map(|v| {
+                v.as_integer()
+                    .filter(|v| *v >= 0)
+                    .context("Invalid recent history boundary")
+            })
+            .transpose()?;
+        let merged = self.merge(table.clone().try_into()?, cutoff);
+        if let Some(reset) = self.reset.filter(|at| cutoff.is_none_or(|t| *at > t)) {
+            table.insert(RECENT_RESET.into(), toml::Value::Integer(reset));
+        }
         // Preserve unknown root keys from newer versions of the application.
         if merged.window.is_none() {
             table.remove("window");
@@ -348,14 +393,142 @@ mod tests {
         let this = dir.path().join("local.jpg");
         let mut sibling = Edits::new(Arc::new(local.clone()));
         local.recent.clear();
-        sibling.record(Arc::new(local.clone()));
+        let cleared = SystemTime::UNIX_EPOCH + Duration::from_secs(123);
+        sibling.record_at(Arc::new(local.clone()), cleared);
         local.remember(&other);
-        sibling.record(Arc::new(local));
+        sibling.record_at(Arc::new(local), cleared + Duration::from_secs(1));
         sibling.save(&path)?;
         let mut old = (*edits.before).clone();
         old.remember(&this);
         edits.record(Arc::new(old));
         assert_eq!(edits.save(&path)?.recent, [this, other]);
+        Ok(())
+    }
+
+    #[test]
+    fn a_delayed_batch_cannot_replay_paths_opened_before_an_external_clear() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let path = dir.path().join("settings.toml");
+        let mut initial = Settings::default();
+        initial.remember(&dir.path().join("prior.jpg"));
+        fs::write(&path, toml::to_string(&initial)?)?;
+        let mut delayed = Edits::new(Arc::new(initial.clone()));
+        let mut newer = Edits::new(Arc::new(initial.clone()));
+
+        let mut queued = initial.clone();
+        queued.checker = true;
+        queued.remember(&dir.path().join("in-flight.jpg"));
+        delayed.record(Arc::new(queued.clone()));
+        initial.recent.clear();
+        newer.record(Arc::new(initial));
+        assert!(newer.save(&path)?.recent.is_empty());
+
+        let fresh = dir.path().join("new.jpg");
+        queued.remember(&fresh);
+        delayed.record(Arc::new(queued));
+        let saved = delayed.save(&path)?;
+        assert!(saved.checker);
+        assert_eq!(saved.recent, [fresh]);
+        assert!(!fs::read_to_string(&path)?.contains("in-flight"));
+        Ok(())
+    }
+
+    #[test]
+    fn opting_back_in_rejects_pending_paths_from_another_process() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let path = dir.path().join("settings.toml");
+        let old = Arc::new(Settings::default());
+        let mut queued = Edits::new(old.clone());
+        let opened = SystemTime::UNIX_EPOCH + Duration::from_secs(42);
+        let mut stale = (*old).clone();
+        stale.remember(&dir.path().join("pending.jpg"));
+        queued.record_at(Arc::new(stale), opened);
+
+        let mut turn_off = Edits::new(old.clone());
+        turn_off.record_at(
+            Arc::new(Settings {
+                history: false,
+                ..Settings::default()
+            }),
+            opened + Duration::from_secs(1),
+        );
+        let disabled = turn_off.save(&path)?;
+        assert!(!disabled.history);
+        let mut turn_on = Edits::new(Arc::new(disabled));
+        turn_on.record_at(old, opened + Duration::from_secs(2));
+        assert!(turn_on.save(&path)?.history);
+        let result = queued.save(&path)?;
+        assert!(result.history && result.recent.is_empty());
+        assert!(!fs::read_to_string(&path)?.contains("pending.jpg"));
+        Ok(())
+    }
+
+    #[test]
+    fn a_late_decode_or_writer_uses_the_request_time_even_on_retry() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let path = dir.path().join("settings.toml");
+        let reset = SystemTime::UNIX_EPOCH + Duration::from_secs(9);
+        let mut initial = Settings::default();
+        initial.remember(&dir.path().join("earlier.jpg"));
+        let mut clear = Edits::new(Arc::new(initial.clone()));
+        clear.record_at(Arc::new(Settings::default()), reset);
+        clear.save(&path)?;
+        let saved = fs::read_to_string(&path)?;
+        assert_eq!(
+            saved.parse::<toml::Table>()?[RECENT_RESET].as_integer(),
+            Some(9_000_000)
+        );
+
+        let mut queue = Edits::new(Arc::new(initial.clone()));
+        for (name, relative_us) in [("late", 1), ("tie", 0)] {
+            initial.remember(&dir.path().join(name));
+            queue.record_at(
+                Arc::new(initial.clone()),
+                reset - Duration::from_micros(relative_us),
+            );
+        }
+        fs::write(&path, "bad = [")?;
+        assert!(queue.save(&path).is_err());
+        fs::write(&path, saved)?;
+        let new = dir.path().join("safe.jpg");
+        initial.remember(&new);
+        queue.record_at(Arc::new(initial), reset + Duration::from_micros(1));
+        assert_eq!(queue.save(&path)?.recent, [new]);
+        let mut table = fs::read_to_string(&path)?.parse::<toml::Table>()?;
+        assert_eq!(
+            table.remove(RECENT_RESET).and_then(|v| v.as_integer()),
+            Some(9_000_000)
+        );
+        assert_eq!(table, toml::Table::try_from(Settings::load(&path)?)?);
+        Ok(())
+    }
+
+    #[test]
+    fn a_stale_opt_in_cannot_override_an_opt_out_or_a_clock_rollback() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let path = dir.path().join("settings.toml");
+        let at = SystemTime::UNIX_EPOCH + Duration::from_secs(100);
+        let disabled = Arc::new(Settings {
+            history: false,
+            ..Settings::default()
+        });
+        let mut enable = Edits::new(disabled.clone());
+        enable.record_at(Arc::new(Settings::default()), at);
+        let mut old = Settings::default();
+        old.remember(&dir.path().join("private.jpg"));
+        fs::write(
+            &path,
+            format!("recent_reset_us = 120000000\n{}", toml::to_string(&old)?),
+        )?;
+        let mut clear = Edits::new(Arc::new(old.clone()));
+        clear.record_at(Arc::new(Settings::default()), at);
+        assert!(clear.save(&path)?.recent.is_empty());
+        let mut disable = Edits::new(Arc::new(old));
+        disable.record_at(disabled.clone(), at);
+        assert_eq!(disable.save(&path)?, *disabled);
+        assert_eq!(enable.save(&path)?, *disabled);
+        let table = fs::read_to_string(path)?.parse::<toml::Table>()?;
+        assert_eq!(table[RECENT_RESET].as_integer(), Some(120_000_000));
         Ok(())
     }
 
@@ -433,6 +606,8 @@ mod tests {
         for text in [
             "??".into(),
             "cache_mib='no'".into(),
+            "recent_reset_us=-1".into(),
+            "recent_reset_us='invalid'".into(),
             format!("extra='{}'", "x".repeat(MAX_SETTINGS - 20)),
         ] {
             fs::write(&path, &text)?;
@@ -457,6 +632,7 @@ mod tests {
         let path = dir.path().join("settings.toml");
         changes.save(&path)?;
         assert_eq!(config, Settings::load(&path)?);
+        assert!(!fs::read_to_string(&path)?.contains(RECENT_RESET));
         let mut changes = Edits::new(Arc::new(config.clone()));
         config.history = false;
         config.normalize();
