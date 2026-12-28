@@ -32,6 +32,8 @@ The native library and endurance reports also include `by_resolution` in their n
 
 [480 Linux launches, initial comparisons and the Mac geometry failure / Linux 480 次启动、初次同机对照与 Mac 视口失败记录](docs/validation/1.0.0-beta.2/3208c00/README.md)
 
+[Why two gallery runs failed / 两次图库对照的失败原因](docs/validation/1.0.0-beta.2/96abe5b/README.md) · [Strip decoding and 1:1 pixels / 条带读取与原始像素](docs/validation/1.0.0-beta.2/64de5b3/STRIPS.md) · [Device kit / 实机验收图库](docs/DEVICE-KIT.md)
+
 ### Same-host comparison · 同机交错测试
 
 The [comparison script](scripts/bench_beta_native.py) checks the repository's annotated Beta 1 tag and its target, then downloads the corresponding archive from the public release. It verifies the recorded archive size, SHA-256 and executable digest. On macOS it also checks the bundle signature. The viewer performs no download. The run command works offline, with GitHub credentials removed, and checks the candidate against the earlier packaged startup report.
@@ -49,9 +51,9 @@ python3 scripts/bench_beta_native.py run target/verified-beta-1 --binary "$BIN" 
   --startup target/packaged-startup.json --output target/paired-startup-and-gallery.json
 ```
 
-A is the published beta. B is the new package. Each image runs in 16 fresh processes in four blocks alternating ABBA and BAAB. The trial stores the two programs' executable digests and input hashes. It checks the initial texture dimensions, device, viewport and scale. Compare distributions within each host. The test does not control file or shader caches.
+A is the published beta. B is the new package. Each image has 16 matched launches in fresh processes in four blocks alternating ABBA and BAAB. The trial stores the two programs' executable digests and input hashes. It checks the initial texture dimensions, device, viewport and scale. Compare distributions within each host. The test does not control file or shader caches.
 
-A 为公开测试版，B 为候选包。每张启动图片共开 16 个独立进程，分四组交替执行 ABBA 和 BAAB。记录程序与输入散列，核对初始纹理尺寸、设备、视口与缩放。只在同一台机器内比较分布。文件和着色器缓存未受控制。
+A 为公开测试版，B 为候选包。每张图取 16 次符合显示条件的独立进程启动记录，分四组交替执行 ABBA 和 BAAB。记录程序与输入散列，核对初始纹理尺寸、设备、视口与缩放。只在同一台机器内比较分布。文件和着色器缓存未受控制。
 
 The `--check-window` timestamps start at entry to main. The application records GPUI platform creation, the launch callback, first successful image paint and the next frame callback. Decoding overlaps window creation. The boundaries are cumulative. The timer for the whole process also includes launch and shutdown. On older builds, individual startup phases are absent.
 
@@ -65,9 +67,17 @@ The [second Mac run](https://github.com/wudi341/LumaView/actions/runs/5221467545
 
 [第二轮 Mac](https://github.com/wudi341/LumaView/actions/runs/52214675456/job/161466384828)的 8 次混合图库测量均为 980 × 656，但连续 8K 组出现 656、653 和 654 三种高度。整组对照再次被拒绝。单独给每个程序预热一次无法保证桌面尺寸稳定。
 
-The benchmark now fixes the gallery viewport in advance using the 8K launch series. All 16 startup observations of that image must already agree. On macOS the script allows four seconds between gallery processes, outside the timing interval. A different height is recorded in full in `other_viewports`, with the workload, position and build. Only that slot may be repeated, at most twice per slot and six times overall. A width, device, scale or CPU count change fails immediately. An unmatched slot fails the comparison. The same eight positions per workload must match exactly. There is no retry on other platforms or for performance, image, digest or process failures.
+A [third Mac run](https://github.com/wudi341/LumaView/actions/runs/52218018632/job/161477097610) reached the timing step after successful package and endurance tests. The first set of launch comparisons had inconsistent display information, before the gallery calibration ran. That revision did not log the differing fields, so the exact cause is unknown.
 
-现以 8K 启动组预先确定切图视口，同一图片的 16 次启动记录必须一致。macOS 每次启动图库进程前额外留出 4 秒，计时不含这段等待。高度不符的记录连同任务、位置与构建标识完整写入 `other_viewports`，仅在相同位置复测，每个位置最多补测两次、全程最多六次。宽度、设备、缩放或处理器数量变化会立即失败。任一位置无法匹配即判定整组失败。两种图库各 8 次正式测量仍需视口完全一致。其他平台不复测，性能高低、图像错误、摘要不符或进程失败都不会触发复测。
+[第三轮 Mac](https://github.com/wudi341/LumaView/actions/runs/52218018632/job/161477097610)通过成品和万图测试，进入性能对照。首组启动记录已出现显示条件不一致，尚未进入切图校准。该版本没有记录具体差异字段，因此原因未能确定。
+
+The harness now fixes one viewport before running either comparison. At least two of the three independent packaged 8K startup checks must agree on height. Width, device and scale must be identical. Every accepted launch and gallery must use this exact viewport. On macOS each process starts after a four-second pause outside the timer. A different height is recorded in full in `other_launch_viewports` or `other_viewports`, with the input, position and build. Only that slot may be repeated, at most twice per slot, 16 times across all 80 launch positions and six times across all 16 gallery positions. Other platforms never repeat a mismatched slot.
+
+脚本在两项对照开始前就固定视口。独立的 3 次 8K 成品启动检查中，至少 2 次的高度须一致。宽度、设备与缩放须全部相符。所有纳入对照的启动与切图记录都必须与这个视口完全一致。macOS 每次启动进程前额外等待 4 秒，计时不含等待时间。高度不符时把该次完整记录、输入、位置与构建标识写入 `other_launch_viewports` 或 `other_viewports`。仅复测同一位置，每个位置最多补测两次，80 个启动位置累计最多补测 16 次，16 个切图位置累计最多补测 6 次。其他平台不会重测尺寸不符的记录。
+
+Device, scale, width and reported processor count changes fail immediately. There is no retry for performance, image, digest or process failures. Incomplete runs fail the job and can leave a separate `*.incomplete.json` diagnostic file. Never use that file as a successful benchmark.
+
+设备、缩放、宽度或已报告的处理器数量变化立即判为失败。性能高低、图像错误、摘要不符或进程失败均不会触发复测。未完成的对照会使任务失败，可能留下独立的 `*.incomplete.json` 诊断文件。该文件不能作为通过的性能报告。
 
 Each gallery runs in two blocks. The numbered one has 300 JPEGs with no added dwell. The second has 32 consecutive 8K JPEGs with 100 ms between display and the next request. The two cases have different sample counts and pacing. Never pool their results. These package checks use the frame callback. Native texture readback uses the separate test build.
 

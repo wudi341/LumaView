@@ -11,11 +11,65 @@ import bench_beta_native as bench
 
 
 class PublishedComparisonTests(unittest.TestCase):
+    def test_calibration_uses_the_majority_geometry_without_reading_durations(self):
+        first = dict(device="unspecified", scale=1., viewport_pixels="980x653")
+        other = dict(first, viewport_pixels="980x656")
+
+        def select(rows):
+            return bench.calibrate({"samples": {"8192x5462": rows}})
+
+        self.assertEqual(select([other, first, first]), first)
+        self.assertEqual(select([first, other, other]), other)
+        for rows in ([first], [first, other, dict(first, viewport_pixels="980x654")],
+                     [first, first, dict(first, device="new")], [first, first, dict(first, scale=2.)],
+                     [first, first, dict(first, viewport_pixels="981x653")]):
+            with self.subTest(rows=rows), self.assertRaises(ValueError):
+                select(rows)
+
+    def test_mac_launch_sequence_keeps_positions_and_both_heights(self):
+        target = dict(viewport_pixels="980x653", device="unspecified", scale=1.)
+        data = dict(system="Darwin", calibration=target, settle_seconds=4, other_launch_viewports=[])
+        builds = []
+
+        def visit(key):
+            builds.append(key)
+            if len(builds) == 2:
+                return dict(target, viewport_pixels="980x656", frame_ms=1.)
+            return dict(target, frame_ms=600.)
+
+        with patch.object(bench.time, "sleep") as wait, redirect_stdout(StringIO()):
+            samples = bench.matched_series(data, "1920x1080.jpg", bench.order(4), visit, launch=True)
+        self.assertEqual(len(samples), 16)
+        self.assertTrue(all(row["frame_ms"] == 600. for row in samples))
+        expected = bench.order(4)
+        expected.insert(1, "B")
+        self.assertEqual(builds, expected)
+        self.assertEqual(wait.call_count, 17)
+        self.assertEqual(data["other_launch_viewports"][0]["trial"]["frame_ms"], 1.)
+        with self.assertRaisesRegex(ValueError, "scale"), patch.object(bench.time, "sleep"):
+            bench.matched_series(data, "8K", ["A"], lambda _: dict(target, scale=2.), launch=True)
+
+    def test_incomplete_comparisons_are_separate_and_still_fail(self):
+        def fail(*args, evidence):
+            evidence["other_launch_viewports"] = [{"position": 1}]
+            raise ValueError("incompatible viewport")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "comparison.json"
+            argv = ["bench", "run", "beta", "--binary", __file__, "--startup", "startup", "--output", str(output)]
+            with patch("sys.argv", argv), patch.object(bench, "compare", fail), self.assertRaises(ValueError):
+                bench.main()
+            self.assertFalse(output.exists())
+            partial = output.with_suffix(".incomplete.json")
+            self.assertEqual(json.loads(partial.read_text())["other_launch_viewports"], [{"position": 1}])
+            with self.assertRaises(FileExistsError):
+                bench.write_observations(partial, {})
+
     def galleries(self, changes, altered=False, *, mac=False, repeats=()):
         order = bench.order(2)
         calibration = dict(viewport_pixels="980x656", device="unspecified", scale=1.)
-        report = dict(gallery_order=order, system="Darwin" if mac else "Windows",
-                      photos={"8192x5462.jpg": {"samples": [calibration]}})
+        report = dict(gallery_order=order, system="Darwin" if mac else "Windows", calibration=calibration,
+                      other_viewports=[], settle_seconds=4 if mac else 0)
         observed = []
 
         def visit(binary, root, album, delay, numbered=False):
@@ -37,7 +91,7 @@ class PublishedComparisonTests(unittest.TestCase):
             expected.insert(index, expected[index])
         self.assertEqual(observed, expected)
         self.assertEqual(wait.call_count, len(expected) if mac else 0)
-        self.assertEqual(report["gallery_viewport"], "980x656")
+        self.assertEqual(report["calibration"]["viewport_pixels"], "980x656")
         return report
 
     def test_first_mac_gallery_is_retained_outside_balanced_blocks(self):

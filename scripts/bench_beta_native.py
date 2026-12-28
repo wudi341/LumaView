@@ -95,59 +95,79 @@ def unpack(archive, root):
     return program
 
 
-def measure_galleries(programs, root, numbered, inputs, dense, dense_sha, result):
-    """Require an exact content size, independent of timings or memory use."""
-    # Both galleries start with an 8K frame. The 16 startup observations for
-    # that image already agreed on one viewport before any gallery was timed.
-    calibration = result["photos"]["8192x5462.jpg"]["samples"][0]
+def calibrate(packaged):
+    """Use the most frequent packaged 8K size before running either comparison."""
+    samples = packaged["samples"]["8192x5462"]
+    require(len(samples) == 3, "Expected three packaged 8K measurements")
+    states = {(s["device"], s["scale"], s["viewport_pixels"].split("x")[0]) for s in samples}
+    require(len(states) == 1, "Packaged display, scale or viewport width changed")
+    sizes = [s["viewport_pixels"] for s in samples]
+    target = max(sizes, key=sizes.count)
+    require(sizes.count(target) >= 2, f"No consistent 8K viewport in {sizes}")
+    return dict(device=samples[0]["device"], scale=samples[0]["scale"], viewport_pixels=target)
+
+
+def matched_series(result, group, order, visit, *, launch=False):
+    """Keep equal-sized observations in order. A duration never triggers a repeat."""
+    calibration = result["calibration"]
     target = calibration["viewport_pixels"]
     mac = result["system"] == "Darwin"
+    rejected = result["other_launch_viewports" if launch else "other_viewports"]
+    limit = 16 if launch else 6
+    samples = []
+    for position, key in enumerate(order):
+        for attempt in range(3):
+            if mac:
+                time.sleep(result["settle_seconds"])
+            row = visit(key)
+            actual = row["viewport_pixels"]
+            scale = row["scale" if launch else "dpi_scale"]
+            hardware_ok = (row["device"] == calibration["device"] and scale == calibration["scale"]
+                           and (launch or row["logical_processors"] ==
+                                result["gallery_warmups"]["A"]["logical_processors"]))
+            if actual == target and hardware_ok:
+                samples.append(row)
+                break
+            # Retain the full observation with the original build and position.
+            # Processor checks and all input checks run even for unmatched rows.
+            rejected.append(dict(group=group, position=position, build=key, trial=row))
+            require(hardware_ok, f"{group} device, scale or processor count changed at slot {position}")
+            print(f"{group} slot {position} build {key} measured {actual}, expected {target}", flush=True)
+            require(mac and actual.split("x")[0] == target.split("x")[0]
+                    and attempt < 2 and len(rejected) <= limit,
+                    f"Unexpected viewport {actual}, calibrated to {target}")
+    require(len(samples) == len(order) and all(t["viewport_pixels"] == target for t in samples),
+            "Incomplete series at calibrated viewport")
+    return samples
+
+
+def measure_galleries(programs, root, numbered, inputs, dense, dense_sha, result):
     warmups = result["gallery_warmups"] = {}
-    rejected = result["other_viewports"] = []
-    result["gallery_viewport"] = target
-    result["gallery_settle_seconds"] = 4 if mac else 0
 
     def visit(key, large):
-        # The Mac desktop may still be resizing its usable bounds after the
-        # previous process exits. This wait is outside the child timers.
-        if mac:
-            time.sleep(result["gallery_settle_seconds"])
         if large:
             row = navigate(programs[key], root, dense, 100)
             require(row["files"] == 32 and album_digest(dense) == dense_sha, "Large images changed")
         else:
             row = navigate(programs[key], root, numbered, 0, numbered=True)
             require(row["files"] == COUNT and numbered_hashes(numbered) == inputs, "Test album changed")
-        require(row["device"] == calibration["device"] and row["dpi_scale"] == calibration["scale"]
-                and ("A" not in warmups or row["logical_processors"] == warmups["A"]["logical_processors"]),
-                "Gallery device, scale or processor count changed")
         return row
 
     for key in ("A", "B"):
         print(f"Warmup {key}, excluded from both gallery comparisons", flush=True)
-        warmups[key] = visit(key, False)
+        if result["settle_seconds"]:
+            time.sleep(result["settle_seconds"])
+        warmups[key] = row = visit(key, False)
+        reference = result["calibration"]
+        require(row["device"] == reference["device"] and row["dpi_scale"] == reference["scale"]
+                and row["logical_processors"] == warmups["A"]["logical_processors"],
+                "Warmup device, scale or processor count changed")
     for group in ("trials", "dense_trials"):
-        result[group] = []
-        for position, key in enumerate(result["gallery_order"]):
-            for attempt in range(3):
-                trial = visit(key, group == "dense_trials")
-                actual = trial["viewport_pixels"]
-                if actual == target:
-                    result[group].append(trial)
-                    break
-                # A different height is a separate observation. Keep its full
-                # trace and repeat the same slot, never a faster or slower one.
-                rejected.append(dict(group=group, position=position, build=key, trial=trial))
-                require(mac and actual.split("x")[0] == target.split("x")[0]
-                        and attempt < 2 and len(rejected) <= 6,
-                        f"Gallery viewport {actual} differs from calibrated {target}")
-                print(f"Recorded {actual} separately, repeating {group} slot {position} for {target}", flush=True)
-    timed = result["trials"] + result["dense_trials"]
-    require(len(timed) == 16 and all(t["viewport_pixels"] == target for t in timed),
-            "Incomplete gallery series at calibrated viewport")
+        result[group] = matched_series(result, group, result["gallery_order"],
+                                       lambda key: visit(key, group == "dense_trials"))
 
 
-def compare(archive, candidate, report, root):
+def compare(archive, candidate, report, root, *, evidence=None):
     packaged = json.loads(report.read_text(encoding="utf-8"))
     revision = os.environ.get("GITHUB_SHA")
     if revision is not None:
@@ -156,6 +176,8 @@ def compare(archive, candidate, report, root):
     require(packaged["revision"] == revision and packaged["system"] == OS
             and packaged["machine"] == platform.machine()
             and packaged["sha256"] == digest(candidate), "Candidate differs from the verified package")
+    calibration = calibrate(packaged)
+    print(f"Calibrated viewport {calibration['viewport_pixels']} at {calibration['scale']}x", flush=True)
     old = unpack(archive, root)
     programs = {"A": old, "B": candidate}
     hashes = {"A": reference(OS)[2], "B": packaged["sha256"]}
@@ -182,8 +204,11 @@ def compare(archive, candidate, report, root):
     inputs = numbered_hashes(numbered)
     require(len(inputs) == COUNT, "Incorrect number of inputs")
     launches, galleries = order(4), order(2)
-    result = dict(system=OS, machine=platform.machine(), revision=revision, baseline_revision=REVISION,
+    result = {} if evidence is None else evidence
+    result.update(system=OS, machine=platform.machine(), revision=revision, baseline_revision=REVISION,
                   sha256=hashes, launch_order=launches, photos={}, gallery_order=galleries,
+                  calibration=calibration, settle_seconds=4 if OS == "Darwin" else 0,
+                  other_launch_viewports=[], other_viewports=[],
                   ordered_jpeg_digests_sha256=numbered_digest(inputs), dense_input_sha256=dense_sha)
     photos = [*sorted(album.iterdir()), *sorted(portraits.iterdir())]
     expected = {"1920x1080.jpg", "3840x2160.jpg", "8192x5462.jpg", "4000x6000.tiff", "4000x6000.webp"}
@@ -191,12 +216,11 @@ def compare(archive, candidate, report, root):
             "Unexpected launch fixtures")
     for photo in photos:
         before = digest(photo)
-        samples = [measure(programs[key], photo) for key in launches]
+        samples = matched_series(result, photo.name, launches, lambda k: measure(programs[k], photo), launch=True)
         require(digest(photo) == before, "Launch image changed")
-        display = {(s["viewport_pixels"], s["scale"], s["device"]) for s in samples}
-        require(len(display) == 1, "Launch display changed")
-        require(len({s["initial_texture"] for s in samples}) == 1, "Launch resolution changed")
         result["photos"][photo.name] = dict(sha256=before, samples=samples)
+        textures = {s["initial_texture"] for s in samples}
+        require(len(textures) == 1, f"Launch resolution changed on {photo.name}: {sorted(textures)}")
         for key in programs:
             times = [s["frame_ms"] for k, s in zip(launches, samples) if k == key]
             print(f"{key} {photo.name} startup ms {stats(times)}", flush=True)
@@ -223,11 +247,21 @@ def main():
     if args.action == "fetch":
         fetch(args.archive)
         return
-    with tempfile.TemporaryDirectory(prefix="lumaview-beta-") as tmp:
-        result = compare(args.archive.absolute(), args.binary.resolve(strict=True),
-                         args.startup, Path(tmp))
-    with args.output.open("x", encoding="utf-8") as out:
-        json.dump(result, out, indent=2, allow_nan=False)
+    data = {}
+    try:
+        with tempfile.TemporaryDirectory(prefix="lumaview-beta-") as tmp:
+            compare(args.archive.absolute(), args.binary.resolve(strict=True),
+                    args.startup, Path(tmp), evidence=data)
+    except (ValueError, RuntimeError, subprocess.SubprocessError):
+        if data:
+            write_observations(args.output.with_suffix(".incomplete.json"), data)
+        raise
+    write_observations(args.output, data)
+
+
+def write_observations(path, data):
+    with path.open("x", encoding="utf-8") as out:
+        json.dump(data, out, indent=2, allow_nan=False)
         out.write("\n")
 
 
