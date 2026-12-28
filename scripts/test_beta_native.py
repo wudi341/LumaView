@@ -1,4 +1,6 @@
 """Offline guards for the opt-in release comparison."""
+from contextlib import redirect_stdout
+from io import StringIO
 import json
 from pathlib import Path
 import tempfile
@@ -9,9 +11,11 @@ import bench_beta_native as bench
 
 
 class PublishedComparisonTests(unittest.TestCase):
-    def galleries(self, changes, altered=False):
+    def galleries(self, changes, altered=False, *, mac=False, repeats=()):
         order = bench.order(2)
-        report = dict(gallery_order=order)
+        calibration = dict(viewport_pixels="980x656", device="unspecified", scale=1.)
+        report = dict(gallery_order=order, system="Darwin" if mac else "Windows",
+                      photos={"8192x5462.jpg": {"samples": [calibration]}})
         observed = []
 
         def visit(binary, root, album, delay, numbered=False):
@@ -24,14 +28,20 @@ class PublishedComparisonTests(unittest.TestCase):
 
         with patch.object(bench, "navigate", visit), \
                 patch.object(bench, "numbered_hashes", return_value="changed" if altered else "mixed"), \
-                patch.object(bench, "album_digest", return_value="dense"):
+                patch.object(bench, "album_digest", return_value="dense"), \
+                patch.object(bench.time, "sleep") as wait, redirect_stdout(StringIO()):
             bench.measure_galleries({"A": "a", "B": "b"}, None, "small", "mixed", "large", "dense", report)
-        self.assertEqual(observed, [(k.lower(), "small", 0) for k in ["A", "B", *order]]
-                         + [(k.lower(), "large", 100) for k in order])
+        expected = [(k.lower(), "small", 0) for k in ["A", "B", *order]]
+        expected.extend((k.lower(), "large", 100) for k in order)
+        for index in repeats:
+            expected.insert(index, expected[index])
+        self.assertEqual(observed, expected)
+        self.assertEqual(wait.call_count, len(expected) if mac else 0)
+        self.assertEqual(report["gallery_viewport"], "980x656")
         return report
 
     def test_first_mac_gallery_is_retained_outside_balanced_blocks(self):
-        report = self.galleries({0: {"viewport_pixels": "980x653"}, 2: {"samples_ms": [901.]}})
+        report = self.galleries({0: {"viewport_pixels": "980x653"}, 2: {"samples_ms": [901.]}}, mac=True)
         self.assertEqual(report["gallery_warmups"]["A"]["viewport_pixels"], "980x653")
         self.assertEqual(report["gallery_warmups"]["B"]["samples_ms"], [2.])
         self.assertEqual(report["trials"][0]["samples_ms"], [901.])
@@ -39,10 +49,30 @@ class PublishedComparisonTests(unittest.TestCase):
         self.assertEqual(len(report["trials"]), 8)
         self.assertEqual(len(report["dense_trials"]), 8)
 
-    def test_any_timed_viewport_change_still_invalidates_the_comparison(self):
+    def test_non_mac_viewport_change_invalidates_the_comparison(self):
         for i in (2, 9, 10, 17):
             with self.subTest(position=i), self.assertRaisesRegex(ValueError, "viewport"):
                 self.galleries({i: {"viewport_pixels": "980x653"}})
+
+    def test_mac_repeats_only_mismatched_slots_and_keeps_every_observation(self):
+        changes = {3: dict(viewport_pixels="980x653", samples_ms=[1.]),
+                   4: dict(samples_ms=[500.]), 12: dict(viewport_pixels="980x654", samples_ms=[900.])}
+        report = self.galleries(changes, mac=True, repeats=(3, 12))
+        other = report["other_viewports"]
+        self.assertEqual([(r["group"], r["position"], r["build"]) for r in other],
+                         [("trials", 1, "B"), ("dense_trials", 1, "B")])
+        self.assertEqual([r["trial"]["samples_ms"] for r in other], [[1.], [900.]])
+        self.assertEqual(report["trials"][1]["samples_ms"], [500.])
+        self.assertTrue(all(r["viewport_pixels"] == "980x656" for r in report["trials"] + report["dense_trials"]))
+
+    def test_mac_has_finite_limits_and_never_retries_device_or_width_changes(self):
+        for indices in ([2, 3, 4], [2, 4, 6, 8, 10, 12, 14]):
+            with self.subTest(indices=indices), self.assertRaisesRegex(ValueError, "viewport"):
+                self.galleries({i: dict(viewport_pixels="980x654") for i in indices}, mac=True)
+        with self.assertRaisesRegex(ValueError, "viewport"):
+            self.galleries({2: dict(viewport_pixels="981x656")}, mac=True)
+        with self.assertRaisesRegex(ValueError, "device"):
+            self.galleries({2: dict(viewport_pixels="980x654", dpi_scale=2.)}, mac=True)
 
     def test_warmups_cannot_hide_changed_inputs_or_devices(self):
         for field, value in (("device", "other"), ("dpi_scale", 2.), ("logical_processors", 4)):

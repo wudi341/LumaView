@@ -30,6 +30,8 @@ The native library and endurance reports also include `by_resolution` in their n
 
 ## Startup and orientation · 启动与自动方向
 
+[480 Linux launches, initial comparisons and the Mac geometry failure / Linux 480 次启动、初次同机对照与 Mac 视口失败记录](docs/validation/1.0.0-beta.2/3208c00/README.md)
+
 ### Same-host comparison · 同机交错测试
 
 The [comparison script](scripts/bench_beta_native.py) checks the repository's annotated Beta 1 tag and its target, then downloads the corresponding archive from the public release. It verifies the recorded archive size, SHA-256 and executable digest. On macOS it also checks the bundle signature. The viewer performs no download. The run command works offline, with GitHub credentials removed, and checks the candidate against the earlier packaged startup report.
@@ -59,6 +61,14 @@ Before measuring navigation, both programs run one complete 300-image gallery in
 
 正式计时前固定按 A、B 顺序各完整浏览一次 300 张图库，两个预热过程单独保存在 `gallery_warmups`。[首次托管 Mac 对照](https://github.com/wudi341/LumaView/actions/runs/52186263238/job/161375204396)中，首个图库视口为 980 × 653，后十五次为 980 × 656，因此对照失败。全部 16 次正式测量仍要求视口完全相同。设备、缩放、处理器数量和原图摘要在预热期间也必须一致。耗时不影响样本选择。
 
+The [second Mac run](https://github.com/wudi341/LumaView/actions/runs/52214675456/job/161466384828) passed all eight mixed trials at 980 × 656. The consecutive 8K trials reported heights of 656, 653 and 654. The validation rejected the entire comparison. One initial warmup per program alone did not stabilize the desktop.
+
+[第二轮 Mac](https://github.com/wudi341/LumaView/actions/runs/52214675456/job/161466384828)的 8 次混合图库测量均为 980 × 656，但连续 8K 组出现 656、653 和 654 三种高度。整组对照再次被拒绝。单独给每个程序预热一次无法保证桌面尺寸稳定。
+
+The benchmark now fixes the gallery viewport in advance using the 8K launch series. All 16 startup observations of that image must already agree. On macOS the script allows four seconds between gallery processes, outside the timing interval. A different height is recorded in full in `other_viewports`, with the workload, position and build. Only that slot may be repeated, at most twice per slot and six times overall. A width, device, scale or CPU count change fails immediately. An unmatched slot fails the comparison. The same eight positions per workload must match exactly. There is no retry on other platforms or for performance, image, digest or process failures.
+
+现以 8K 启动组预先确定切图视口，同一图片的 16 次启动记录必须一致。macOS 每次启动图库进程前额外留出 4 秒，计时不含这段等待。高度不符的记录连同任务、位置与构建标识完整写入 `other_viewports`，仅在相同位置复测，每个位置最多补测两次、全程最多六次。宽度、设备、缩放或处理器数量变化会立即失败。任一位置无法匹配即判定整组失败。两种图库各 8 次正式测量仍需视口完全一致。其他平台不复测，性能高低、图像错误、摘要不符或进程失败都不会触发复测。
+
 Each gallery runs in two blocks. The numbered one has 300 JPEGs with no added dwell. The second has 32 consecutive 8K JPEGs with 100 ms between display and the next request. The two cases have different sample counts and pacing. Never pool their results. These package checks use the frame callback. Native texture readback uses the separate test build.
 
 每组图库按两组顺序交错运行。第一组为 300 张编号 JPEG，显示后不另加停留。第二组为 32 张连续 8K JPEG，显示后额外停留 100 毫秒。两者的样本量和节奏不同，不能混合汇总。成品检查计时至帧回调，原生纹理回读使用独立的测试构建。
@@ -76,6 +86,22 @@ for format in tiff webp; do
     --baseline "$BASE" --baseline-sha256 "$BASE_SHA" \
     --candidate "$NEXT" --candidate-sha256 "$NEXT_SHA" \
     --fixtures target/portraits --blocks 2 --runs 3 >"target/cold-$format.json"
+done
+```
+
+### Large TIFF strips and PNG · 大幅 TIFF 条带与 PNG
+
+For a 44.75 MP landscape use the same generated pattern in both formats. Run the following in the isolated desktop described above. The test checks the red center of the displayed image. It times the chart separately from the portrait with its two orientation markers. Run `scripts/ci-x11.sh` with `--check-dpi` on a dedicated 2560 × 1600 X11 display to also test fine lines at actual size across five scale factors.
+
+横图对照使用两种格式存储同一幅约 4,475 万像素的图案。在上述隔离桌面执行以下命令，等待中心红块出现。与检查两处方向标记的竖图分开计时。使用独立的 2560 × 1600 X11 桌面运行 `scripts/ci-x11.sh` 并传入 `--check-dpi`，可额外核对五档缩放比例下原始尺寸的细线。
+
+```bash
+for format in tiff png; do
+  target/release/examples/measure "target/landscape-$format" "--$format"
+  python3 scripts/bench_pair_x11.py --mode cold --chart "$format" \
+    --baseline "$BASE" --baseline-sha256 "$BASE_SHA" \
+    --candidate "$NEXT" --candidate-sha256 "$NEXT_SHA" \
+    --fixtures "target/landscape-$format" --blocks 2 --runs 3 >"target/landscape-$format.json"
 done
 ```
 

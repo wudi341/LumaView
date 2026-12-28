@@ -8,6 +8,7 @@ import platform
 import subprocess
 import tarfile
 import tempfile
+import time
 
 from bench_gallery_native import measure as navigate, numbered_digest, numbered_hashes, timing_by_resolution
 from bench_native import OS, ROOT, measure
@@ -95,31 +96,55 @@ def unpack(archive, root):
 
 
 def measure_galleries(programs, root, numbered, inputs, dense, dense_sha, result):
-    """Prime each viewer once. Never select or retry a trial based on latency."""
-    def mixed(key):
-        trial = navigate(programs[key], root, numbered, 0, numbered=True)
-        require(trial["files"] == COUNT and numbered_hashes(numbered) == inputs, "Test album changed")
-        return trial
-
-    # Hosted macOS can adjust the content height after the first long-lived
-    # gallery window. Keep both complete warmups, outside the balanced blocks.
+    """Require an exact content size, independent of timings or memory use."""
+    # Both galleries start with an 8K frame. The 16 startup observations for
+    # that image already agreed on one viewport before any gallery was timed.
+    calibration = result["photos"]["8192x5462.jpg"]["samples"][0]
+    target = calibration["viewport_pixels"]
+    mac = result["system"] == "Darwin"
     warmups = result["gallery_warmups"] = {}
+    rejected = result["other_viewports"] = []
+    result["gallery_viewport"] = target
+    result["gallery_settle_seconds"] = 4 if mac else 0
+
+    def visit(key, large):
+        # The Mac desktop may still be resizing its usable bounds after the
+        # previous process exits. This wait is outside the child timers.
+        if mac:
+            time.sleep(result["gallery_settle_seconds"])
+        if large:
+            row = navigate(programs[key], root, dense, 100)
+            require(row["files"] == 32 and album_digest(dense) == dense_sha, "Large images changed")
+        else:
+            row = navigate(programs[key], root, numbered, 0, numbered=True)
+            require(row["files"] == COUNT and numbered_hashes(numbered) == inputs, "Test album changed")
+        require(row["device"] == calibration["device"] and row["dpi_scale"] == calibration["scale"]
+                and ("A" not in warmups or row["logical_processors"] == warmups["A"]["logical_processors"]),
+                "Gallery device, scale or processor count changed")
+        return row
+
     for key in ("A", "B"):
         print(f"Warmup {key}, excluded from both gallery comparisons", flush=True)
-        warmups[key] = mixed(key)
-    order = result["gallery_order"]
-    result["trials"] = [mixed(key) for key in order]
-    result["dense_trials"] = []
-    for key in order:
-        trial = navigate(programs[key], root, dense, 100)
-        require(trial["files"] == 32 and album_digest(dense) == dense_sha, "Large images changed")
-        result["dense_trials"].append(trial)
+        warmups[key] = visit(key, False)
+    for group in ("trials", "dense_trials"):
+        result[group] = []
+        for position, key in enumerate(result["gallery_order"]):
+            for attempt in range(3):
+                trial = visit(key, group == "dense_trials")
+                actual = trial["viewport_pixels"]
+                if actual == target:
+                    result[group].append(trial)
+                    break
+                # A different height is a separate observation. Keep its full
+                # trace and repeat the same slot, never a faster or slower one.
+                rejected.append(dict(group=group, position=position, build=key, trial=trial))
+                require(mac and actual.split("x")[0] == target.split("x")[0]
+                        and attempt < 2 and len(rejected) <= 6,
+                        f"Gallery viewport {actual} differs from calibrated {target}")
+                print(f"Recorded {actual} separately, repeating {group} slot {position} for {target}", flush=True)
     timed = result["trials"] + result["dense_trials"]
-    devices = {(t["logical_processors"], t["dpi_scale"], t["device"])
-               for t in [*warmups.values(), *timed]}
-    require(len(devices) == 1, "Gallery device, scale or processor count changed")
-    viewports = {t["viewport_pixels"] for t in timed}
-    require(len(viewports) == 1, f"Gallery viewport changed across measured runs: {sorted(viewports)}")
+    require(len(timed) == 16 and all(t["viewport_pixels"] == target for t in timed),
+            "Incomplete gallery series at calibrated viewport")
 
 
 def compare(archive, candidate, report, root):
