@@ -2,6 +2,8 @@
 
 ## 1.0.0-beta.2 · In development
 
+- Normalize line endings on the device kit's private SVG copy so Windows and Unix checkouts produce the same input bytes. In X11 window tests, measure keyboard focus recovery separately from close time.
+
 - Downsample static TIFF and WebP images before applying EXIF orientation. A rotated or mirrored fit uses the same sample positions as the upright fit and avoids rotating a second source-sized image.
 - Check display names before a commit and recognize common encoded forms of email addresses in the repository audit.
 - Add startup timing boundaries and an opt-in comparison of the current package and the published beta on the same desktop.
@@ -32,6 +34,8 @@
 ## 中文变更
 
 ## 1.0.0-beta.2 · 开发中
+
+- 打包验收图库时仅统一临时 SVG 副本的换行，让 Windows 与 Unix 检出的素材字节一致。X11 多窗口测试单独记录键盘焦点恢复时间，与窗口关闭耗时分开。
 
 - 静态 TIFF 和 WebP 先缩小再校正 EXIF 方向。旋转、镜像后的预览与正向预览采用同一组源图采样位置，省去为旋转生成的第二份全尺寸图像。
 - 提交前检查显示名，仓库审计识别常见编码形式的邮箱地址。

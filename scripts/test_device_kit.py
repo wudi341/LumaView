@@ -11,6 +11,19 @@ import device_kit as kit
 
 
 class DeviceKitTests(unittest.TestCase):
+    def test_windows_and_unix_svg_copies_match_without_changing_the_source(self):
+        expected = (kit.ROOT / "assets/lumaview.svg").read_bytes().replace(b"\r\n", b"\n")
+        self.assertIn(b"\n", expected)
+        for contents in [expected, expected.replace(b"\n", b"\r\n")]:
+            with tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                source = root / "original.svg"
+                source.write_bytes(contents)
+                self.assertEqual(kit.stage_svg(source, root).read_bytes(), expected)
+                self.assertEqual(source.read_bytes(), contents)
+                with self.assertRaises(FileExistsError):
+                    kit.stage_svg(source, root)
+
     def test_readback_reports_the_uncompressed_image_manifest_and_documents(self):
         source = kit.ROOT / "tests/fixtures/rgb/tiles.png"
         name = "input/tiles.png"

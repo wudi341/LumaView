@@ -131,6 +131,10 @@ When comparing the 22-image [device kit](docs/DEVICE-KIT.md) across hosts, check
 
 跨平台比对 [22 张验收图库](docs/DEVICE-KIT.md)时，核对每个任务的四条 `Kit member` 摘要。解压后的 `SHA256SUMS.txt` 摘要覆盖 22 张图片的名称和散列，其余三条对应随附文档。校验下载文件时使用整个 ZIP 的摘要。
 
+Only the temporary copy of the bundled SVG is normalized to LF. Changing the checkout's line endings must leave the manifest unchanged. To check the X11 window test on its own, generate the standard album with the current release `measure` example. Run `python3 scripts/lifecycle_x11.py --binary "$NEXT" --fixtures "$ALBUM" --cycles 90` on an isolated X11 desktop with an EWMH window manager. Each new-window command requires both X11 input focus and window manager activation. Closing ends when only the original photo window remains visible. The additional time until focus is confirmed is recorded as `focus_wait_ms`.
+
+仅将图库内 SVG 的临时副本统一为 LF。检出目录的换行差异不应影响清单。单独复测 X11 多窗口时，先用当前 release 版 `measure` 生成默认图库，再在支持 EWMH 的独立 X11 桌面执行上述命令。每次发出新建窗口快捷键前同时核对键盘焦点与窗口管理器的活动窗口。关闭计时止于仅原图窗口可见，之后确认焦点的耗时记入 `focus_wait_ms`。
+
 ## Reproducing the beta checks
 
 ### Recent file privacy · 最近记录隐私

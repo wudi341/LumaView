@@ -43,6 +43,17 @@ IMAGES = {
 }
 
 
+def stage_svg(source, work):
+    # A Windows checkout may translate LF to CRLF. Normalize only the
+    # copy of our own text fixture. Never rewrite a checkout or a raster.
+    path = work / "kit.svg"
+    if source.is_symlink() or not source.is_file():
+        raise ValueError("Expected a regular kit SVG")
+    with path.open("xb") as output:
+        output.write(source.read_bytes().replace(b"\r\n", b"\n"))
+    return path
+
+
 def pictures(work):
     tools = ROOT / "target/release/examples"
     suffix = ".exe" if platform.system() == "Windows" else ""
@@ -53,8 +64,11 @@ def pictures(work):
         subprocess.run([tools / ("measure" + suffix), generated / name, flag], check=True, timeout=180)
     subprocess.run([tools / ("profile_chart" + suffix), generated / "charts"],
                    check=True, timeout=120, stdout=subprocess.DEVNULL)
-    return {label: (work if src.startswith("generated/") else ROOT) / src
-            for label, (src, _) in IMAGES.items()}
+    files = {}
+    for label, (src, _) in IMAGES.items():
+        path = (work if src.startswith("generated/") else ROOT) / src
+        files[label] = stage_svg(path, work) if src == "assets/lumaview.svg" else path
+    return files
 
 
 def check_frame(binary, picture, size, work):

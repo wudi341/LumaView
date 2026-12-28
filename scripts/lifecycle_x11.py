@@ -13,6 +13,7 @@ import time
 
 from bench_x11 import CLOCK, Screen, TARGET, elapsed_ms, opened, ticks, until
 from endurance_x11 import resources, stats
+from Xlib import X
 from Xlib.ext import damage
 
 
@@ -86,6 +87,21 @@ def redraws(binary, album, steps, root):
             proc.wait(timeout=10)
 
 
+def wait_for_activation(screen, proc, window):
+    """Wait for both Openbox and the X server to route keys to this client."""
+    active = screen.d.intern_atom("_NET_ACTIVE_WINDOW")
+
+    def ready():
+        value = screen.root.get_full_property(active, X.AnyPropertyType)
+        return (value is not None and len(value.value) == 1 and value.value[0] == window.id
+                and screen.d.get_input_focus().focus == window)
+
+    try:
+        until(proc, ready)
+    except TimeoutError as exc:
+        raise TimeoutError("Window manager activation and X11 keyboard focus did not agree") from exc
+
+
 def run(binary, source, cycles, root):
     photo = root / "图 01 #.jpg"
     shutil.copyfile(source, photo)
@@ -93,13 +109,15 @@ def run(binary, source, cycles, root):
     screen = Screen()
     env = {**os.environ, "XDG_CONFIG_HOME": str(root / "prefs")}
     env.pop("WAYLAND_DISPLAY", None)
-    snapshots, closes = [], []
+    snapshots, closes, focus_waits = [], [], []
     with opened(screen, binary, photo, env) as (proc, primary, _, _):
         time.sleep(.5)
+        wait_for_activation(screen, proc, primary)
         initial = resources(proc.pid)
         for step in range(1, cycles + 1):
             screen.key(primary, "n", control=True)
             other = until(proc, lambda: next((w for w in screen.windows() if w != primary), None))
+            wait_for_activation(screen, proc, other)
             screen.key(other, "r", control=True, shift=True)
             for key in ["Home", "Down", "Return"]:
                 screen.key(other, key)
@@ -119,6 +137,11 @@ def run(binary, source, cycles, root):
             screen.key(other, "w", control=True)
             until(proc, lambda: screen.windows() == [primary] and screen.has_photo(primary, 0))
             closes.append(elapsed_ms(start))
+            # An unmapped child can disappear from _NET_CLIENT_LIST before
+            # keyboard focus returns. Keep this separate from close latency.
+            start = CLOCK()
+            wait_for_activation(screen, proc, primary)
+            focus_waits.append(elapsed_ms(start))
             if step % 10 == 0 or step == cycles:
                 time.sleep(.3)
                 state = dict(step=step, **resources(proc.pid))
@@ -133,7 +156,8 @@ def run(binary, source, cycles, root):
     if hashlib.sha256(photo.read_bytes()).hexdigest() != digest:
         raise AssertionError("The test copy was modified")
     return dict(binary_sha256=hashlib.sha256(binary.read_bytes()).hexdigest(), source_sha256=digest,
-                initial=initial, samples=snapshots, settled=after, close_ms=stats(closes))
+                initial=initial, samples=snapshots, settled=after, close_ms=stats(closes),
+                focus_wait_ms=stats(focus_waits))
 
 
 def main():
