@@ -125,6 +125,9 @@ fn write_photo(path: &Path, width: u32, height: u32, seed: u32, numbered: bool) 
             height,
             image::ExtendedColorType::Rgb8,
         )?;
+    } else if path.extension().is_some_and(|ext| ext == "tiff") {
+        let mut encoder = tiff::encoder::TiffEncoder::new(&mut writer)?;
+        encoder.write_image::<tiff::encoder::colortype::RGB8>(width, height, &image)?;
     } else {
         JpegEncoder::new_with_quality(&mut writer, 88).encode_image(&image)?;
     }
@@ -243,18 +246,23 @@ fn main() -> Result<()> {
             }
             return Ok(());
         }
-        Some(flag) if flag == "--png" || flag == "--png-4k" => {
+        Some(flag) if flag == "--png" || flag == "--png-4k" || flag == "--tiff" => {
             let (width, height) = if flag == "--png-4k" {
                 (3840, 2160)
             } else {
                 (8192, 5462)
             };
             fs::create_dir(&root)?;
-            return pattern(&root.join("large.png"), width, height, 0);
+            let name = if flag == "--tiff" {
+                "large.tiff"
+            } else {
+                "large.png"
+            };
+            return pattern(&root.join(name), width, height, 0);
         }
         _ => {
             anyhow::bail!(
-                "Expected measure OUTPUT_DIR [--4k | --large [COUNT] | --large-4k [COUNT] | --mixed [COUNT] | --endurance [COUNT] | --native | --galleries | --formats | --portraits | --png | --png-4k]"
+                "Expected measure OUTPUT_DIR [--4k | --large [COUNT] | --large-4k [COUNT] | --mixed [COUNT] | --endurance [COUNT] | --native | --galleries | --formats | --portraits | --png | --png-4k | --tiff]"
             )
         }
     };

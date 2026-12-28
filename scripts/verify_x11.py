@@ -68,9 +68,15 @@ def verify_dpi(screen, binary, fixtures, root):
         raise RuntimeError("Use a dedicated X11 desktop of at least 2100 x 1500 for --check-dpi")
     png = root / "png"
     subprocess.run([TARGET / "examples/measure", png, "--png"], check=True)
+    tiff = root / "tiff"
+    subprocess.run([TARGET / "examples/measure", tiff, "--tiff"], check=True)
+    strip_image = tiff / "large.tiff"
+    with strip_image.open("rb") as f:
+        original = hashlib.file_digest(f, "sha256").digest()
     for dpi in (1, 1.25, 1.5, 1.75, 2):
         expected = (round(980 * dpi), round(680 * dpi))
-        for photo in (fixtures / "large/large.jpg", png / "large.png"):
+        for photo in (fixtures / "large/large.jpg", png / "large.png", strip_image):
+            print(f"Checking {photo.name} at {dpi}x", flush=True)
             env = {**os.environ, "GPUI_X11_SCALE_FACTOR": str(dpi),
                    "XDG_CONFIG_HOME": str(root / f"config-{dpi}-{photo.suffix}")}
             env.pop("WAYLAND_DISPLAY", None)
@@ -91,7 +97,10 @@ def verify_dpi(screen, binary, fixtures, root):
                 until(proc, lambda: screen.sharp(win))
                 screen.key(win, "0")
                 until(proc, lambda: not screen.sharp(win) and screen.has_photo(win, 0))
-        print(f"Verified fit, 1:1 fine lines and fit again for JPEG and PNG at {dpi}x {expected}.")
+        print(f"Verified fit, 1:1 fine lines and fit again for JPEG, PNG and TIFF at {dpi}x {expected}.")
+    with strip_image.open("rb") as f:
+        if hashlib.file_digest(f, "sha256").digest() != original:
+            raise AssertionError("The large TIFF changed while viewing it")
     verify_rapid_fit(screen, binary, root)
     if shutil.which("strace"):
         verify_fit_reads(screen, binary, root)

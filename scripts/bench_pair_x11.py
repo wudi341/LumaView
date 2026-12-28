@@ -138,6 +138,14 @@ def summarize(mode, records):
     }
 
 
+def cold_fixture(root, portrait, chart):
+    if portrait:
+        return root / f"4000x6000.{portrait}"
+    if chart:
+        return root / f"large.{chart}"
+    return None
+
+
 def compare(args):
     programs = {"A": args.baseline.resolve(strict=True), "B": args.candidate.resolve(strict=True)}
     expected = {"A": args.baseline_sha256, "B": args.candidate_sha256}
@@ -146,17 +154,17 @@ def compare(args):
         raise ValueError("Supply different builds")
     fixtures = args.fixtures.resolve(strict=True)
     scenes = args.mode == "numbered"
-    portrait = fixtures / f"4000x6000.{args.portrait}" if args.portrait else None
+    still = cold_fixture(fixtures, args.portrait, args.chart)
     if scenes:
         inputs = numbered_hashes(fixtures)
         fingerprint = numbered_digest(inputs)
         count = len(inputs)
         if args.steps % count:
             raise ValueError("Numbered trials require a whole number of laps")
-    elif portrait:
-        if portrait.is_symlink() or not portrait.is_file():
-            raise ValueError("Expected a regular portrait from measure --portraits")
-        fingerprint = digest(portrait)
+    elif still:
+        if still.is_symlink() or not still.is_file():
+            raise ValueError("Expected a regular image from the selected measure mode")
+        fingerprint = digest(still)
     else:
         fingerprint = album_digest(fixtures / "browse")
         count = len(list((fixtures / "browse").iterdir()))
@@ -171,6 +179,8 @@ def compare(args):
         flags.extend(["--runs", str(args.runs)])
         if args.portrait:
             flags.extend(["--portrait", args.portrait])
+        if args.chart:
+            flags.extend(["--chart", args.chart])
     else:
         flags.extend(["--steps", str(args.steps), "--dwell", str(args.dwell)])
         if scenes:
@@ -189,7 +199,7 @@ def compare(args):
             cmd = [sys.executable, helper, "--binary", programs[label], *flags]
             record = json.loads(subprocess.check_output(cmd, env=env, timeout=900))
         if args.mode == "cold":
-            launch(record, args.runs, args.portrait or "jpeg")
+            launch(record, args.runs, args.portrait or args.chart or "jpeg")
         elif scenes:
             if (record["sha256"] != expected[label] or record["files"] != count
                     or record["ordered_jpeg_digests_sha256"] != fingerprint
@@ -205,7 +215,7 @@ def compare(args):
     if scenes:
         current = numbered_digest(numbered_hashes(fixtures))
     else:
-        current = digest(portrait) if portrait else album_digest(fixtures / "browse")
+        current = digest(still) if still else album_digest(fixtures / "browse")
     if current != fingerprint:
         raise ValueError("Image files changed during measurement")
     summary = {key: summarize(args.mode, [r for k, r in zip(sequence, records) if k == key])
@@ -222,7 +232,9 @@ def main():
     parser.add_argument("--fixtures", type=Path, required=True)
     parser.add_argument("--mode", choices=("cold", "browse", "numbered"), required=True)
     parser.add_argument("--reverse", action="store_true", help="Run numbered laps backwards")
-    parser.add_argument("--portrait", choices=("tiff", "webp"), help="Use a 24 MP portrait for cold starts")
+    image = parser.add_mutually_exclusive_group()
+    image.add_argument("--portrait", choices=("tiff", "webp"), help="Use a 24 MP portrait for cold starts")
+    image.add_argument("--chart", choices=("png", "tiff"), help="Use a landscape chart from measure")
     parser.add_argument("--scale", type=int, choices=(1, 2), default=1)
     parser.add_argument("--blocks", type=int, default=2, help="Groups of 4 runs (ABBA, BAAB)")
     parser.add_argument("--runs", type=int, default=5, help="Cold starts per condition and trial")
@@ -234,8 +246,8 @@ def main():
         parser.error(f"Use 1–8 blocks, 1–50 launches and 1–{limit} steps")
     if args.reverse and args.mode != "numbered":
         parser.error("Reverse navigation requires numbered images")
-    if args.portrait and args.mode != "cold":
-        parser.error("Portrait measurements require cold mode")
+    if (args.portrait or args.chart) and args.mode != "cold":
+        parser.error("Portrait and chart measurements require cold mode")
     if args.mode == "cold" and args.scale != 1:
         parser.error("The cold test measures first pixels at 1x")
     if not 0 <= args.dwell <= 5 or args.dwell * args.steps > 600:

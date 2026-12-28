@@ -4,10 +4,17 @@ import unittest
 from pathlib import Path
 
 from bench_gallery_native import numbered_digest, timing_by_resolution
-from bench_pair_x11 import album_digest, browse, check_programs, digest, launch, numbered, order, stats, summarize
+from bench_pair_x11 import album_digest, browse, check_programs, cold_fixture, digest, launch, numbered, order, stats, summarize
 
 
 class ComparisonTests(unittest.TestCase):
+    def test_cold_tiff_chart_and_portrait_cannot_share_a_source(self):
+        path = Path("photos")
+        self.assertIsNone(cold_fixture(path, None, None))
+        self.assertEqual(cold_fixture(path, "tiff", None), path / "4000x6000.tiff")
+        self.assertEqual(cold_fixture(path, None, "tiff"), path / "large.tiff")
+        self.assertEqual(cold_fixture(path, None, "png"), path / "large.png")
+
     def test_numbered_fingerprint_is_independent_of_directory_order(self):
         a, b = b"a" * 32, b"b" * 32
         expected = numbered_digest({"scene0.jpg": a, "scene1.jpg": b})

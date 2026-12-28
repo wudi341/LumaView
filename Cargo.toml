@@ -38,6 +38,8 @@ resvg = { version = "=0.49.0", default-features = false, features = ["text", "sy
 kamadak-exif = "=0.6.2"
 moxcms = "=0.8.2"
 png = "=0.18.1"
+# Use the TIFF codec already selected by image to read bounded RGB strips.
+tiff = { version = "=0.11.3", default-features = false }
 arboard = { version = "=3.7.0", features = ["wayland-data-control"], optional = true }
 serde = { version = "1.0.230", features = ["derive"] }
 toml = "1.2.3"
@@ -70,8 +72,6 @@ required-features = ["desktop"]
 
 [dev-dependencies]
 futures-lite = "2.7.0"
-# Use the already locked TIFF codec to write orientation tags in test photos.
-tiff = { version = "=0.11.3", default-features = false }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 raw-window-handle = { version = "0.6.2", optional = true }

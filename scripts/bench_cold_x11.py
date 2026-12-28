@@ -16,6 +16,7 @@ import tempfile
 
 from Xlib import X
 
+from bench_pair_x11 import cold_fixture
 from bench_x11 import Screen, TARGET, memory, opened
 
 
@@ -58,8 +59,16 @@ def run(args, root):
     binary = root / "lumaview"
     album = root / "album"
     album.mkdir()
-    source = (args.fixtures / f"4000x6000.{args.portrait}" if args.portrait
-              else args.fixtures / "browse/photo0.jpg")
+    source = cold_fixture(args.fixtures, args.portrait, args.chart) or args.fixtures / "browse/photo0.jpg"
+    image_format = args.portrait or args.chart or "jpeg"
+    if source.is_symlink() or not source.is_file():
+        raise ValueError("Expected a regular image from measure")
+    if args.chart:
+        with source.open("rb") as f:
+            prefix = f.read(8)
+        signatures = {"png": (b"\x89PNG\r\n\x1a\n",), "tiff": (b"II*\0", b"MM\0*")}
+        if not prefix.startswith(signatures[args.chart]):
+            raise ValueError("The chart does not match the selected format")
     photo = album / source.name
     copy(args.binary, binary)
     binary.chmod(0o700)
@@ -77,7 +86,7 @@ def run(args, root):
             env["XDG_CONFIG_HOME"] = str(root / f"config-{index}-{name}")
             env["XDG_STATE_HOME"] = str(root / f"state-{index}-{name}")
             evict = name != "reused_files_and_shaders"
-            pages = {"binary": resident_pages(binary, evict), args.portrait or "jpeg": resident_pages(photo, evict)}
+            pages = {"binary": resident_pages(binary, evict), image_format: resident_pages(photo, evict)}
             ready = portrait_visible if args.portrait else None
             with opened(screen, binary, photo, env, ready=ready) as (proc, _, mapped, visible):
                 samples.append(dict(resident_and_total_pages=pages, map_ms=mapped, first_pixels_ms=visible,
@@ -87,14 +96,16 @@ def run(args, root):
                for field in ("map_ms", "first_pixels_ms")}
         for name, samples in groups.items()
     }
-    return dict(page_bytes=os.sysconf("SC_PAGESIZE"), runs_per_group=args.runs, image_format=args.portrait or "jpeg",
+    return dict(page_bytes=os.sysconf("SC_PAGESIZE"), runs_per_group=args.runs, image_format=image_format,
                 summary=results, samples=groups)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--fixtures", type=Path, required=True, help="Fresh gallery from examples/measure")
-    parser.add_argument("--portrait", choices=("tiff", "webp"), help="Check both markers from measure --portraits")
+    image = parser.add_mutually_exclusive_group()
+    image.add_argument("--portrait", choices=("tiff", "webp"), help="Check both markers from measure --portraits")
+    image.add_argument("--chart", choices=("png", "tiff"), help="Check the center mark from measure --png or --tiff")
     parser.add_argument("--binary", type=Path, default=TARGET / "lumaview")
     parser.add_argument("--runs", type=int, default=5)
     args = parser.parse_args()

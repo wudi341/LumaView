@@ -3,6 +3,8 @@ mod color;
 mod jpeg;
 mod modern;
 mod png_rows;
+mod scanlines;
+mod tiff_strips;
 use crate::{region::Region, transform::Transform};
 pub use color::ColorStatus;
 use color::{Conversion, Order};
@@ -290,7 +292,12 @@ fn read_image(
     if head.trim_ascii_start().starts_with(b"<") {
         return modern::svg(source, file_bytes, request);
     }
-    if png_rows::candidate(head) {
+    if tiff_strips::candidate(head) {
+        if let Some(decoded) = tiff_strips::read(&mut source, file_bytes, request)? {
+            return Ok(decoded);
+        }
+        source.rewind()?;
+    } else if png_rows::candidate(head) {
         if let Some(decoded) = png_rows::read(&mut source, file_bytes, request)? {
             return Ok(decoded);
         }
@@ -486,6 +493,9 @@ pub fn read_region(path: &Path, region: Region, op: Transform, cancel: &Cancel) 
     let header = input.fill_buf()?;
     if header.starts_with(b"\x89PNG\r\n\x1a\n") {
         return png_rows::scan(input, region, op, cancel);
+    }
+    if tiff_strips::candidate(header) {
+        return tiff_strips::scan(input, region, op, cancel);
     }
     ensure!(
         header.starts_with(&[0xff, 0xd8]),

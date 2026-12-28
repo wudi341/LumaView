@@ -1,9 +1,11 @@
 //! Row-oriented previews and pixel-accurate crops for large, noninterlaced PNGs.
 //! The decoder still has to inflate preceding scanlines to reconstruct filters.
-use super::{Cancel, Conversion, Decoded, Format, Order, Request, check_source};
+use super::{
+    Cancel, Conversion, Decoded, Format, Order, Request, check_source, scanlines::Scanlines,
+};
 use crate::{region::Region, transform::Transform};
 use anyhow::{Context, Result, ensure};
-use image::{DynamicImage, Frame, ImageFormat, RgbaImage, metadata::Orientation};
+use image::{DynamicImage, Frame, ImageFormat, metadata::Orientation};
 use std::io::{BufRead, Seek};
 
 pub(super) fn candidate(header: &[u8]) -> bool {
@@ -72,6 +74,12 @@ impl<R: BufRead + Seek> Rows<R> {
             conversion,
         }))
     }
+}
+
+impl<R: BufRead + Seek> Scanlines for Rows<R> {
+    fn layout(&self) -> (u32, u32, usize) {
+        (self.width, self.height, self.channels)
+    }
 
     fn next(&mut self, cancel: &Cancel) -> Result<&[u8]> {
         cancel.check()?;
@@ -88,114 +96,6 @@ impl<R: BufRead + Seek> Rows<R> {
             }
         }
         Ok(&self.buffer[..self.width as usize * self.channels])
-    }
-
-    fn crop(&mut self, area: Region, cancel: &Cancel) -> Result<RgbaImage> {
-        let channels = self.channels;
-        let mut out = RgbaImage::new(area.width, area.height);
-        let start = area.x as usize * channels;
-        let end = start + area.width as usize * channels;
-        for _ in 0..area.y {
-            self.next(cancel)?;
-        }
-        for dst in out.rows_mut() {
-            let row = self.next(cancel)?;
-            for (slot, data) in dst.zip(row[start..end].chunks_exact(channels)) {
-                slot.0 = rgba(data);
-            }
-        }
-        Ok(out)
-    }
-
-    fn preview(&mut self, edge: u32, cancel: &Cancel) -> Result<RgbaImage> {
-        let (w, h) = (self.width, self.height);
-        let longest = w.max(h);
-        if longest <= edge {
-            return self.crop(
-                Region {
-                    x: 0,
-                    y: 0,
-                    width: w,
-                    height: h,
-                },
-                cancel,
-            );
-        }
-        let scaled = |v: u32| ((v * edge + longest / 2) / longest).max(1);
-        let (dw, dh) = (scaled(w), scaled(h));
-        let mut out = RgbaImage::new(dw, dh);
-        let mut sums = vec![[0u64; 4]; dw as usize];
-        let mut reduced = vec![[0u64; 4]; dw as usize];
-        let mut rows = out.rows_mut();
-        let mut remaining = h;
-        let channels = self.channels;
-        for _ in 0..h {
-            let row = self.next(cancel)?;
-            horizontal(row, channels, w, &mut reduced);
-            let weight = remaining.min(dh);
-            for (acc, sample) in sums.iter_mut().zip(&reduced) {
-                accumulate(acc, sample, weight);
-            }
-            remaining -= weight;
-            if remaining == 0 {
-                let destination = rows.next().context("Invalid PNG scaling")?;
-                let coverage = u64::from(w) * u64::from(h);
-                for ((dst, sum), sample) in destination.zip(&mut sums).zip(&reduced) {
-                    // All weighted colors are zero when alpha is zero.
-                    let divisor = sum[3].max(1);
-                    for i in 0..3 {
-                        dst[i] = ((sum[i] + divisor / 2) / divisor) as u8;
-                    }
-                    dst[3] = ((sum[3] + coverage / 2) / coverage) as u8;
-                    *sum = [0; 4];
-                    accumulate(sum, sample, dh - weight);
-                }
-                remaining = h - (dh - weight);
-            }
-        }
-        Ok(out)
-    }
-}
-
-#[inline]
-fn rgba(data: &[u8]) -> [u8; 4] {
-    match *data {
-        [r, g, b, a] => [r, g, b, a],
-        [r, g, b] => [r, g, b, 255],
-        [l, a] => [l, l, l, a],
-        [l] => [l, l, l, 255],
-        _ => [0; 4],
-    }
-}
-
-#[inline]
-fn accumulate(out: &mut [u64; 4], sample: &[u64; 4], weight: u32) {
-    for i in 0..4 {
-        out[i] += sample[i] * u64::from(weight);
-    }
-}
-
-/// Box filter with integer coverage. A source pixel spans 'dest.len()'
-/// units, a destination pixel 'width'. Weight RGB by alpha before summing
-/// so hidden colors cannot bleed into the preview.
-fn horizontal(row: &[u8], channels: usize, width: u32, dest: &mut [[u64; 4]]) {
-    let step = dest.len() as u32;
-    let mut next = 0;
-    let mut remaining = width;
-    let mut sum = [0; 4];
-    for data in row.chunks_exact(channels) {
-        let [r, g, b, a] = rgba(data).map(u64::from);
-        let sample = [r * a, g * a, b * a, a];
-        let weight = remaining.min(step);
-        accumulate(&mut sum, &sample, weight);
-        remaining -= weight;
-        if remaining == 0 {
-            dest[next] = sum;
-            next += 1;
-            sum = [0; 4];
-            accumulate(&mut sum, &sample, step - weight);
-            remaining = width - (step - weight);
-        }
     }
 }
 
