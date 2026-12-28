@@ -115,6 +115,20 @@ for format in tiff png; do
 done
 ```
 
+### Tiled TIFF and high-depth color · 分块 TIFF 与高位深颜色
+
+Run `cargo test --locked --test tiff_tiles --test tiff_strips` and `cargo test --locked --lib decode::`. The [independent LZW input](tests/fixtures/README.md) has a horizontal predictor, 16-bit big-endian samples and a short right tile. Check every pixel after EXIF rotation and a crop across the tile boundary. A counting reader also checks the bytes read for rectangles touching one, two or four tiles. The filter tests include half-level rounding and a saturated 65,535-pixel row.
+
+在仓库根目录运行上述命令。[独立编码的 LZW 样本](tests/fixtures/README.md)采用水平预测和大端 16 位颜色，右侧图块包含填充。测试逐像素核对 EXIF 转正与跨图块裁剪。用读取字节计数确认裁剪仅需相交的 1、2 或 4 个图块，另外检查颜色舍入和宽度 65,535 的全白扫描行。
+
+On an isolated graphical desktop, run `python3 scripts/probe.py --binary "$NEXT" --formats` with a verified distribution build and the release `measure` example. The fixture must produce a single 128 × 208 frame and retain its file hash. On Windows use `python` and the executable path. This checks the application's paint callback. Color and edge fidelity need separate pixel tests.
+
+在一次性图形桌面中，使用已验证的分发程序和 release 模式的 `measure` 运行上述探针。Windows 可用 `python` 并指定实际 EXE 路径。该样本必须产生一帧 128 × 208 的画面，文件散列不变。回调仅用于确认已绘制，颜色和边缘细节另做像素检查。
+
+When comparing the 22-image [device kit](docs/DEVICE-KIT.md) across hosts, check the four `Kit member` digests in each job. The digest of the uncompressed `SHA256SUMS.txt` covers the names and hashes of all 22 images. The other three describe the enclosed documents. Use the digest of the ZIP itself when checking a download.
+
+跨平台比对 [22 张验收图库](docs/DEVICE-KIT.md)时，核对每个任务的四条 `Kit member` 摘要。解压后的 `SHA256SUMS.txt` 摘要覆盖 22 张图片的名称和散列，其余三条对应随附文档。校验下载文件时使用整个 ZIP 的摘要。
+
 ## Reproducing the beta checks
 
 ### Recent file privacy · 最近记录隐私

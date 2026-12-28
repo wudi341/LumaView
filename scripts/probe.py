@@ -42,6 +42,7 @@ def formats(binary):
         samples = [
             (album / "sample.bmp", "79x53"),
             (album / "sample.tiff", "79x53"),
+            (fixtures / "rgb/tiled-16.tiff", "128x208"),
             (album / "portrait.JPG", "53x79"),
             (fixtures / "jpeg/progressive.jpg", "65x49"),
             (fixtures / "animated/rgb.apng", "64x48"),

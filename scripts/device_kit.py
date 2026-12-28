@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build a local, offline image kit for physical-device testing. No application is bundled."""
 import argparse
+import hashlib
 from pathlib import Path
 import platform
 import re
@@ -104,9 +105,13 @@ def package(work, viewer):
     with ZipFile(archive) as z:
         if z.namelist() != [member(name).filename for name in [*docs, *files]]:
             raise ValueError("Unexpected kit contents")
+        # The ZIP may differ across compression libraries. The uncompressed
+        # manifest covers the names and hashes of all 22 extracted images.
         for name, text in docs.items():
-            if z.read(member(name).filename) != text.encode("utf-8"):
+            data = z.read(member(name).filename)
+            if data != text.encode("utf-8"):
                 raise ValueError("Incorrect kit documentation")
+            print(f"Kit member {name} {hashlib.sha256(data).hexdigest()}")
         for name, (_, size) in IMAGES.items():
             path = work / FOLDER / name
             path.parent.mkdir(parents=True, exist_ok=True)

@@ -16,7 +16,7 @@
 
 `main` 上的新开发构建使用 `1.0.0-beta.2` 版本号，尚未发布。公开测试版可从下方下载，或按[对应的源码标签](https://github.com/wudi341/LumaView/tree/v1.0.0-beta.1)编译。
 
-新开发版放大较大的 RGB8 TIFF 时，可按需读取与视口相交的条带。[TIFF 与 PNG 实测](docs/validation/1.0.0-beta.2/64de5b3/STRIPS.md)记录切图、原始细节、首图时间和内存。大幅 JPEG 的预载与切换见[混合目录实测](docs/validation/1.0.0-beta.2/fe64528/README.md)。
+开发版放大符合[布局要求](ARCHITECTURE.md)的 RGB8、RGB16 TIFF 时，只需读取与细节区域相交的条带或图块。[TIFF 与 PNG 实测](docs/validation/1.0.0-beta.2/64de5b3/STRIPS.md)记录切图、原始细节、首图时间和内存。大幅 JPEG 的预载与切换见[混合目录实测](docs/validation/1.0.0-beta.2/fe64528/README.md)。
 
 **[v1.0.0-beta.1](https://github.com/wudi341/LumaView/releases/tag/v1.0.0-beta.1) 已开放测试。** 升级前请退出所有旧版窗口。下载后按[校验方法](packaging/README.md#校验下载文件)核对 [SHA256SUMS.txt](https://github.com/wudi341/LumaView/releases/download/v1.0.0-beta.1/SHA256SUMS.txt)。
 

@@ -49,9 +49,9 @@ For standard raster format detection the reader borrows the first 16 bytes alrea
 
 For static images handled by the general raster decoder, compute the fit against the oriented dimensions but downsample in source coordinates. The longest edge stays the same when the axes swap. Apply EXIF to the smaller image, keeping its original oriented dimensions for zoom and metadata. High-depth pixels use the existing eight-bit display conversion before rotation. A full-resolution decode can still require a complete source buffer. JPEG, noninterlaced static PNG and a subset of TIFF use streaming decoders.
 
-For classic TIFF with a long edge over 3,072 pixels, [the strip decoder](src/decode/tiff_strips.rs) checks the first image's sample format, color model, plane count and actual stride. It accepts packed unsigned RGB8 with uncompressed, LZW, PackBits or Deflate data. Each decoded strip must fit in 4 MiB. Other layouts, including tiled, high-depth and planar images, follow the general path. Speculative TIFF reads retain the 32 MiB file limit and check the projected pixel cost before allocation.
+The [TIFF reader](src/decode/tiff_strips.rs) accepts unsigned RGB8 and RGB16 in classic TIFF. It checks the first image’s color model, plane count, row stride and chunk layout. Packed tiles can use this path at any image size, including a partial tile on the right. Packed and separate-plane strips qualify above 3,072 pixels on the long edge. A single 16-bit strip, separate-plane tiles and unsupported layouts use the general decoder. Supported compression includes LZW, PackBits, Deflate and uncompressed data. Speculative TIFF input is still capped at 32 MiB. The projected output must fit its budget before allocating a band.
 
-The TIFF reader reuses one strip and can seek directly to the strips touching a detail rectangle. PNG still inflates all preceding scanlines. Both use the [same area filter](src/decode/scanlines.rs) with exact integer coverage and alpha weighting. When at least two opaque RGB pixels fit across a destination pixel, sum whole pixels before applying the common weight. Only the two boundary contributions need fractional weights. Full-resolution crops skip this filter. Both paths apply ICC conversion and then the file and user transforms.
+For a preview, reuse a strip or a horizontal band of tiles. Decoded chunks are limited to 4 MiB each and the assembled band to 16 MiB. For a short right edge, decode with the full stored stride into a separate bounded chunk and copy only valid pixels. Reading a valid LZW tile one short row at a time could otherwise report an early end of stream. A detail request maps the crop back through EXIF and the user transform, skips unrelated bands and reads only intersecting tile columns. PNG still inflates preceding scanlines. The [integer area filter](src/decode/scanlines.rs) keeps all 16 bits of each TIFF color sample until the final division into the viewer’s 8-bit range. ICC conversion precedes orientation.
 
 Fit calculations pass through logical display units. When computing a physical texture target, account for floating-point error at integer boundaries. A target of 980.00006 pixels derived from a 980-pixel viewport must not cause another 4K PNG decode. Genuine partial-pixel coverage still rounds up.
 
@@ -98,9 +98,9 @@ The default desktop build handles AVIF. HEVC is optional for local builds. The p
 - viewer/preload 单独管理调度。同向切换间隔小于 350 ms 时，若当前图为 JPEG、前方两个文件均为 JPEG 路径、有至少 2 个可用逻辑处理器、缓存上限至少 64 MiB、当前图占用至多 12 MiB 且仍有两张的预算，适应窗口浏览可向前预取两张。全进程共用一个额外的非阻塞预览名额，忙时跳过。仅允许压缩输入不超过 32 MiB、无需整图系数的顺序 YCbCr JPEG，实际 IDCT 输出至多 12 MiB 且不超过本次分配。其余解码通过常规互斥量，预取失败时用户主动查看走正常解码。
 - 首图在调用 GPUI 创建窗口之前派发。新窗口先根据计划的逻辑尺寸估算视口。macOS 用现有 AppKit 依赖读目标 NSScreen 的比例。X11 优先使用明确指定的 GPUI 缩放值。无直接信息时，恢复窗口可参考上次记录的比例，首次默认一倍。窗口创建后按实际 DPI 补充细节。就绪任务在首帧直接消费，不等待尚未完成的解码。慢文件在 150 ms 后显示提示。后续按物理视口及 EXIF 方向缩小到适应尺寸。JPEG 复用 image 的 zune-jpeg 后端，按原生 IDCT 比例缩小。预览和局部解码都通过 64 KiB 文件缓冲读取。JPEG 适配器记录逻辑位置，用缓冲内的相对移动处理解码器回看，避免逐段向操作系统查询位置和反复丢弃已读数据。渐进和分扫描 JPEG 可能需要整图系数。对必须保留系数的文件，读取采样因子并按 MCU 边界补齐，每个 8×8 块计 128 字节系数与 8 字节掩码。系数加本次输出缓冲或局部图不得超过 384 MiB，投机读取限制为 128 MiB。只有解码器明确不缓冲整图系数的顺序 JPEG 、支持逐行缩小的 PNG 与受限条带 TIFF 能在预载时沿用前台尺寸上限，预载仍检查实际输出像素、帧数和压缩文件上限。普通压缩输入预取限 32 MiB，逐行 PNG 为 128 MiB。
 - 最长边超过 3072 的非隔行静态 PNG 使用 png 0.18.1 逐行读取。调色板和低位深样本先展开，16 位样本使用双字节舍入。缩小预览按源像素覆盖面积和透明度加权，保留输入行、两行加权累积量与输出图。隔行和动画 PNG 交回 image 的常规解码器。
-- 经典 TIFF 的长边超过 3072、像素是单平面紧密排列的无符号 RGB8，且解码后每个条带不超过 4 MiB 时，可使用[条带读取](src/decode/tiff_strips.rs)。支持无压缩、LZW、PackBits 和 Deflate。分块、分平面、高位深等其他布局仍走通用解码路径。预载 TIFF 仍限 32 MiB 输入，分配前检查目标像素开销。
-- 预览时复用一个条带缓冲，查看原始细节时直接定位到与裁剪区相交的条带。PNG 则需还原前面的行。两者共用[整数面积滤波](src/decode/scanlines.rs)。横向至少缩小一半的无透明 RGB 图像可先累加完整覆盖的像素，只在边界处单独计算权重。原尺寸裁剪保留原始采样。ICC 转换后再应用文件方向和用户变换。
-- 大 JPEG、上述 PNG 和条带 TIFF 仅在至少 50% 缩放、预览小于目标物理像素且裁剪足够小时，读取视口与 160 像素边缘。裁剪范围包含整张图时按普通升级处理并替换原预览，避免同时保留覆盖全图的细节缓冲。先反向映射用户操作和 EXIF 方向，按扫描行跳过前部数据。只有新区域包含完整视口时才代替预览，避免反复叠加透明度。取色和渲染共用此判断。
+- [TIFF 读取](src/decode/tiff_strips.rs)先检查首幅图像的颜色模型、采样精度、平面数、行跨度及块布局。支持经典 TIFF 的无符号 RGB8、RGB16，压缩可用 LZW、PackBits、Deflate，也可无压缩。紧密排列的分块图像不设最小尺寸。长边超过 3072 的条带图可按交错或独立通道读取。单条带 16 位、分平面图块及其他不符合条件的布局仍走通用解码。预载 TIFF 输入仍限 32 MiB，分配前检查目标像素开销。
+- 预览复用一个条带或一整行图块。单块解码后不超过 4 MiB，拼接后的行带最多 16 MiB。最右侧不足一块时，额外按完整存储行宽解压该块，只复制有效像素，避免合法的 LZW 数据被误报为提前结束。局部细节只读取与源图裁剪区相交的条带或图块。PNG 则需还原前面的行。共用的[整数面积滤波](src/decode/scanlines.rs)保留 TIFF 的 16 位颜色精度，到输出时才舍入到 8 位。转换 ICC 后再应用文件方向和用户变换。
+- 大 JPEG、上述 PNG 和支持局部读取的 TIFF 仅在至少 50% 缩放、预览小于目标物理像素且裁剪足够小时，读取视口与 160 像素边缘。裁剪范围包含整张图时按普通升级处理并替换原预览，避免同时保留覆盖全图的细节缓冲。先反向映射用户操作和 EXIF 方向，按扫描行跳过前部数据。只有新区域包含完整视口时才代替预览，避免反复叠加透明度。取色和渲染共用此判断。
 - 文件限 256 MiB，解码检查最长边 65,535 和按 4 字节估算的 384 MiB 源像素。普通输出最长边 8192、约 128 MiB，不满足局部读取条件的大图可能显示降采样版本。GIF、动画 WebP、8 位 APNG 限 2000 帧与 128 MiB，按解码器交付的整帧画布计费。16 位 APNG 使用静态默认图。预载限制更低。image 提供的临时分配限制属于尽力而为。
 - notify 监听一层目录，110 ms 合并变更，按路径二分插入和删除。大批量变更或通知溢出使当前目录的缓存失效并触发后台重扫。选中路径、文件标识与已显示图一致且没有选中项事件时，保持视口和动画位置。未提供监视支持时可用 F5 重新打开。
 
@@ -130,7 +130,7 @@ The default desktop build handles AVIF. HEVC is optional for local builds. The p
 
 ### 快速浏览时的分辨率
 
-静态 WebP、未走条带解码的 TIFF 等采用通用位图路径。按校正方向后的尺寸计算适应窗口的长边，再在源图坐标中缩小，最后对预览应用 EXIF 方向。交换宽高不改变长边。缩放和信息面板沿用校正后的原图尺寸。高位深图像在旋转前转换为既有的 8 位显示格式。解码器仍可能需要整幅源图缓冲，JPEG、逐行 PNG 与受支持的条带 TIFF 可流式读取。
+静态 WebP、未走分块或条带解码的 TIFF 等采用通用位图路径。按校正方向后的尺寸计算适应窗口的长边，再在源图坐标中缩小，最后对预览应用 EXIF 方向。交换宽高不改变长边。缩放和信息面板沿用校正后的原图尺寸。高位深图像在旋转前转换为既有的 8 位显示格式。解码器仍可能需要整幅源图缓冲，JPEG、逐行 PNG 与支持局部读取的 TIFF 可流式读取。
 
 适应窗口时，逻辑尺寸与物理尺寸的浮点换算可能让整数边界略微偏大。计算纹理目标时按运算精度消除这一误差，避免重复解码。确实存在的部分像素仍向上取整。
 

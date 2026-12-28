@@ -7,6 +7,7 @@
 - Add startup timing boundaries and an opt-in comparison of the current package and the published beta on the same desktop.
 - Save one gallery warmup per build separately and require matching viewports in every timed trial. Check the [22-image device kit](docs/DEVICE-KIT.md) with each packaged viewer.
 - Stream large RGB8 TIFFs with bounded strips. Read just the intersecting strips for detail crops. Speed up opaque PNG and TIFF downsampling without changing the integer area weights.
+- Fix a false damage warning on valid LZW tiles with a short right edge. Stream bounded RGB8 and RGB16 tiles and multi-strip images, including separate strip planes. Preserve 16-bit samples while shrinking and keep the filtered preview when returning from a detail crop.
 - During rapid browsing through small JPEGs, keep the next image first and use the spare preview slot to look up to five positions ahead in either direction. Keep existing decode and memory limits. A failed preload never reserves a later foreground request.
 - Report switching times by source resolution. The Linux comparison can exercise both directions and record when the window title and numbered pixels each match.
 
@@ -37,6 +38,7 @@
 - 增加首帧分段计时，可在同一台机器上对比开发包与已发布的 Beta。
 - 对照前每版各预热一次图库，单独保留预热数据，所有正式计时仍须视口一致。用各平台成品检查 [22 张实机验收图库](docs/DEVICE-KIT.md)。
 - 大型 RGB8 TIFF 可按条带读取，放大时只解码与细节区域相交的条带。加速无透明 RGB 的 PNG 和 TIFF 缩小预览，保留整数面积权重。
+- 修正部分合法 LZW TIFF 因右侧图块带有填充而被误判为损坏的问题。支持按需读取 RGB8、RGB16 图块及多条带图像，含分平面条带。缩小时保留 16 位采样精度，退出局部放大后恢复经过滤波的预览。
 - 快速连续浏览小幅 JPEG 时优先预取紧邻图片，空闲的预览名额可沿前进或后退方向查看最多五个位置。沿用现有并发解码和内存上限，失效的预取不占用前台请求。
 - 按原图分辨率统计切图耗时。Linux 对照测试支持两个方向，可分别记录标题与编号像素匹配的时刻。
 

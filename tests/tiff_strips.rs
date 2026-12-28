@@ -217,3 +217,38 @@ fn high_depth_large_strips_do_not_lose_precision_before_resizing() -> Result<()>
     assert!(photo.frames[0].buffer() == &reference);
     Ok(())
 }
+
+#[test]
+fn native_u16_samples_cross_strips_without_byte_swaps() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("ramp.tif");
+    let pixels = image::ImageBuffer::from_fn(4097, 37, |x, y| {
+        Rgb([
+            (x * 253 + y) as u16,
+            (x + 43 * y) as u16,
+            (32769 + x * 7) as u16,
+        ])
+    });
+    let mut file = Cursor::new(Vec::new());
+    let mut encoder = TiffEncoder::new(&mut file)?;
+    let mut strips = encoder.new_image::<colortype::RGB16>(pixels.width(), pixels.height())?;
+    strips.rows_per_strip(8)?;
+    strips.write_data(&pixels)?;
+    fs::write(&path, file.into_inner())?;
+    let mut expected = image::DynamicImage::ImageRgb16(pixels).into_rgba8();
+    for px in expected.pixels_mut() {
+        px.0.swap(0, 2);
+    }
+    let full = decode::load(&path)?;
+    assert_eq!(full.scaling, Scaling::Regions);
+    assert!(full.frames[0].buffer() == &expected);
+    let crop = Region {
+        x: 4020,
+        y: 30,
+        width: 77,
+        height: 7,
+    };
+    let last = decode::read_region(&path, crop, Transform::default(), &Cancel::default())?;
+    assert!(last.buffer() == &imageops::crop_imm(&expected, 4020, 30, 77, 7).to_image());
+    Ok(())
+}

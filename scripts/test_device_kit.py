@@ -1,14 +1,29 @@
 """Safety and failure paths for the offline device kit."""
+import hashlib
 from pathlib import Path
 from subprocess import CompletedProcess
 import tempfile
 import unittest
 from unittest.mock import patch
+from zipfile import ZipFile
 
 import device_kit as kit
 
 
 class DeviceKitTests(unittest.TestCase):
+    def test_readback_reports_the_uncompressed_image_manifest_and_documents(self):
+        source = kit.ROOT / "tests/fixtures/rgb/tiles.png"
+        name = "input/tiles.png"
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(
+                kit.IMAGES, {name: (str(source), "64x48")}, clear=True), \
+                patch.object(kit, "pictures", return_value={name: source}), patch("builtins.print") as output:
+            with ZipFile(kit.package(Path(tmp), None)) as archive:
+                for doc in ("README.md", "DEVICE-REPORT.md", "LICENSE", "SHA256SUMS.txt"):
+                    data = archive.read(f"{kit.FOLDER}/{doc}")
+                    output.assert_any_call(f"Kit member {doc} {hashlib.sha256(data).hexdigest()}")
+                manifest = archive.read(f"{kit.FOLDER}/SHA256SUMS.txt")
+                self.assertEqual(manifest, f"{kit.digest(source)}  {name}\n".encode("utf-8"))
+
     def test_only_relative_non_executable_images(self):
         self.assertEqual(len(kit.IMAGES), 22)
         self.assertEqual(len({name.casefold() for name in kit.IMAGES}), 22)
