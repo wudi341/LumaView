@@ -1,0 +1,39 @@
+{
+  "source_sha256": {
+    "src/decode/tiff_strips.rs": "e999a77cf1cc18173db48b079b63b22e0d1f5e1f88906ddbef9aac51d38f6a9f",
+    "src/decode/scanlines.rs": "00c9504badc09c721b8a49ed41e26488281568c79e9556efced4d08836eec487",
+    "Cargo.lock": "9b10da6aa2b4b4a22c9f02cee65ad92a74dae7abcde5426393a1f4f6b2d9f4b3"
+  },
+  "programs": {
+    "local": {
+      "A": "6ddef169acaaf9bfce68939460e7e827711945cdeb65eaf31fd6ca7fd48f1f37",
+      "B": "2a3eb11be90d3e82dbaa99fbd397748684f02d9eaea0e5072e39b54f48e648fb"
+    },
+    "packaged": {
+      "A": "e70b2e8d92822d84ead6bd0091ec6b943a5042cac1e40478dbc44bffc8fb2f28",
+      "B": "11ba33ae617e7b268633d71d8b83c43b06ac1f958709b013f6caff592a7a68f7"
+    }
+  },
+  "revisions": {
+    "local": {
+      "A": "64de5b34b8b9ab456ffae6cf1fe91b55cdb8f69a",
+      "B": "2e3b820893da999765caaf05acb238f4e7b22405"
+    },
+    "packaged": {
+      "A": "f8a94c9ca02110f785b11ef5fbdeeb0d05466391",
+      "B": "2e3b820893da999765caaf05acb238f4e7b22405"
+    }
+  },
+  "rustc": "rustc 1.101.0 (4fe83d837 2026-12-22)",
+  "images": {
+    "8": {
+      "sha256": "fd32b49360d27817f775a4481a7f4e5b1fb9f35e690fd0c954d5bed3cecfbc0e",
+      "bytes": 138418032
+    },
+    "16": {
+      "sha256": "61179e427b6bb0626035a2c9fbc354cd6569f14a11f3e9ee8e0529d2c287caf5",
+      "bytes": 23283804
+    }
+  },
+  "rgb8_digest": "9619b0406020ef9d9d6facc3d922fc6414aab1a6568bbacd89e0a9ff310858bf"
+}

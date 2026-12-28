@@ -1,0 +1,871 @@
+{
+  "initial_run": {
+    "outcome": "timeout",
+    "wait": "secondary window after Ctrl+N",
+    "completed_cycles": null
+  },
+  "excluded_diagnostic": {
+    "outcome": "timeout",
+    "wait": "high-frequency marker",
+    "reason": "Archived chart did not have the line marker",
+    "input_sha256": "5e480b6915d69a6c6eb58ce555bd943eedb0f8acc9ffe9680a493a8b37966fdb"
+  },
+  "probe_fields": [
+    "phase",
+    "cycle",
+    "x11_input_focus_matches",
+    "ewmh_active_window_matches"
+  ],
+  "instrumented_90": {
+    "binary_sha256": "11ba33ae617e7b268633d71d8b83c43b06ac1f958709b013f6caff592a7a68f7",
+    "source_sha256": "8011dc057668ed6db2c784a57f4517252c8d5d3c8563052094e5150dec711197",
+    "initial": {
+      "VmHWM": 140.21,
+      "VmRSS": 140.21,
+      "descriptors": 29,
+      "threads": 38
+    },
+    "samples": [
+      {
+        "step": 10,
+        "VmHWM": 239.7,
+        "VmRSS": 213.27,
+        "descriptors": 29,
+        "threads": 38
+      },
+      {
+        "step": 20,
+        "VmHWM": 241.3,
+        "VmRSS": 214.9,
+        "descriptors": 29,
+        "threads": 38
+      },
+      {
+        "step": 30,
+        "VmHWM": 241.65,
+        "VmRSS": 215.08,
+        "descriptors": 29,
+        "threads": 38
+      },
+      {
+        "step": 40,
+        "VmHWM": 241.72,
+        "VmRSS": 215.2,
+        "descriptors": 29,
+        "threads": 38
+      },
+      {
+        "step": 50,
+        "VmHWM": 241.85,
+        "VmRSS": 215.21,
+        "descriptors": 29,
+        "threads": 38
+      },
+      {
+        "step": 60,
+        "VmHWM": 241.85,
+        "VmRSS": 215.22,
+        "descriptors": 29,
+        "threads": 38
+      },
+      {
+        "step": 70,
+        "VmHWM": 241.85,
+        "VmRSS": 215.22,
+        "descriptors": 29,
+        "threads": 38
+      },
+      {
+        "step": 80,
+        "VmHWM": 241.85,
+        "VmRSS": 215.32,
+        "descriptors": 29,
+        "threads": 38
+      },
+      {
+        "step": 90,
+        "VmHWM": 241.85,
+        "VmRSS": 215.37,
+        "descriptors": 29,
+        "threads": 38
+      }
+    ],
+    "settled": {
+      "VmHWM": 241.85,
+      "VmRSS": 215.37,
+      "descriptors": 29,
+      "threads": 38
+    },
+    "close_ms": {
+      "n": 90,
+      "median": 4.708500000000001,
+      "p95": 9.4,
+      "maximum": 31.531
+    },
+    "observations": 270,
+    "not_ready": [
+      [
+        "after_close",
+        1,
+        true,
+        false
+      ],
+      [
+        "before_new",
+        2,
+        true,
+        false
+      ],
+      [
+        "after_close",
+        2,
+        true,
+        false
+      ],
+      [
+        "after_close",
+        3,
+        false,
+        false
+      ],
+      [
+        "before_new",
+        4,
+        false,
+        false
+      ],
+      [
+        "after_close",
+        8,
+        false,
+        false
+      ],
+      [
+        "before_new",
+        9,
+        false,
+        false
+      ],
+      [
+        "after_close",
+        9,
+        true,
+        false
+      ],
+      [
+        "before_new",
+        10,
+        true,
+        false
+      ],
+      [
+        "after_close",
+        10,
+        true,
+        false
+      ],
+      [
+        "after_close",
+        14,
+        false,
+        false
+      ],
+      [
+        "before_new",
+        15,
+        false,
+        false
+      ],
+      [
+        "after_close",
+        17,
+        true,
+        false
+      ],
+      [
+        "after_close",
+        19,
+        true,
+        false
+      ],
+      [
+        "before_new",
+        20,
+        true,
+        false
+      ],
+      [
+        "after_close",
+        20,
+        true,
+        false
+      ],
+      [
+        "after_close",
+        22,
+        false,
+        false
+      ],
+      [
+        "before_new",
+        23,
+        false,
+        false
+      ],
+      [
+        "after_close",
+        23,
+        true,
+        false
+      ],
+      [
+        "before_new",
+        24,
+        true,
+        false
+      ],
+      [
+        "after_close",
+        24,
+        true,
+        false
+      ],
+      [
+        "before_new",
+        25,
+        true,
+        false
+      ],
+      [
+        "after_close",
+        25,
+        true,
+        false
+      ],
+      [
+        "before_new",
+        26,
+        true,
+        false
+      ],
+      [
+        "before_recents",
+        26,
+        true,
+        false
+      ],
+      [
+        "after_close",
+        26,
+        true,
+        false
+      ],
+      [
+        "after_close",
+        27,
+        false,
+        false
+      ],
+      [
+        "before_new",
+        28,
+        false,
+        false
+      ],
+      [
+        "after_close",
+        28,
+        true,
+        false
+      ],
+      [
+        "after_close",
+        29,
+        true,
+        false
+      ],
+      [
+        "before_new",
+        30,
+        true,
+        false
+      ],
+      [
+        "before_recents",
+        31,
+        true,
+        false
+      ],
+      [
+        "after_close",
+        31,
+        true,
+        false
+      ],
+      [
+        "before_recents",
+        32,
+        true,
+        false
+      ],
+      [
+        "after_close",
+        33,
+        true,
+        false
+      ],
+      [
+        "before_recents",
+        36,
+        true,
+        false
+      ],
+      [
+        "after_close",
+        37,
+        false,
+        false
+      ],
+      [
+        "before_new",
+        38,
+        false,
+        false
+      ],
+      [
+        "after_close",
+        38,
+        true,
+        false
+      ],
+      [
+        "before_new",
+        39,
+        true,
+        false
+      ],
+      [
+        "after_close",
+        39,
+        false,
+        false
+      ],
+      [
+        "before_new",
+        40,
+        false,
+        false
+      ],
+      [
+        "before_recents",
+        40,
+        true,
+        false
+      ],
+      [
+        "after_close",
+        40,
+        true,
+        false
+      ],
+      [
+        "after_close",
+        41,
+        true,
+        false
+      ],
+      [
+        "before_new",
+        42,
+        true,
+        false
+      ],
+      [
+        "after_close",
+        43,
+        true,
+        false
+      ],
+      [
+        "after_close",
+        44,
+        true,
+        false
+      ],
+      [
+        "before_new",
+        45,
+        true,
+        false
+      ],
+      [
+        "after_close",
+        45,
+        true,
+        false
+      ],
+      [
+        "before_new",
+        46,
+        true,
+        false
+      ],
+      [
+        "after_close",
+        46,
+        false,
+        false
+      ],
+      [
+        "before_new",
+        47,
+        false,
+        false
+      ],
+      [
+        "before_recents",
+        47,
+        true,
+        false
+      ],
+      [
+        "after_close",
+        47,
+        false,
+        false
+      ],
+      [
+        "before_new",
+        48,
+        false,
+        false
+      ],
+      [
+        "after_close",
+        48,
+        true,
+        false
+      ],
+      [
+        "after_close",
+        52,
+        true,
+        false
+      ],
+      [
+        "before_new",
+        53,
+        true,
+        false
+      ],
+      [
+        "after_close",
+        55,
+        false,
+        false
+      ],
+      [
+        "before_new",
+        56,
+        false,
+        false
+      ],
+      [
+        "before_recents",
+        57,
+        true,
+        false
+      ],
+      [
+        "after_close",
+        58,
+        false,
+        false
+      ],
+      [
+        "before_new",
+        59,
+        false,
+        false
+      ],
+      [
+        "after_close",
+        60,
+        false,
+        false
+      ],
+      [
+        "before_recents",
+        61,
+        true,
+        false
+      ],
+      [
+        "after_close",
+        62,
+        true,
+        false
+      ],
+      [
+        "before_new",
+        63,
+        true,
+        false
+      ],
+      [
+        "after_close",
+        64,
+        false,
+        false
+      ],
+      [
+        "before_new",
+        65,
+        false,
+        false
+      ],
+      [
+        "after_close",
+        65,
+        true,
+        false
+      ],
+      [
+        "before_recents",
+        66,
+        true,
+        false
+      ],
+      [
+        "after_close",
+        66,
+        true,
+        false
+      ],
+      [
+        "before_recents",
+        67,
+        true,
+        false
+      ],
+      [
+        "after_close",
+        67,
+        true,
+        false
+      ],
+      [
+        "before_new",
+        68,
+        true,
+        false
+      ],
+      [
+        "before_recents",
+        68,
+        true,
+        false
+      ],
+      [
+        "after_close",
+        69,
+        false,
+        false
+      ],
+      [
+        "before_new",
+        70,
+        false,
+        false
+      ],
+      [
+        "after_close",
+        72,
+        true,
+        false
+      ],
+      [
+        "before_new",
+        73,
+        true,
+        false
+      ],
+      [
+        "after_close",
+        73,
+        false,
+        false
+      ],
+      [
+        "before_new",
+        74,
+        false,
+        false
+      ],
+      [
+        "after_close",
+        74,
+        true,
+        false
+      ],
+      [
+        "before_new",
+        75,
+        true,
+        false
+      ],
+      [
+        "after_close",
+        75,
+        true,
+        false
+      ],
+      [
+        "before_new",
+        76,
+        true,
+        false
+      ],
+      [
+        "before_recents",
+        76,
+        true,
+        false
+      ],
+      [
+        "after_close",
+        76,
+        true,
+        false
+      ],
+      [
+        "after_close",
+        77,
+        false,
+        false
+      ],
+      [
+        "before_new",
+        78,
+        false,
+        false
+      ],
+      [
+        "before_recents",
+        78,
+        true,
+        false
+      ],
+      [
+        "after_close",
+        80,
+        true,
+        false
+      ],
+      [
+        "after_close",
+        82,
+        true,
+        false
+      ],
+      [
+        "before_new",
+        83,
+        true,
+        false
+      ],
+      [
+        "after_close",
+        83,
+        true,
+        false
+      ],
+      [
+        "before_new",
+        84,
+        true,
+        false
+      ],
+      [
+        "before_recents",
+        86,
+        true,
+        false
+      ],
+      [
+        "after_close",
+        86,
+        true,
+        false
+      ],
+      [
+        "before_new",
+        87,
+        true,
+        false
+      ],
+      [
+        "after_close",
+        88,
+        true,
+        false
+      ],
+      [
+        "before_new",
+        89,
+        true,
+        false
+      ],
+      [
+        "before_recents",
+        90,
+        true,
+        false
+      ],
+      [
+        "after_close",
+        90,
+        true,
+        false
+      ]
+    ]
+  },
+  "probe_revision": "b6f16539e4a64d9f0148c7bcee185af00272476c",
+  "with_activation_90": {
+    "binary_sha256": "11ba33ae617e7b268633d71d8b83c43b06ac1f958709b013f6caff592a7a68f7",
+    "source_sha256": "8011dc057668ed6db2c784a57f4517252c8d5d3c8563052094e5150dec711197",
+    "initial": {
+      "VmHWM": 139.79,
+      "VmRSS": 139.79,
+      "descriptors": 29,
+      "threads": 38
+    },
+    "samples": [
+      {
+        "step": 10,
+        "VmHWM": 239.46,
+        "VmRSS": 212.52,
+        "descriptors": 29,
+        "threads": 38
+      },
+      {
+        "step": 20,
+        "VmHWM": 240.7,
+        "VmRSS": 214.21,
+        "descriptors": 29,
+        "threads": 38
+      },
+      {
+        "step": 30,
+        "VmHWM": 241.0,
+        "VmRSS": 214.49,
+        "descriptors": 29,
+        "threads": 38
+      },
+      {
+        "step": 40,
+        "VmHWM": 241.0,
+        "VmRSS": 214.6,
+        "descriptors": 29,
+        "threads": 38
+      },
+      {
+        "step": 50,
+        "VmHWM": 241.25,
+        "VmRSS": 214.67,
+        "descriptors": 29,
+        "threads": 38
+      },
+      {
+        "step": 60,
+        "VmHWM": 241.25,
+        "VmRSS": 214.71,
+        "descriptors": 29,
+        "threads": 38
+      },
+      {
+        "step": 70,
+        "VmHWM": 241.25,
+        "VmRSS": 214.72,
+        "descriptors": 29,
+        "threads": 38
+      },
+      {
+        "step": 80,
+        "VmHWM": 241.44,
+        "VmRSS": 214.72,
+        "descriptors": 29,
+        "threads": 38
+      },
+      {
+        "step": 90,
+        "VmHWM": 241.56,
+        "VmRSS": 214.76,
+        "descriptors": 29,
+        "threads": 38
+      }
+    ],
+    "settled": {
+      "VmHWM": 241.56,
+      "VmRSS": 214.76,
+      "descriptors": 29,
+      "threads": 38
+    },
+    "close_ms": {
+      "n": 90,
+      "median": 4.711,
+      "p95": 8.54,
+      "maximum": 14.952
+    },
+    "focus_wait_ms": {
+      "n": 90,
+      "median": 1.42,
+      "p95": 4.947,
+      "maximum": 5.479
+    }
+  },
+  "with_activation_suite": {
+    "binary_sha256": "11ba33ae617e7b268633d71d8b83c43b06ac1f958709b013f6caff592a7a68f7",
+    "source_sha256": "8011dc057668ed6db2c784a57f4517252c8d5d3c8563052094e5150dec711197",
+    "initial": {
+      "VmHWM": 116.92,
+      "VmRSS": 116.92,
+      "descriptors": 29,
+      "threads": 38
+    },
+    "samples": [
+      {
+        "step": 10,
+        "VmHWM": 211.93,
+        "VmRSS": 185.72,
+        "descriptors": 29,
+        "threads": 38
+      },
+      {
+        "step": 12,
+        "VmHWM": 211.93,
+        "VmRSS": 187.25,
+        "descriptors": 29,
+        "threads": 38
+      }
+    ],
+    "settled": {
+      "VmHWM": 211.93,
+      "VmRSS": 187.25,
+      "descriptors": 29,
+      "threads": 38
+    },
+    "close_ms": {
+      "n": 12,
+      "median": 4.8175,
+      "p95": 11.115,
+      "maximum": 11.115
+    },
+    "focus_wait_ms": {
+      "n": 12,
+      "median": 0.4165,
+      "p95": 15.019,
+      "maximum": 15.019
+    }
+  }
+}

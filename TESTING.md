@@ -119,6 +119,8 @@ done
 
 ### Tiled TIFF and high-depth color · 分块 TIFF 与高位深颜色
 
+[Tiled TIFF and high-DPI panning / 分块 TIFF 及高 DPI 拖拽](docs/validation/1.0.0-beta.2/2e3b820/TILES.md) · [Three-host results and limitations / 三端结果与限制](docs/validation/1.0.0-beta.2/2e3b820/README.md)
+
 Run `cargo test --locked --test tiff_tiles --test tiff_strips` and `cargo test --locked --lib decode::`. The [independent LZW input](tests/fixtures/README.md) has a horizontal predictor, 16-bit big-endian samples and a short right tile. Check every pixel after EXIF rotation and a crop across the tile boundary. A counting reader also checks the bytes read for rectangles touching one, two or four tiles. The filter tests include half-level rounding and a saturated 65,535-pixel row.
 
 在仓库根目录运行上述命令。[独立编码的 LZW 样本](tests/fixtures/README.md)采用水平预测和大端 16 位颜色，右侧图块包含填充。测试逐像素核对 EXIF 转正与跨图块裁剪。用读取字节计数确认裁剪仅需相交的 1、2 或 4 个图块，另外检查颜色舍入和宽度 65,535 的全白扫描行。

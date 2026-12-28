@@ -1,0 +1,369 @@
+{
+  "sha256": "11ba33ae617e7b268633d71d8b83c43b06ac1f958709b013f6caff592a7a68f7",
+  "tiff_sha256": "760d42e139b8000c7ede61f5f7151bf7b75741ec0589c25b3577a0878fa5db9d",
+  "runs": [
+    {
+      "scale": 1,
+      "viewport": [
+        980,
+        680
+      ],
+      "observations": [
+        {
+          "stage": "EXIF 6",
+          "regions": [
+            {
+              "center": [
+                1132,
+                2048
+              ],
+              "max_error": 0
+            },
+            {
+              "drags": 6,
+              "center": [
+                2244,
+                4076
+              ],
+              "max_error": 0
+            },
+            {
+              "drags": 12,
+              "center": [
+                20,
+                20
+              ],
+              "max_error": 0
+            }
+          ]
+        },
+        {
+          "stage": "clockwise",
+          "regions": [
+            {
+              "center": [
+                2048,
+                1132
+              ],
+              "max_error": 0
+            },
+            {
+              "drags": 4,
+              "center": [
+                4076,
+                2244
+              ],
+              "max_error": 0
+            },
+            {
+              "drags": 7,
+              "center": [
+                20,
+                20
+              ],
+              "max_error": 0
+            }
+          ]
+        },
+        {
+          "stage": "mirror",
+          "regions": [
+            {
+              "center": [
+                2048,
+                1132
+              ],
+              "max_error": 0
+            },
+            {
+              "drags": 4,
+              "center": [
+                4076,
+                2244
+              ],
+              "max_error": 0
+            },
+            {
+              "drags": 7,
+              "center": [
+                20,
+                20
+              ],
+              "max_error": 0
+            }
+          ]
+        },
+        {
+          "stage": "flip",
+          "regions": [
+            {
+              "center": [
+                2048,
+                1132
+              ],
+              "max_error": 0
+            },
+            {
+              "drags": 4,
+              "center": [
+                4076,
+                2244
+              ],
+              "max_error": 0
+            },
+            {
+              "drags": 7,
+              "center": [
+                20,
+                20
+              ],
+              "max_error": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scale": 1.5,
+      "viewport": [
+        1470,
+        1020
+      ],
+      "observations": [
+        {
+          "stage": "EXIF 6",
+          "regions": [
+            {
+              "center": [
+                1132,
+                2048
+              ],
+              "max_error": 0
+            },
+            {
+              "drags": 4,
+              "center": [
+                2244,
+                4076
+              ],
+              "max_error": 0
+            },
+            {
+              "drags": 8,
+              "center": [
+                20,
+                20
+              ],
+              "max_error": 0
+            }
+          ]
+        },
+        {
+          "stage": "clockwise",
+          "regions": [
+            {
+              "center": [
+                2048,
+                1132
+              ],
+              "max_error": 0
+            },
+            {
+              "drags": 3,
+              "center": [
+                4076,
+                2244
+              ],
+              "max_error": 0
+            },
+            {
+              "drags": 5,
+              "center": [
+                20,
+                20
+              ],
+              "max_error": 0
+            }
+          ]
+        },
+        {
+          "stage": "mirror",
+          "regions": [
+            {
+              "center": [
+                2048,
+                1132
+              ],
+              "max_error": 0
+            },
+            {
+              "drags": 3,
+              "center": [
+                4076,
+                2244
+              ],
+              "max_error": 0
+            },
+            {
+              "drags": 5,
+              "center": [
+                20,
+                20
+              ],
+              "max_error": 0
+            }
+          ]
+        },
+        {
+          "stage": "flip",
+          "regions": [
+            {
+              "center": [
+                2048,
+                1132
+              ],
+              "max_error": 0
+            },
+            {
+              "drags": 3,
+              "center": [
+                4076,
+                2244
+              ],
+              "max_error": 0
+            },
+            {
+              "drags": 5,
+              "center": [
+                20,
+                20
+              ],
+              "max_error": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scale": 2,
+      "viewport": [
+        1960,
+        1360
+      ],
+      "observations": [
+        {
+          "stage": "EXIF 6",
+          "regions": [
+            {
+              "center": [
+                1132,
+                2048
+              ],
+              "max_error": 0
+            },
+            {
+              "drags": 3,
+              "center": [
+                2244,
+                4076
+              ],
+              "max_error": 0
+            },
+            {
+              "drags": 6,
+              "center": [
+                20,
+                20
+              ],
+              "max_error": 0
+            }
+          ]
+        },
+        {
+          "stage": "clockwise",
+          "regions": [
+            {
+              "center": [
+                2048,
+                1132
+              ],
+              "max_error": 0
+            },
+            {
+              "drags": 2,
+              "center": [
+                4076,
+                2244
+              ],
+              "max_error": 0
+            },
+            {
+              "drags": 4,
+              "center": [
+                20,
+                20
+              ],
+              "max_error": 0
+            }
+          ]
+        },
+        {
+          "stage": "mirror",
+          "regions": [
+            {
+              "center": [
+                2048,
+                1132
+              ],
+              "max_error": 0
+            },
+            {
+              "drags": 2,
+              "center": [
+                4076,
+                2244
+              ],
+              "max_error": 0
+            },
+            {
+              "drags": 4,
+              "center": [
+                20,
+                20
+              ],
+              "max_error": 0
+            }
+          ]
+        },
+        {
+          "stage": "flip",
+          "regions": [
+            {
+              "center": [
+                2048,
+                1132
+              ],
+              "max_error": 0
+            },
+            {
+              "drags": 2,
+              "center": [
+                4076,
+                2244
+              ],
+              "max_error": 0
+            },
+            {
+              "drags": 4,
+              "center": [
+                20,
+                20
+              ],
+              "max_error": 0
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

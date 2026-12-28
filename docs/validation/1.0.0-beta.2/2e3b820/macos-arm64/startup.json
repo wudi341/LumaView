@@ -1,0 +1,168 @@
+{
+  "system": "Darwin",
+  "machine": "arm64",
+  "sha256": "6d4ac2dd4cbb8b63288318873a98d3775d837a78bb667fd0043b84dbc6e35164",
+  "revision": "2e3b820893da999765caaf05acb238f4e7b22405",
+  "samples": {
+    "1920x1080": [
+      {
+        "frame_ms": 317.6,
+        "process_ms": 423.83,
+        "peak_mib": 71.66,
+        "device": "unspecified",
+        "startup": {
+          "platform_ms": 86.1,
+          "launch_callback_ms": 142.8,
+          "paint_ms": 284.2
+        },
+        "initial_texture": "1200x675",
+        "viewport_pixels": "980x653",
+        "scale": 1.0
+      },
+      {
+        "frame_ms": 312.8,
+        "process_ms": 415.82,
+        "peak_mib": 71.59,
+        "device": "unspecified",
+        "startup": {
+          "platform_ms": 157.9,
+          "launch_callback_ms": 192.4,
+          "paint_ms": 295.9
+        },
+        "initial_texture": "1200x675",
+        "viewport_pixels": "980x653",
+        "scale": 1.0
+      },
+      {
+        "frame_ms": 205.1,
+        "process_ms": 317.38,
+        "peak_mib": 71.45,
+        "device": "unspecified",
+        "startup": {
+          "platform_ms": 61.5,
+          "launch_callback_ms": 82.5,
+          "paint_ms": 176.5
+        },
+        "initial_texture": "1200x675",
+        "viewport_pixels": "980x653",
+        "scale": 1.0
+      },
+      {
+        "frame_ms": 250.7,
+        "process_ms": 311.19,
+        "peak_mib": 67.95,
+        "device": "unspecified",
+        "startup": {
+          "platform_ms": 82.1,
+          "launch_callback_ms": 119.0,
+          "paint_ms": 235.8
+        },
+        "initial_texture": "1200x675",
+        "viewport_pixels": "980x653",
+        "scale": 1.0
+      },
+      {
+        "frame_ms": 256.8,
+        "process_ms": 346.64,
+        "peak_mib": 71.86,
+        "device": "unspecified",
+        "startup": {
+          "platform_ms": 83.0,
+          "launch_callback_ms": 119.1,
+          "paint_ms": 239.2
+        },
+        "initial_texture": "1200x675",
+        "viewport_pixels": "980x653",
+        "scale": 1.0
+      }
+    ],
+    "3840x2160": [
+      {
+        "frame_ms": 243.1,
+        "process_ms": 339.61,
+        "peak_mib": 76.97,
+        "device": "unspecified",
+        "startup": {
+          "platform_ms": 79.8,
+          "launch_callback_ms": 110.8,
+          "paint_ms": 231.0
+        },
+        "initial_texture": "1440x810",
+        "viewport_pixels": "980x653",
+        "scale": 1.0
+      },
+      {
+        "frame_ms": 222.2,
+        "process_ms": 275.21,
+        "peak_mib": 72.78,
+        "device": "unspecified",
+        "startup": {
+          "platform_ms": 55.2,
+          "launch_callback_ms": 88.7,
+          "paint_ms": 204.3
+        },
+        "initial_texture": "1440x810",
+        "viewport_pixels": "980x653",
+        "scale": 1.0
+      },
+      {
+        "frame_ms": 217.1,
+        "process_ms": 303.74,
+        "peak_mib": 76.8,
+        "device": "unspecified",
+        "startup": {
+          "platform_ms": 77.0,
+          "launch_callback_ms": 103.6,
+          "paint_ms": 200.9
+        },
+        "initial_texture": "1440x810",
+        "viewport_pixels": "980x653",
+        "scale": 1.0
+      }
+    ],
+    "8192x5462": [
+      {
+        "frame_ms": 447.7,
+        "process_ms": 516.4,
+        "peak_mib": 73.62,
+        "device": "unspecified",
+        "startup": {
+          "platform_ms": 62.2,
+          "launch_callback_ms": 88.8,
+          "paint_ms": 432.4
+        },
+        "initial_texture": "1024x683",
+        "viewport_pixels": "980x653",
+        "scale": 1.0
+      },
+      {
+        "frame_ms": 403.0,
+        "process_ms": 454.88,
+        "peak_mib": 73.67,
+        "device": "unspecified",
+        "startup": {
+          "platform_ms": 49.5,
+          "launch_callback_ms": 73.6,
+          "paint_ms": 387.2
+        },
+        "initial_texture": "1024x683",
+        "viewport_pixels": "980x653",
+        "scale": 1.0
+      },
+      {
+        "frame_ms": 423.3,
+        "process_ms": 480.94,
+        "peak_mib": 73.25,
+        "device": "unspecified",
+        "startup": {
+          "platform_ms": 68.8,
+          "launch_callback_ms": 91.6,
+          "paint_ms": 410.3
+        },
+        "initial_texture": "1024x683",
+        "viewport_pixels": "980x653",
+        "scale": 1.0
+      }
+    ]
+  }
+}

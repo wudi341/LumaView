@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1140" height="586" viewBox="0 0 1140 586" role="img" aria-labelledby="title desc">
+<title id="title">8K TIFF on Linux · Linux 分块 TIFF 实测</title>
+<desc id="desc">Median time to the first correct image and peak memory after zoom, four samples per build and scale. See the accompanying numerical table.</desc>
+<rect width="1140" height="586" fill="#fafbfc"/>
+<g font-family="Inter, DejaVu Sans, Noto Sans CJK SC, sans-serif" fill="#152e39">
+<text x="32" y="49" font-size="28" font-weight="700" fill="#152e39">8K tiled TIFF  /  分块 TIFF</text>
+<rect x="800" y="34" width="20.00" height="12" fill="#71839c"/>
+<text x="830" y="47" font-size="17" font-weight="600" fill="#152e39">f8a94c9</text>
+<rect x="955" y="34" width="20.00" height="12" fill="#027968"/>
+<text x="985" y="47" font-size="17" font-weight="600" fill="#152e39">2e3b820</text>
+<text x="32" y="85" font-size="17" font-weight="400" fill="#435e6d">Linux  ·  X11  ·  llvmpipe  ·  8192 × 5462  ·  4 trials each  /  每组 4 次</text>
+<text x="32" y="135" font-size="17" font-weight="700" fill="#152e39">Input / 图像</text>
+<text x="224" y="135" font-size="17" font-weight="700" fill="#152e39">Switch / 切图   ms</text>
+<text x="680" y="135" font-size="17" font-weight="700" fill="#152e39">Peak RSS / 峰值内存   MiB</text>
+<rect x="32" y="152" width="1076.00" height="1" fill="#cbd5dc"/>
+<text x="32" y="191" font-size="19" font-weight="700" fill="#152e39">RGB8  ·  1×</text>
+<text x="32" y="217" font-size="15" font-weight="400" fill="#435e6d">Raw / 无压缩</text>
+<rect x="224" y="174" width="94.82" height="17" fill="#71839c"/>
+<text x="328" y="188" font-size="16" font-weight="600" fill="#152e39">322.7</text>
+<rect x="224" y="203" width="45.27" height="17" fill="#027968"/>
+<text x="278" y="217" font-size="16" font-weight="600" fill="#152e39">154.1</text>
+<rect x="680" y="174" width="231.14" height="17" fill="#71839c"/>
+<text x="920" y="188" font-size="16" font-weight="600" fill="#152e39">504.2</text>
+<rect x="680" y="203" width="65.29" height="17" fill="#027968"/>
+<text x="754" y="217" font-size="16" font-weight="600" fill="#152e39">142.4</text>
+<rect x="32" y="245" width="1076.00" height="1" fill="#cbd5dc"/>
+<text x="32" y="284" font-size="19" font-weight="700" fill="#152e39">RGB8  ·  2×</text>
+<text x="32" y="310" font-size="15" font-weight="400" fill="#435e6d">Raw / 无压缩</text>
+<rect x="224" y="267" width="136.98" height="17" fill="#71839c"/>
+<text x="370" y="281" font-size="16" font-weight="600" fill="#152e39">466.2</text>
+<rect x="224" y="296" width="66.94" height="17" fill="#027968"/>
+<text x="300" y="310" font-size="16" font-weight="600" fill="#152e39">227.8</text>
+<rect x="680" y="267" width="252.41" height="17" fill="#71839c"/>
+<text x="941" y="281" font-size="16" font-weight="600" fill="#152e39">550.6</text>
+<rect x="680" y="296" width="102.56" height="17" fill="#027968"/>
+<text x="792" y="310" font-size="16" font-weight="600" fill="#152e39">223.7</text>
+<rect x="32" y="338" width="1076.00" height="1" fill="#cbd5dc"/>
+<text x="32" y="377" font-size="19" font-weight="700" fill="#152e39">RGB16  ·  1×</text>
+<text x="32" y="403" font-size="15" font-weight="400" fill="#435e6d">Deflate</text>
+<rect x="224" y="360" width="282.34" height="17" fill="#71839c"/>
+<text x="515" y="374" font-size="16" font-weight="600" fill="#152e39">960.9</text>
+<rect x="224" y="389" width="132.18" height="17" fill="#027968"/>
+<text x="365" y="403" font-size="16" font-weight="600" fill="#152e39">449.9</text>
+<rect x="680" y="360" width="291.47" height="17" fill="#71839c"/>
+<text x="980" y="374" font-size="16" font-weight="600" fill="#152e39">635.8</text>
+<rect x="680" y="389" width="66.91" height="17" fill="#027968"/>
+<text x="756" y="403" font-size="16" font-weight="600" fill="#152e39">146.0</text>
+<rect x="32" y="431" width="1076.00" height="1" fill="#cbd5dc"/>
+<text x="32" y="470" font-size="19" font-weight="700" fill="#152e39">RGB16  ·  2×</text>
+<text x="32" y="496" font-size="15" font-weight="400" fill="#435e6d">Deflate</text>
+<rect x="224" y="453" width="318.00" height="17" fill="#71839c"/>
+<text x="551" y="467" font-size="16" font-weight="600" fill="#152e39">1082.3</text>
+<rect x="224" y="482" width="206.26" height="17" fill="#027968"/>
+<text x="439" y="496" font-size="16" font-weight="600" fill="#152e39">702.0</text>
+<rect x="680" y="453" width="318.00" height="17" fill="#71839c"/>
+<text x="1007" y="467" font-size="16" font-weight="600" fill="#152e39">693.7</text>
+<rect x="680" y="482" width="106.20" height="17" fill="#027968"/>
+<text x="795" y="496" font-size="16" font-weight="600" fill="#152e39">231.7</text>
+<rect x="32" y="524" width="1076.00" height="1" fill="#cbd5dc"/>
+<text x="32" y="561" font-size="16" font-weight="400" fill="#435e6d">Medians  ·  Peak through 2 s at actual size  /  中位数，内存峰值统计到切换至原始尺寸后 2 秒</text>
+</g>
+</svg>

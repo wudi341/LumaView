@@ -1,0 +1,35 @@
+{
+  "macos-arm64": {
+    "job": 161506664725,
+    "sha256": "6d4ac2dd4cbb8b63288318873a98d3775d837a78bb667fd0043b84dbc6e35164",
+    "kit": "8166ce5a1ad40c34c8273d0eca1ed2419f6f4985b1f6324a1483aead35e9ca30",
+    "members": {
+      "README.md": "af4799789912a4c3ae364b9219a4bd42149a0c748605bc8a1907684d89ff83fe",
+      "DEVICE-REPORT.md": "b1e83dadf8c2a79a0ee4ff9d9527b250fef62ad9acbf8e8b0ffdb0c6bbb5ccb2",
+      "LICENSE": "a7db7a7e5e2f87974b3471e01e6ac9d1cbb896841ce2a8732a573ff2d2f407a7",
+      "SHA256SUMS.txt": "a88c88eb1decfb1982af0c520357c65e4f8f1a630cb247183deb5fcfd0468e03"
+    }
+  },
+  "windows-x86_64": {
+    "job": 161506665116,
+    "sha256": "961ef3117f5d52ec56a474e7a7857a409e88d9e0d3ef33754f575963c43aefd1",
+    "kit": "7a0a304caaea16a0e6bb27f27c199f219a33787c408aa86674fcfac251f9c19f",
+    "members": {
+      "README.md": "af4799789912a4c3ae364b9219a4bd42149a0c748605bc8a1907684d89ff83fe",
+      "DEVICE-REPORT.md": "b1e83dadf8c2a79a0ee4ff9d9527b250fef62ad9acbf8e8b0ffdb0c6bbb5ccb2",
+      "LICENSE": "a7db7a7e5e2f87974b3471e01e6ac9d1cbb896841ce2a8732a573ff2d2f407a7",
+      "SHA256SUMS.txt": "ba3ec92e810c811f917961f3097935ff298c486de5bef67540a59c690bde5e2e"
+    }
+  },
+  "linux-x86_64": {
+    "job": 161506665117,
+    "sha256": "11ba33ae617e7b268633d71d8b83c43b06ac1f958709b013f6caff592a7a68f7",
+    "kit": "8166ce5a1ad40c34c8273d0eca1ed2419f6f4985b1f6324a1483aead35e9ca30",
+    "members": {
+      "README.md": "af4799789912a4c3ae364b9219a4bd42149a0c748605bc8a1907684d89ff83fe",
+      "DEVICE-REPORT.md": "b1e83dadf8c2a79a0ee4ff9d9527b250fef62ad9acbf8e8b0ffdb0c6bbb5ccb2",
+      "LICENSE": "a7db7a7e5e2f87974b3471e01e6ac9d1cbb896841ce2a8732a573ff2d2f407a7",
+      "SHA256SUMS.txt": "a88c88eb1decfb1982af0c520357c65e4f8f1a630cb247183deb5fcfd0468e03"
+    }
+  }
+}
