@@ -12,6 +12,8 @@ The [three-host comparison](docs/validation/1.0.0-beta.2/f8a94c9/README.md) comp
 
 The [next run](docs/validation/1.0.0-beta.2/2e3b820/README.md) passed the 16-bit LZW fixture and both 10,000-image tests. The direction of the 4K startup change reversed on Mac and Windows. Check the remaining memory and long-tail variation on physical hardware. Include real camera TIFFs and multi-display changes.
 
+[Packaging verification](docs/validation/1.0.0-beta.2/33433e5/README.md) now includes identical device-kit hashes across all three hosts, a read-only DMG check and a 2× reverse lap of 10,000 images on Linux. Physical installation and mixed-DPI behavior remain open.
+
 Keep earlier Linux archives that include zbus 5.19.0 out of distribution. The beta uses zbus 6.9.0. Remove the [local adapters](platform/linux/README.md) when the released GPUI graph supports this transport directly.
 
 | Stage | Exit criteria |
@@ -65,6 +67,8 @@ Keep earlier Linux archives that include zbus 5.19.0 out of distribution. The be
 [三端同机对照](docs/validation/1.0.0-beta.2/f8a94c9/README.md)已在各自一致的窗口条件下完成。后续复测要跟踪本次回退项，尤其是 Mac 连续 8K 切图 P95、Mac 和 Windows 的 4K 启动，以及混合目录静置内存。
 
 [后续成品](docs/validation/1.0.0-beta.2/2e3b820/README.md)通过 16 位 LZW 样本与两端万图回归。Mac 和 Windows 的 4K 启动变化方向与上轮相反。需在实体设备复核内存和慢样本，覆盖相机 TIFF 与多显示器切换。
+
+[打包复核](docs/validation/1.0.0-beta.2/33433e5/README.md)已确认三端验收图库摘要一致、DMG 只读挂载通过，另在 Linux 以 2× 缩放反向浏览一万张。实体安装和不同 DPI 的多屏切换仍待验收。
 
 请继续停用含 zbus 5.19.0 的旧 Linux 包。测试版使用 zbus 6.9.0。待 GPUI 正式发布的依赖树直接支持已修复版本后，移除[本地适配](platform/linux/README.md)。
 

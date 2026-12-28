@@ -14,6 +14,8 @@ The `main` branch identifies new test builds as `1.0.0-beta.2` during developmen
 
 Development builds can zoom into supported RGB8 and RGB16 TIFFs by reading just the strips or tiles that intersect the detail area. The [8K tile tests](docs/validation/1.0.0-beta.2/2e3b820/TILES.md) cover 16-bit color, panning and an LZW compatibility fix. See the [package comparison](docs/validation/1.0.0-beta.2/2e3b820/README.md) and [layout limits](ARCHITECTURE.md). The [TIFF and PNG measurements](docs/validation/1.0.0-beta.2/64de5b3/STRIPS.md) cover switching, original-size detail, startup and memory. See the [mixed-folder tests](docs/validation/1.0.0-beta.2/fe64528/README.md) for large JPEGs.
 
+[Latest package checks and a 10,000-photo reverse lap at 2×](docs/validation/1.0.0-beta.2/33433e5/README.md) include the verified disk image, Windows installer, cross-platform device kit and every measured Linux switch.
+
 **[v1.0.0-beta.1](https://github.com/wudi341/LumaView/releases/tag/v1.0.0-beta.1) is available for testing.** Close older LumaView windows before upgrading. Compare your download with [SHA256SUMS.txt](https://github.com/wudi341/LumaView/releases/download/v1.0.0-beta.1/SHA256SUMS.txt) using the [verification steps](packaging/README.md#verify-downloads).
 
 **Avoid the old Linux test packages containing zbus 5.19.0.** [RUSTSEC-2026-0724](https://rustsec.org/advisories/RUSTSEC-2026-0724.html) affects that version. Current [Linux desktop services](platform/linux/README.md) use zbus 6.9.0.

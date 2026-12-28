@@ -18,6 +18,8 @@
 
 开发版放大符合[布局要求](ARCHITECTURE.md)的 RGB8、RGB16 TIFF 时，只需读取与细节区域相交的条带或图块。[8K 分块测试](docs/validation/1.0.0-beta.2/2e3b820/TILES.md)覆盖 16 位颜色、平移和 LZW 兼容性修复，另见[三端成品对照](docs/validation/1.0.0-beta.2/2e3b820/README.md)。[TIFF 与 PNG 实测](docs/validation/1.0.0-beta.2/64de5b3/STRIPS.md)记录切图、原始细节、首图时间和内存。大幅 JPEG 的预载与切换见[混合目录实测](docs/validation/1.0.0-beta.2/fe64528/README.md)。
 
+[最新三端成品与 2× 万图反向浏览](docs/validation/1.0.0-beta.2/33433e5/README.md)记录了磁盘镜像、Windows 安装器、跨平台验收图库的校验结果与 Linux 每一步切换耗时。
+
 **[v1.0.0-beta.1](https://github.com/wudi341/LumaView/releases/tag/v1.0.0-beta.1) 已开放测试。** 升级前请退出所有旧版窗口。下载后按[校验方法](packaging/README.md#校验下载文件)核对 [SHA256SUMS.txt](https://github.com/wudi341/LumaView/releases/download/v1.0.0-beta.1/SHA256SUMS.txt)。
 
 **请停用包含 zbus 5.19.0 的旧 Linux 测试包。** 该版本受 [RUSTSEC-2026-0724](https://rustsec.org/advisories/RUSTSEC-2026-0724.html) 影响。当前 [Linux 桌面服务](platform/linux/README.md) 已统一使用 zbus 6.9.0。

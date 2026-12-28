@@ -1,0 +1,215 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="620" viewBox="0 0 1120 620" role="img" aria-labelledby="title desc">
+<title id="title">10,000 JPEGs in reverse order / 万图反向浏览</title>
+<desc id="desc">Memory at 250-image intervals. Median and P95 key-to-window latencies in disjoint blocks of 250 consecutive steps. Both axes start at zero.</desc>
+<rect width="1120" height="620" fill="#fafbfc"/>
+<g font-family="Inter, DejaVu Sans, Noto Sans CJK SC, sans-serif" fill="#152e39">
+<text x="32" y="44" font-size="27" font-weight="700" text-anchor="start">10,000 JPEGs in reverse order  /  万图反向浏览</text>
+<text x="32" y="75" font-size="16" font-weight="400" text-anchor="start">2e3b820   ·   Linux X11   ·   llvmpipe   ·   1960 × 1360   ·   2×   ·   25 ms dwell   /   额外停留 25 毫秒</text>
+<text x="32" y="119" font-size="19" font-weight="700" text-anchor="start">Memory / 进程内存   MiB</text>
+<text x="69" y="312" font-size="15" font-weight="400" text-anchor="end">0</text>
+<path d="M86 307h990" fill="none" stroke="#cbd5dc" stroke-width="1" stroke-linejoin="round"/>
+<text x="69" y="272" font-size="15" font-weight="400" text-anchor="end">90</text>
+<path d="M86 267h990" fill="none" stroke="#cbd5dc" stroke-width="1" stroke-linejoin="round"/>
+<text x="69" y="232" font-size="15" font-weight="400" text-anchor="end">180</text>
+<path d="M86 227h990" fill="none" stroke="#cbd5dc" stroke-width="1" stroke-linejoin="round"/>
+<text x="69" y="192" font-size="15" font-weight="400" text-anchor="end">270</text>
+<path d="M86 187h990" fill="none" stroke="#cbd5dc" stroke-width="1" stroke-linejoin="round"/>
+<text x="69" y="152" font-size="15" font-weight="400" text-anchor="end">360</text>
+<path d="M86 147h990" fill="none" stroke="#cbd5dc" stroke-width="1" stroke-linejoin="round"/>
+<path d="M588 114h21" fill="none" stroke="#027968" stroke-width="4" stroke-linejoin="round"/>
+<text x="619" y="119" font-size="16" font-weight="600" text-anchor="start">RSS / 驻留内存</text>
+<path d="M110.75 170.94 L135.50 169.16 L160.25 171.63 L185.00 167.52 L209.75 177.58 L234.50 177.67 L259.25 177.60 L284.00 167.44 L308.75 159.04 L333.50 177.20 L358.25 187.07 L383.00 174.38 L407.75 167.33 L432.50 165.76 L457.25 173.56 L482.00 173.96 L506.75 168.41 L531.50 177.85 L556.25 170.91 L581.00 167.22 L605.75 168.39 L630.50 167.94 L655.25 168.51 L680.00 165.56 L704.75 171.88 L729.50 170.89 L754.25 169.08 L779.00 169.66 L803.75 169.14 L828.50 172.64 L853.25 168.36 L878.00 170.41 L902.75 165.20 L927.50 176.29 L952.25 168.99 L977.00 173.44 L1001.75 169.74 L1026.50 170.01 L1051.25 161.64 L1076.00 166.04" fill="none" stroke="#027968" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="110.75" cy="170.94" r="2.6" fill="#027968"/>
+<circle cx="135.50" cy="169.16" r="2.6" fill="#027968"/>
+<circle cx="160.25" cy="171.63" r="2.6" fill="#027968"/>
+<circle cx="185.00" cy="167.52" r="2.6" fill="#027968"/>
+<circle cx="209.75" cy="177.58" r="2.6" fill="#027968"/>
+<circle cx="234.50" cy="177.67" r="2.6" fill="#027968"/>
+<circle cx="259.25" cy="177.60" r="2.6" fill="#027968"/>
+<circle cx="284.00" cy="167.44" r="2.6" fill="#027968"/>
+<circle cx="308.75" cy="159.04" r="2.6" fill="#027968"/>
+<circle cx="333.50" cy="177.20" r="2.6" fill="#027968"/>
+<circle cx="358.25" cy="187.07" r="2.6" fill="#027968"/>
+<circle cx="383.00" cy="174.38" r="2.6" fill="#027968"/>
+<circle cx="407.75" cy="167.33" r="2.6" fill="#027968"/>
+<circle cx="432.50" cy="165.76" r="2.6" fill="#027968"/>
+<circle cx="457.25" cy="173.56" r="2.6" fill="#027968"/>
+<circle cx="482.00" cy="173.96" r="2.6" fill="#027968"/>
+<circle cx="506.75" cy="168.41" r="2.6" fill="#027968"/>
+<circle cx="531.50" cy="177.85" r="2.6" fill="#027968"/>
+<circle cx="556.25" cy="170.91" r="2.6" fill="#027968"/>
+<circle cx="581.00" cy="167.22" r="2.6" fill="#027968"/>
+<circle cx="605.75" cy="168.39" r="2.6" fill="#027968"/>
+<circle cx="630.50" cy="167.94" r="2.6" fill="#027968"/>
+<circle cx="655.25" cy="168.51" r="2.6" fill="#027968"/>
+<circle cx="680.00" cy="165.56" r="2.6" fill="#027968"/>
+<circle cx="704.75" cy="171.88" r="2.6" fill="#027968"/>
+<circle cx="729.50" cy="170.89" r="2.6" fill="#027968"/>
+<circle cx="754.25" cy="169.08" r="2.6" fill="#027968"/>
+<circle cx="779.00" cy="169.66" r="2.6" fill="#027968"/>
+<circle cx="803.75" cy="169.14" r="2.6" fill="#027968"/>
+<circle cx="828.50" cy="172.64" r="2.6" fill="#027968"/>
+<circle cx="853.25" cy="168.36" r="2.6" fill="#027968"/>
+<circle cx="878.00" cy="170.41" r="2.6" fill="#027968"/>
+<circle cx="902.75" cy="165.20" r="2.6" fill="#027968"/>
+<circle cx="927.50" cy="176.29" r="2.6" fill="#027968"/>
+<circle cx="952.25" cy="168.99" r="2.6" fill="#027968"/>
+<circle cx="977.00" cy="173.44" r="2.6" fill="#027968"/>
+<circle cx="1001.75" cy="169.74" r="2.6" fill="#027968"/>
+<circle cx="1026.50" cy="170.01" r="2.6" fill="#027968"/>
+<circle cx="1051.25" cy="161.64" r="2.6" fill="#027968"/>
+<circle cx="1076.00" cy="166.04" r="2.6" fill="#027968"/>
+<path d="M842 114h21" fill="none" stroke="#535ca3" stroke-width="4" stroke-linejoin="round"/>
+<text x="873" y="119" font-size="16" font-weight="600" text-anchor="start">Peak / 历史峰值</text>
+<path d="M110.75 169.09 L135.50 164.58 L160.25 163.36 L185.00 163.28 L209.75 163.28 L234.50 161.38 L259.25 161.38 L284.00 161.38 L308.75 157.27 L333.50 157.27 L358.25 157.27 L383.00 157.27 L407.75 157.27 L432.50 157.27 L457.25 157.27 L482.00 157.27 L506.75 157.27 L531.50 157.27 L556.25 157.27 L581.00 157.27 L605.75 157.27 L630.50 157.27 L655.25 157.27 L680.00 157.27 L704.75 157.27 L729.50 157.27 L754.25 157.27 L779.00 157.27 L803.75 157.27 L828.50 157.27 L853.25 157.27 L878.00 157.27 L902.75 157.27 L927.50 157.27 L952.25 157.27 L977.00 157.27 L1001.75 157.27 L1026.50 157.27 L1051.25 157.27 L1076.00 157.27" fill="none" stroke="#535ca3" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="110.75" cy="169.09" r="2.6" fill="#535ca3"/>
+<circle cx="135.50" cy="164.58" r="2.6" fill="#535ca3"/>
+<circle cx="160.25" cy="163.36" r="2.6" fill="#535ca3"/>
+<circle cx="185.00" cy="163.28" r="2.6" fill="#535ca3"/>
+<circle cx="209.75" cy="163.28" r="2.6" fill="#535ca3"/>
+<circle cx="234.50" cy="161.38" r="2.6" fill="#535ca3"/>
+<circle cx="259.25" cy="161.38" r="2.6" fill="#535ca3"/>
+<circle cx="284.00" cy="161.38" r="2.6" fill="#535ca3"/>
+<circle cx="308.75" cy="157.27" r="2.6" fill="#535ca3"/>
+<circle cx="333.50" cy="157.27" r="2.6" fill="#535ca3"/>
+<circle cx="358.25" cy="157.27" r="2.6" fill="#535ca3"/>
+<circle cx="383.00" cy="157.27" r="2.6" fill="#535ca3"/>
+<circle cx="407.75" cy="157.27" r="2.6" fill="#535ca3"/>
+<circle cx="432.50" cy="157.27" r="2.6" fill="#535ca3"/>
+<circle cx="457.25" cy="157.27" r="2.6" fill="#535ca3"/>
+<circle cx="482.00" cy="157.27" r="2.6" fill="#535ca3"/>
+<circle cx="506.75" cy="157.27" r="2.6" fill="#535ca3"/>
+<circle cx="531.50" cy="157.27" r="2.6" fill="#535ca3"/>
+<circle cx="556.25" cy="157.27" r="2.6" fill="#535ca3"/>
+<circle cx="581.00" cy="157.27" r="2.6" fill="#535ca3"/>
+<circle cx="605.75" cy="157.27" r="2.6" fill="#535ca3"/>
+<circle cx="630.50" cy="157.27" r="2.6" fill="#535ca3"/>
+<circle cx="655.25" cy="157.27" r="2.6" fill="#535ca3"/>
+<circle cx="680.00" cy="157.27" r="2.6" fill="#535ca3"/>
+<circle cx="704.75" cy="157.27" r="2.6" fill="#535ca3"/>
+<circle cx="729.50" cy="157.27" r="2.6" fill="#535ca3"/>
+<circle cx="754.25" cy="157.27" r="2.6" fill="#535ca3"/>
+<circle cx="779.00" cy="157.27" r="2.6" fill="#535ca3"/>
+<circle cx="803.75" cy="157.27" r="2.6" fill="#535ca3"/>
+<circle cx="828.50" cy="157.27" r="2.6" fill="#535ca3"/>
+<circle cx="853.25" cy="157.27" r="2.6" fill="#535ca3"/>
+<circle cx="878.00" cy="157.27" r="2.6" fill="#535ca3"/>
+<circle cx="902.75" cy="157.27" r="2.6" fill="#535ca3"/>
+<circle cx="927.50" cy="157.27" r="2.6" fill="#535ca3"/>
+<circle cx="952.25" cy="157.27" r="2.6" fill="#535ca3"/>
+<circle cx="977.00" cy="157.27" r="2.6" fill="#535ca3"/>
+<circle cx="1001.75" cy="157.27" r="2.6" fill="#535ca3"/>
+<circle cx="1026.50" cy="157.27" r="2.6" fill="#535ca3"/>
+<circle cx="1051.25" cy="157.27" r="2.6" fill="#535ca3"/>
+<circle cx="1076.00" cy="157.27" r="2.6" fill="#535ca3"/>
+<text x="86.0" y="330" font-size="15" font-weight="400" text-anchor="middle">0</text>
+<text x="284.0" y="330" font-size="15" font-weight="400" text-anchor="middle">2,000</text>
+<text x="482.0" y="330" font-size="15" font-weight="400" text-anchor="middle">4,000</text>
+<text x="680.0" y="330" font-size="15" font-weight="400" text-anchor="middle">6,000</text>
+<text x="878.0" y="330" font-size="15" font-weight="400" text-anchor="middle">8,000</text>
+<text x="1076.0" y="330" font-size="15" font-weight="400" text-anchor="middle">10,000</text>
+<text x="32" y="369" font-size="19" font-weight="700" text-anchor="start">Key to matching pixels / 切图耗时   ms</text>
+<text x="69" y="562" font-size="15" font-weight="400" text-anchor="end">0</text>
+<path d="M86 557h990" fill="none" stroke="#cbd5dc" stroke-width="1" stroke-linejoin="round"/>
+<text x="69" y="522" font-size="15" font-weight="400" text-anchor="end">20</text>
+<path d="M86 517h990" fill="none" stroke="#cbd5dc" stroke-width="1" stroke-linejoin="round"/>
+<text x="69" y="482" font-size="15" font-weight="400" text-anchor="end">40</text>
+<path d="M86 477h990" fill="none" stroke="#cbd5dc" stroke-width="1" stroke-linejoin="round"/>
+<text x="69" y="442" font-size="15" font-weight="400" text-anchor="end">60</text>
+<path d="M86 437h990" fill="none" stroke="#cbd5dc" stroke-width="1" stroke-linejoin="round"/>
+<text x="69" y="402" font-size="15" font-weight="400" text-anchor="end">80</text>
+<path d="M86 397h990" fill="none" stroke="#cbd5dc" stroke-width="1" stroke-linejoin="round"/>
+<path d="M588 364h21" fill="none" stroke="#027968" stroke-width="4" stroke-linejoin="round"/>
+<text x="619" y="369" font-size="16" font-weight="600" text-anchor="start">Median / 中位</text>
+<path d="M110.75 508.37 L135.50 510.36 L160.25 510.74 L185.00 510.01 L209.75 510.33 L234.50 510.75 L259.25 509.75 L284.00 509.89 L308.75 510.43 L333.50 510.17 L358.25 510.86 L383.00 510.98 L407.75 510.90 L432.50 510.51 L457.25 509.03 L482.00 510.48 L506.75 510.70 L531.50 510.64 L556.25 510.43 L581.00 510.00 L605.75 509.92 L630.50 510.26 L655.25 510.27 L680.00 510.81 L704.75 511.04 L729.50 508.24 L754.25 509.10 L779.00 509.43 L803.75 510.14 L828.50 509.45 L853.25 510.44 L878.00 511.00 L902.75 510.59 L927.50 510.32 L952.25 508.84 L977.00 510.66 L1001.75 510.39 L1026.50 510.26 L1051.25 510.62 L1076.00 510.60" fill="none" stroke="#027968" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="110.75" cy="508.37" r="2.6" fill="#027968"/>
+<circle cx="135.50" cy="510.36" r="2.6" fill="#027968"/>
+<circle cx="160.25" cy="510.74" r="2.6" fill="#027968"/>
+<circle cx="185.00" cy="510.01" r="2.6" fill="#027968"/>
+<circle cx="209.75" cy="510.33" r="2.6" fill="#027968"/>
+<circle cx="234.50" cy="510.75" r="2.6" fill="#027968"/>
+<circle cx="259.25" cy="509.75" r="2.6" fill="#027968"/>
+<circle cx="284.00" cy="509.89" r="2.6" fill="#027968"/>
+<circle cx="308.75" cy="510.43" r="2.6" fill="#027968"/>
+<circle cx="333.50" cy="510.17" r="2.6" fill="#027968"/>
+<circle cx="358.25" cy="510.86" r="2.6" fill="#027968"/>
+<circle cx="383.00" cy="510.98" r="2.6" fill="#027968"/>
+<circle cx="407.75" cy="510.90" r="2.6" fill="#027968"/>
+<circle cx="432.50" cy="510.51" r="2.6" fill="#027968"/>
+<circle cx="457.25" cy="509.03" r="2.6" fill="#027968"/>
+<circle cx="482.00" cy="510.48" r="2.6" fill="#027968"/>
+<circle cx="506.75" cy="510.70" r="2.6" fill="#027968"/>
+<circle cx="531.50" cy="510.64" r="2.6" fill="#027968"/>
+<circle cx="556.25" cy="510.43" r="2.6" fill="#027968"/>
+<circle cx="581.00" cy="510.00" r="2.6" fill="#027968"/>
+<circle cx="605.75" cy="509.92" r="2.6" fill="#027968"/>
+<circle cx="630.50" cy="510.26" r="2.6" fill="#027968"/>
+<circle cx="655.25" cy="510.27" r="2.6" fill="#027968"/>
+<circle cx="680.00" cy="510.81" r="2.6" fill="#027968"/>
+<circle cx="704.75" cy="511.04" r="2.6" fill="#027968"/>
+<circle cx="729.50" cy="508.24" r="2.6" fill="#027968"/>
+<circle cx="754.25" cy="509.10" r="2.6" fill="#027968"/>
+<circle cx="779.00" cy="509.43" r="2.6" fill="#027968"/>
+<circle cx="803.75" cy="510.14" r="2.6" fill="#027968"/>
+<circle cx="828.50" cy="509.45" r="2.6" fill="#027968"/>
+<circle cx="853.25" cy="510.44" r="2.6" fill="#027968"/>
+<circle cx="878.00" cy="511.00" r="2.6" fill="#027968"/>
+<circle cx="902.75" cy="510.59" r="2.6" fill="#027968"/>
+<circle cx="927.50" cy="510.32" r="2.6" fill="#027968"/>
+<circle cx="952.25" cy="508.84" r="2.6" fill="#027968"/>
+<circle cx="977.00" cy="510.66" r="2.6" fill="#027968"/>
+<circle cx="1001.75" cy="510.39" r="2.6" fill="#027968"/>
+<circle cx="1026.50" cy="510.26" r="2.6" fill="#027968"/>
+<circle cx="1051.25" cy="510.62" r="2.6" fill="#027968"/>
+<circle cx="1076.00" cy="510.60" r="2.6" fill="#027968"/>
+<path d="M842 364h21" fill="none" stroke="#b84914" stroke-width="4" stroke-linejoin="round"/>
+<text x="873" y="369" font-size="16" font-weight="600" text-anchor="start">P95 / 第 95 百分位</text>
+<path d="M110.75 452.23 L135.50 461.00 L160.25 477.94 L185.00 471.73 L209.75 474.46 L234.50 480.83 L259.25 465.20 L284.00 450.69 L308.75 470.74 L333.50 470.41 L358.25 474.64 L383.00 474.44 L407.75 475.23 L432.50 470.92 L457.25 442.46 L482.00 474.19 L506.75 470.46 L531.50 476.54 L556.25 469.77 L581.00 463.16 L605.75 453.75 L630.50 469.78 L655.25 465.84 L680.00 486.91 L704.75 484.25 L729.50 456.21 L754.25 464.29 L779.00 454.63 L803.75 468.41 L828.50 464.24 L853.25 472.03 L878.00 493.30 L902.75 468.43 L927.50 475.95 L952.25 455.50 L977.00 474.51 L1001.75 486.69 L1026.50 469.62 L1051.25 472.57 L1076.00 471.20" fill="none" stroke="#b84914" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="110.75" cy="452.23" r="2.6" fill="#b84914"/>
+<circle cx="135.50" cy="461.00" r="2.6" fill="#b84914"/>
+<circle cx="160.25" cy="477.94" r="2.6" fill="#b84914"/>
+<circle cx="185.00" cy="471.73" r="2.6" fill="#b84914"/>
+<circle cx="209.75" cy="474.46" r="2.6" fill="#b84914"/>
+<circle cx="234.50" cy="480.83" r="2.6" fill="#b84914"/>
+<circle cx="259.25" cy="465.20" r="2.6" fill="#b84914"/>
+<circle cx="284.00" cy="450.69" r="2.6" fill="#b84914"/>
+<circle cx="308.75" cy="470.74" r="2.6" fill="#b84914"/>
+<circle cx="333.50" cy="470.41" r="2.6" fill="#b84914"/>
+<circle cx="358.25" cy="474.64" r="2.6" fill="#b84914"/>
+<circle cx="383.00" cy="474.44" r="2.6" fill="#b84914"/>
+<circle cx="407.75" cy="475.23" r="2.6" fill="#b84914"/>
+<circle cx="432.50" cy="470.92" r="2.6" fill="#b84914"/>
+<circle cx="457.25" cy="442.46" r="2.6" fill="#b84914"/>
+<circle cx="482.00" cy="474.19" r="2.6" fill="#b84914"/>
+<circle cx="506.75" cy="470.46" r="2.6" fill="#b84914"/>
+<circle cx="531.50" cy="476.54" r="2.6" fill="#b84914"/>
+<circle cx="556.25" cy="469.77" r="2.6" fill="#b84914"/>
+<circle cx="581.00" cy="463.16" r="2.6" fill="#b84914"/>
+<circle cx="605.75" cy="453.75" r="2.6" fill="#b84914"/>
+<circle cx="630.50" cy="469.78" r="2.6" fill="#b84914"/>
+<circle cx="655.25" cy="465.84" r="2.6" fill="#b84914"/>
+<circle cx="680.00" cy="486.91" r="2.6" fill="#b84914"/>
+<circle cx="704.75" cy="484.25" r="2.6" fill="#b84914"/>
+<circle cx="729.50" cy="456.21" r="2.6" fill="#b84914"/>
+<circle cx="754.25" cy="464.29" r="2.6" fill="#b84914"/>
+<circle cx="779.00" cy="454.63" r="2.6" fill="#b84914"/>
+<circle cx="803.75" cy="468.41" r="2.6" fill="#b84914"/>
+<circle cx="828.50" cy="464.24" r="2.6" fill="#b84914"/>
+<circle cx="853.25" cy="472.03" r="2.6" fill="#b84914"/>
+<circle cx="878.00" cy="493.30" r="2.6" fill="#b84914"/>
+<circle cx="902.75" cy="468.43" r="2.6" fill="#b84914"/>
+<circle cx="927.50" cy="475.95" r="2.6" fill="#b84914"/>
+<circle cx="952.25" cy="455.50" r="2.6" fill="#b84914"/>
+<circle cx="977.00" cy="474.51" r="2.6" fill="#b84914"/>
+<circle cx="1001.75" cy="486.69" r="2.6" fill="#b84914"/>
+<circle cx="1026.50" cy="469.62" r="2.6" fill="#b84914"/>
+<circle cx="1051.25" cy="472.57" r="2.6" fill="#b84914"/>
+<circle cx="1076.00" cy="471.20" r="2.6" fill="#b84914"/>
+<text x="86.0" y="580" font-size="15" font-weight="400" text-anchor="middle">0</text>
+<text x="284.0" y="580" font-size="15" font-weight="400" text-anchor="middle">2,000</text>
+<text x="482.0" y="580" font-size="15" font-weight="400" text-anchor="middle">4,000</text>
+<text x="680.0" y="580" font-size="15" font-weight="400" text-anchor="middle">6,000</text>
+<text x="878.0" y="580" font-size="15" font-weight="400" text-anchor="middle">8,000</text>
+<text x="1076.0" y="580" font-size="15" font-weight="400" text-anchor="middle">10,000</text>
+<text x="86" y="609" font-size="15" font-weight="400" text-anchor="start">Steps   ·   One point per 250 images   /   横轴为累计切图次数，每 250 张一个点</text>
+</g></svg>

@@ -1,0 +1,60 @@
+{
+  "repository": "wudi341/LumaView",
+  "version": "1.0.0-beta.2",
+  "commit": "33433e51181fe8d03e113211579d20cfb88d2213",
+  "workflow": "https://github.com/wudi341/LumaView/actions/runs/52232575487",
+  "review": "https://github.com/wudi341/LumaView/actions/runs/52232575509",
+  "jobs": [
+    {
+      "arch": "linux-x86_64",
+      "id": 161523528422,
+      "conclusion": "success",
+      "ci_artifact_id": 18025271983,
+      "ci_zip_sha256": "87d8cf5476f1f51ce624630110207e51a23c9bac516b3862cf99e11cfe983b02",
+      "executable_sha256": "11ba33ae617e7b268633d71d8b83c43b06ac1f958709b013f6caff592a7a68f7"
+    },
+    {
+      "arch": "macos-arm64",
+      "id": 161523528653,
+      "conclusion": "success",
+      "ci_artifact_id": 18026010199,
+      "ci_zip_sha256": "9e61737d9fb136fde2eef3a405ce65fd584557c7c2501146581b486ea244d591",
+      "executable_sha256": "6d4ac2dd4cbb8b63288318873a98d3775d837a78bb667fd0043b84dbc6e35164",
+      "measurement_artifact_id": 18024283384,
+      "measurement_zip_sha256": "f5adaaac1d8523278c67575667cc12d54e76e3481e9dedb3267b8313a9fca9e2"
+    },
+    {
+      "arch": "windows-x86_64",
+      "id": 161523528765,
+      "conclusion": "success",
+      "ci_artifact_id": 18025990707,
+      "ci_zip_sha256": "dbeb2b0419ed895d32bbd52081dece12a81880807b61ced349ac2ed207005e0c",
+      "executable_sha256": "94df0339d3d45cbdfb81193047c154d8fe86c23f19022854bbc41132a25d45b3",
+      "measurement_artifact_id": 18025272395,
+      "measurement_zip_sha256": "476514c1e30fbd79fe6a9b724eaa80aa9b6b214b2f1fc0070091d77ccc3e64ba"
+    }
+  ],
+  "assets": {
+    "LumaView-1.0.0-beta.2-linux-x86_64.tar.gz": {
+      "bytes": 15630094,
+      "sha256": "7e08eb865c844be3447d92bfc1a5e9ffe77dad4ea0f9d91147a144e9ac77e8b4"
+    },
+    "LumaView-1.0.0-beta.2-macos-arm64.app.zip": {
+      "bytes": 8210993,
+      "sha256": "87d8f2d1ac250b67918e2b1c77bb9fd5a5e2f4585eb3c8a8e0b29df40f22cc32"
+    },
+    "LumaView-1.0.0-beta.2-macos-arm64.dmg": {
+      "bytes": 9412662,
+      "sha256": "97636a325ea9177483447382e4e28cb8bd2f9af0b2f829f97d21d5e414a98069"
+    },
+    "LumaView-1.0.0-beta.2-windows-x86_64-portable.zip": {
+      "bytes": 9559707,
+      "sha256": "269407021f40b5b7ecd387b4db62f5aa8809755e8784c0fb69e0e89e28def932"
+    },
+    "LumaView-1.0.0-beta.2-windows-x86_64-setup.exe": {
+      "bytes": 7941772,
+      "sha256": "b2a6b12abadcc94b8a3622630b5b596345e23ab47a5b6d9dfc66d44d43fe8b31"
+    }
+  },
+  "manifest_sha256": "f5d1dc5188df2cca400c733162e35a4f931efd22f584ef8ebcc3a9cd6f2016ad"
+}

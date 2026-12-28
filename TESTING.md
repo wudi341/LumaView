@@ -4,6 +4,8 @@
 
 ## Numbered galleries on the development branch · 开发版编号图库
 
+[Latest package verification and 2× reverse lap / 成品复核与 2× 反向万图实测](docs/validation/1.0.0-beta.2/33433e5/README.md) · [All 10,000 timings / 全部切换记录](docs/validation/1.0.0-beta.2/33433e5/linux-x86_64/reverse-2x.json)
+
 [First development comparison / 第一轮开发版对照](docs/validation/1.0.0-beta.2/fe64528/README.md) · [CI run / 三端构建](https://github.com/wudi341/LumaView/actions/runs/52180938352)
 
 Run these commands on a disposable 24-bit X11 desktop at least 2560 × 1600 with a window manager, XTEST, XDamage and Python Xlib. Build the optimized `measure` example first. Use a new directory, two trusted builds of this project and their independently verified SHA-256 values. Do not compile while timing.
