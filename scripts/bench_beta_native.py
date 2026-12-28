@@ -94,6 +94,34 @@ def unpack(archive, root):
     return program
 
 
+def measure_galleries(programs, root, numbered, inputs, dense, dense_sha, result):
+    """Prime each viewer once. Never select or retry a trial based on latency."""
+    def mixed(key):
+        trial = navigate(programs[key], root, numbered, 0, numbered=True)
+        require(trial["files"] == COUNT and numbered_hashes(numbered) == inputs, "Test album changed")
+        return trial
+
+    # Hosted macOS can adjust the content height after the first long-lived
+    # gallery window. Keep both complete warmups, outside the balanced blocks.
+    warmups = result["gallery_warmups"] = {}
+    for key in ("A", "B"):
+        print(f"Warmup {key}, excluded from both gallery comparisons", flush=True)
+        warmups[key] = mixed(key)
+    order = result["gallery_order"]
+    result["trials"] = [mixed(key) for key in order]
+    result["dense_trials"] = []
+    for key in order:
+        trial = navigate(programs[key], root, dense, 100)
+        require(trial["files"] == 32 and album_digest(dense) == dense_sha, "Large images changed")
+        result["dense_trials"].append(trial)
+    timed = result["trials"] + result["dense_trials"]
+    devices = {(t["logical_processors"], t["dpi_scale"], t["device"])
+               for t in [*warmups.values(), *timed]}
+    require(len(devices) == 1, "Gallery device, scale or processor count changed")
+    viewports = {t["viewport_pixels"] for t in timed}
+    require(len(viewports) == 1, f"Gallery viewport changed across measured runs: {sorted(viewports)}")
+
+
 def compare(archive, candidate, report, root):
     packaged = json.loads(report.read_text(encoding="utf-8"))
     revision = os.environ.get("GITHUB_SHA")
@@ -131,8 +159,7 @@ def compare(archive, candidate, report, root):
     launches, galleries = order(4), order(2)
     result = dict(system=OS, machine=platform.machine(), revision=revision, baseline_revision=REVISION,
                   sha256=hashes, launch_order=launches, photos={}, gallery_order=galleries,
-                  trials=[], ordered_jpeg_digests_sha256=numbered_digest(inputs),
-                  dense_trials=[], dense_input_sha256=dense_sha)
+                  ordered_jpeg_digests_sha256=numbered_digest(inputs), dense_input_sha256=dense_sha)
     photos = [*sorted(album.iterdir()), *sorted(portraits.iterdir())]
     expected = {"1920x1080.jpg", "3840x2160.jpg", "8192x5462.jpg", "4000x6000.tiff", "4000x6000.webp"}
     require(len(photos) == len(expected) and {f.name for f in photos} == expected,
@@ -148,17 +175,7 @@ def compare(archive, candidate, report, root):
         for key in programs:
             times = [s["frame_ms"] for k, s in zip(launches, samples) if k == key]
             print(f"{key} {photo.name} startup ms {stats(times)}", flush=True)
-    for key in galleries:
-        trial = navigate(programs[key], root, numbered, 0, numbered=True)
-        require(trial["files"] == COUNT and numbered_hashes(numbered) == inputs, "Test album changed")
-        result["trials"].append(trial)
-    for key in galleries:
-        trial = navigate(programs[key], root, dense, 100)
-        require(trial["files"] == 32 and album_digest(dense) == dense_sha, "Large images changed")
-        result["dense_trials"].append(trial)
-    displays = {(t["logical_processors"], t["viewport_pixels"], t["dpi_scale"], t["device"])
-                for t in result["trials"] + result["dense_trials"]}
-    require(len(displays) == 1, "Gallery display or processor count changed")
+    measure_galleries(programs, root, numbered, inputs, dense, dense_sha, result)
     for key, binary in programs.items():
         require(digest(binary) == hashes[key], "Program changed during comparison")
         timings = [n for k, t in zip(galleries, result["trials"]) if k == key for n in t["samples_ms"]]

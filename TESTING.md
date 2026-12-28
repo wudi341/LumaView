@@ -55,6 +55,10 @@ The `--check-window` timestamps start at entry to main. The application records 
 
 `--check-window` 从 main 入口计时。记录 GPUI 平台创建、启动回调、首次成功绘制图片和下一次帧回调。解码与建窗可以重叠，各时刻都是从同一起点累计的耗时。进程总时间还包括进程创建和退出。旧版本没有分段记录。
 
+Before measuring navigation, both programs run one complete 300-image gallery in A, B order. These two warmups are stored separately in `gallery_warmups`. On the [first hosted Mac comparison](https://github.com/wudi341/LumaView/actions/runs/52186263238/job/161375204396) the first gallery had a 980 × 653 viewport and the other fifteen reported 980 × 656. That comparison failed. All 16 measured runs still require exactly the same viewport. Device, scale, processor count and source hashes must also match during warmup. No latency threshold selects samples.
+
+正式计时前固定按 A、B 顺序各完整浏览一次 300 张图库，两个预热过程单独保存在 `gallery_warmups`。[首次托管 Mac 对照](https://github.com/wudi341/LumaView/actions/runs/52186263238/job/161375204396)中，首个图库视口为 980 × 653，后十五次为 980 × 656，因此对照失败。全部 16 次正式测量仍要求视口完全相同。设备、缩放、处理器数量和原图摘要在预热期间也必须一致。耗时不影响样本选择。
+
 Each gallery runs in two blocks. The numbered one has 300 JPEGs with no added dwell. The second has 32 consecutive 8K JPEGs with 100 ms between display and the next request. The two cases have different sample counts and pacing. Never pool their results. These package checks use the frame callback. Native texture readback uses the separate test build.
 
 每组图库按两组顺序交错运行。第一组为 300 张编号 JPEG，显示后不另加停留。第二组为 32 张连续 8K JPEG，显示后额外停留 100 毫秒。两者的样本量和节奏不同，不能混合汇总。成品检查计时至帧回调，原生纹理回读使用独立的测试构建。
