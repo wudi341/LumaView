@@ -19,6 +19,7 @@ python3 -m unittest discover -s scripts
 | Linux x86-64 | `bash scripts/package-linux.sh` | tar.gz with executable, desktop entry, icon, guide, licenses and checksum |
 
 - On macOS, install Xcode. If the Metal compiler isn't available, pass `--features runtime-shaders` to both the Cargo build and the notice generator. The application is signed ad hoc after removing local symbols. CI verifies the signature, mounts the DMG read-only and checks its contents against the ZIP.
+- The macOS script stages the app ZIP, DMG and checksums before moving them to `dist`. When `hdiutil verify` reports only `Resource temporarily unavailable`, it retries after 1, 2 and 4 seconds. A changed image, checksum error, timeout or persistent failure stops packaging. The subsequent read-only mount and file comparisons still run in CI.
 - On Windows, use MSVC, the Windows SDK with rc.exe and fxc.exe, and Inno Setup 6. The package script inspects PE metadata and imported libraries. The installer registers Open With for the current user. CI uses a disposable desktop to check installation, file associations and removal.
 - On Linux, install binutils, GNU tar, gzip, desktop-file-utils and [the build prerequisites](../README.md#build-from-source). Only the copy in the staging directory is stripped. CI runs the extracted binary on isolated X11 and Wayland sessions.
 
@@ -59,6 +60,7 @@ python3 scripts/notices.py target/THIRD-PARTY-NOTICES.txt
 | Linux x86_64 | `bash scripts/package-linux.sh` | 含 bin 与 share 的 tar.gz、SHA-256 |
 
 - macOS 构建面向 Apple Silicon，声明最低系统版本 12.0，CI 使用 macOS 15。macOS 使用本地 ad hoc 签名满足 Apple Silicon 加载要求。没有开发者证书、签名身份或公证。Finder 可通过“打开方式”选择应用。系统安全策略可能阻止首次运行。
+- macOS 在临时目录生成应用 ZIP、DMG 和校验文件，验证成功后再移入 `dist`。仅当 `hdiutil verify` 的失败原因为资源暂时不可用时，依次等待 1、2、4 秒重试。镜像内容变化、校验错误、超时或重试耗尽都会中止。CI 仍会以只读方式挂载 DMG 并逐文件对照。
 - Windows 目标为 x86_64，需系统 ICU、Direct3D 11 与系统窗口组件。构建时使用项目内的 MSVC 静态 C 运行库设置，打包通过 vswhere 和 dumpbin 检查导入表。Windows 测试可执行文件和安装器未签名。文件属性中的版本号来自 Cargo.toml。GPUI 窗口使用多尺寸图标组 1 和 PerMonitorV2 清单。安装器只向当前用户注册“打开方式”，不覆盖默认应用，不自动启动。卸载不删除个人设置。
 - Linux 测试包在 Ubuntu 24.04 x86_64 构建，已观察到 GLIBC_2.39 符号依赖。运行时需要 libxkbcommon、libxkbcommon-x11、libxcb、图形驱动和桌面会话。较旧系统可从源码编译。解压后运行 `bin/lumaview`。将 bin 放入 PATH，按所在桌面的 XDG 规范安装 share 可用于文件关联。必须提供兼容的系统动态库和图形驱动。Linux 文件对话框后备程序 zenity、yad 及 Wayland 图片复制后备程序 wl-copy 使用用户系统已有的命令，不在压缩包内。
 - 图标全部从 assets/lumaview.svg 通过 `cargo run --locked --example icons -- target/icons` 生成。仓库跟踪其中的 192 像素 PNG 和 Windows 多尺寸 ICO，macOS 在构建机生成 ICNS。

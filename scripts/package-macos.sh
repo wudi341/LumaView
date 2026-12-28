@@ -11,6 +11,7 @@ version=$(awk -F'"' '/^version = / {print $2;exit}' Cargo.toml)
 name="LumaView-$version-macos-arm64"
 mkdir -p dist
 staging=$(mktemp -d target/macos.XXXXXX)
+trap 'rm -rf -- "$staging"' EXIT
 bundle="$staging/disk/LumaView.app"
 icons="$staging/LumaView.iconset"
 mkdir -p "$bundle/Contents/MacOS" "$bundle/Contents/Resources" "$icons"
@@ -36,8 +37,9 @@ cp QUICKSTART.md "$bundle/Contents/Resources/README.md"
 codesign --force --sign - --timestamp=none "$bundle"
 codesign --verify --strict "$bundle"
 "$bundle/Contents/MacOS/LumaView" --version | grep -F "LumaView $version"
-ditto -c -k --keepParent --sequesterRsrc "$bundle" "dist/$name.app.zip"
+ditto -c -k --keepParent --sequesterRsrc "$bundle" "$staging/$name.app.zip"
 ln -s /Applications "$staging/disk/Applications"
-hdiutil create -ov -format UDZO -volname LumaView -srcfolder "$staging/disk" "dist/$name.dmg"
-hdiutil verify "dist/$name.dmg"
-(cd dist && shasum -a 256 "$name.app.zip" "$name.dmg" > "$name.sha256")
+hdiutil create -format UDZO -volname LumaView -srcfolder "$staging/disk" "$staging/$name.dmg"
+python3 scripts/verify_dmg.py "$staging/$name.dmg"
+(cd "$staging" && shasum -a 256 "$name.app.zip" "$name.dmg" > "$name.sha256")
+mv "$staging/$name.app.zip" "$staging/$name.dmg" "$staging/$name.sha256" dist/
