@@ -1,0 +1,17 @@
+{
+  "macos-arm64": {
+    "job": 161494141834,
+    "sha256": "90649c76d714b86b95946fa51bc9891e15fd8d87718df3addd062595f0d5569c",
+    "kit": "8166ce5a1ad40c34c8273d0eca1ed2419f6f4985b1f6324a1483aead35e9ca30"
+  },
+  "windows-x86_64": {
+    "job": 161494141982,
+    "sha256": "690ff996a610b122f11c919c5b44e7878c79a579967483b0dbcc5d4253fb4837",
+    "kit": "7a0a304caaea16a0e6bb27f27c199f219a33787c408aa86674fcfac251f9c19f"
+  },
+  "linux-x86_64": {
+    "job": 161494142035,
+    "sha256": "e70b2e8d92822d84ead6bd0091ec6b943a5042cac1e40478dbc44bffc8fb2f28",
+    "kit": "8166ce5a1ad40c34c8273d0eca1ed2419f6f4985b1f6324a1483aead35e9ca30"
+  }
+}

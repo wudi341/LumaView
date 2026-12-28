@@ -1,0 +1,5 @@
+278b418ceb400c6abefb808145a00f92583cfd734a93382a20711b6dc2a8b067  LumaView-1.0.0-beta.2-linux-x86_64.tar.gz
+4a257e1da90b9ab2363bd4d126b47f747b78c9e61d44213bb90c93fa19afc15a  LumaView-1.0.0-beta.2-macos-arm64.app.zip
+e56eb278a681e6beb096c3b00fd4a2dcc516cda865deb09143ecc30751c7b023  LumaView-1.0.0-beta.2-macos-arm64.dmg
+23586630500862d737f368776ad22cc2dfd2b07ecd62b3805fecdee9c924c9f6  LumaView-1.0.0-beta.2-windows-x86_64-portable.zip
+01a24bed6be3c247f6a8d00b7ec7986c3c0458c479551c14359978de9f6ca366  LumaView-1.0.0-beta.2-windows-x86_64-setup.exe

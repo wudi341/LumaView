@@ -1,0 +1,84 @@
+{
+  "beta-comparison.json": {
+    "bytes": 102064,
+    "sha256": "c6df43669d2702c8c022cfb2d81f57f71834d146106c06c510f23410eb087514"
+  },
+  "detail-strip.png": {
+    "bytes": 482,
+    "sha256": "a9bad2d3b257111fb4cbe09f8973fbebffa4ad06b50633c0d4db230fdfa679cb",
+    "pixels": [
+      64,
+      32
+    ],
+    "contrast": 207
+  },
+  "endurance.json": {
+    "bytes": 178978,
+    "sha256": "6f3c9cbb9249570d0f0515335e2e3bc8208b88f8a57e06e0091df03c6e357c11"
+  },
+  "fit-strip.png": {
+    "bytes": 2941,
+    "sha256": "ccf12188e0b044f86f904af139ccf3a85e4fc6b5dead425223f555b1096b03cf",
+    "pixels": [
+      64,
+      32
+    ],
+    "contrast": 0
+  },
+  "gallery.json": {
+    "bytes": 4056,
+    "sha256": "1beb1d55ad5618ac8291d45129532b100e4ce53572bd12a2a44293d641f0fe5e"
+  },
+  "library.json": {
+    "bytes": 17397,
+    "sha256": "b9a2eca0898b9341b635551fb99bab1aefda89a4de7ca083c6045e1e76cf007a"
+  },
+  "original.png": {
+    "bytes": 22441,
+    "sha256": "d1e072b99df8e539aa4c1d0e9e40d8932f109625491acaf2d25d5e2e4b836456",
+    "pixels": [
+      980,
+      680
+    ],
+    "red_blue_samples": [
+      [
+        176,
+        55,
+        35,
+        255
+      ],
+      [
+        18,
+        111,
+        157,
+        255
+      ]
+    ]
+  },
+  "rotated.png": {
+    "bytes": 22444,
+    "sha256": "60c28ddc28f9070854566823f318749eeda678d9939cdccaf6d389f5f9eee9e0",
+    "pixels": [
+      980,
+      680
+    ],
+    "red_blue_samples": [
+      [
+        176,
+        55,
+        35,
+        255
+      ],
+      [
+        18,
+        111,
+        157,
+        255
+      ]
+    ]
+  },
+  "startup.json": {
+    "bytes": 4607,
+    "sha256": "58943ce46a2eb8af756b5b4e48a3a9eb7d8bd305443e6549613b6439c97cb3d7"
+  }
+}

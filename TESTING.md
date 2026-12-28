@@ -30,6 +30,8 @@ The native library and endurance reports also include `by_resolution` in their n
 
 ## Startup and orientation · 启动与自动方向
 
+[Matched package comparison on all three desktops / 三端一致视口的成品对照](docs/validation/1.0.0-beta.2/f8a94c9/README.md) · [Native run / 原生回归](https://github.com/wudi341/LumaView/actions/runs/52223332679)
+
 [480 Linux launches, initial comparisons and the Mac geometry failure / Linux 480 次启动、初次同机对照与 Mac 视口失败记录](docs/validation/1.0.0-beta.2/3208c00/README.md)
 
 [Why two gallery runs failed / 两次图库对照的失败原因](docs/validation/1.0.0-beta.2/96abe5b/README.md) · [Strip decoding and 1:1 pixels / 条带读取与原始像素](docs/validation/1.0.0-beta.2/64de5b3/STRIPS.md) · [Device kit / 实机验收图库](docs/DEVICE-KIT.md)
