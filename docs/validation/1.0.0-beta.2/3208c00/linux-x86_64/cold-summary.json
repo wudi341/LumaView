@@ -1,0 +1,342 @@
+{
+  "local_revisions": {
+    "A": "fe645287542b853967a3289c53c1e23b4a436b70",
+    "B": "3208c00a506a5c958a04b2886dd2d8e6a0909ae4"
+  },
+  "local_executables": {
+    "A": "84f9cc2e7745232b817a171c63205caf48e0666dfc9960a79d6814672b6e7011",
+    "B": "de5473f4aeadfede5e382671914df395b55593c727720fc4359ff8dc8fe2c700"
+  },
+  "inputs": {
+    "tiff": {
+      "sha256": "81775a76808013938c560dc8784532fa944e1b5f5579687f9db5587faf96bb33",
+      "bytes": 72000798
+    },
+    "webp": {
+      "sha256": "f9eafb7810322a3d8c85449c3d4b7f1d9937c1879db821c39c89b06ea767a4e0",
+      "bytes": 15106
+    },
+    "1080": {
+      "sha256": "ee1d06bb05112ee192dcb64f14ca0adc856468bc6646cf36c0f7a03b280ae4c9",
+      "bytes": 799522
+    },
+    "8k": {
+      "sha256": "8011dc057668ed6db2c784a57f4517252c8d5d3c8563052094e5150dec711197",
+      "bytes": 16959536
+    }
+  },
+  "summaries": {
+    "tiff": {
+      "A": {
+        "cold_files_empty_shaders": {
+          "n": 12,
+          "median": 934.751,
+          "p95": 1331.732,
+          "maximum": 1331.732,
+          "peak_to_first_pixels_mib": {
+            "n": 12,
+            "median": 251.93,
+            "p95": 258.48,
+            "maximum": 258.48
+          }
+        },
+        "cold_files_reused_shaders": {
+          "n": 12,
+          "median": 342.6675,
+          "p95": 588.972,
+          "maximum": 588.972,
+          "peak_to_first_pixels_mib": {
+            "n": 12,
+            "median": 242.2,
+            "p95": 244.89,
+            "maximum": 244.89
+          }
+        },
+        "reused_files_and_shaders": {
+          "n": 12,
+          "median": 304.35,
+          "p95": 530.064,
+          "maximum": 530.064,
+          "peak_to_first_pixels_mib": {
+            "n": 12,
+            "median": 242.315,
+            "p95": 256.17,
+            "maximum": 256.17
+          }
+        }
+      },
+      "B": {
+        "cold_files_empty_shaders": {
+          "n": 12,
+          "median": 887.212,
+          "p95": 1032.953,
+          "maximum": 1032.953,
+          "peak_to_first_pixels_mib": {
+            "n": 12,
+            "median": 210.145,
+            "p95": 220.91,
+            "maximum": 220.91
+          }
+        },
+        "cold_files_reused_shaders": {
+          "n": 12,
+          "median": 197.11950000000002,
+          "p95": 453.202,
+          "maximum": 453.202,
+          "peak_to_first_pixels_mib": {
+            "n": 12,
+            "median": 214.925,
+            "p95": 220.41,
+            "maximum": 220.41
+          }
+        },
+        "reused_files_and_shaders": {
+          "n": 12,
+          "median": 180.105,
+          "p95": 411.321,
+          "maximum": 411.321,
+          "peak_to_first_pixels_mib": {
+            "n": 12,
+            "median": 216.08,
+            "p95": 241.71,
+            "maximum": 241.71
+          }
+        }
+      }
+    },
+    "webp": {
+      "A": {
+        "cold_files_empty_shaders": {
+          "n": 12,
+          "median": 893.1635,
+          "p95": 1085.837,
+          "maximum": 1085.837,
+          "peak_to_first_pixels_mib": {
+            "n": 12,
+            "median": 252.485,
+            "p95": 273.81,
+            "maximum": 273.81
+          }
+        },
+        "cold_files_reused_shaders": {
+          "n": 12,
+          "median": 456.576,
+          "p95": 491.211,
+          "maximum": 491.211,
+          "peak_to_first_pixels_mib": {
+            "n": 12,
+            "median": 245.415,
+            "p95": 265.26,
+            "maximum": 265.26
+          }
+        },
+        "reused_files_and_shaders": {
+          "n": 12,
+          "median": 444.169,
+          "p95": 560.711,
+          "maximum": 560.711,
+          "peak_to_first_pixels_mib": {
+            "n": 12,
+            "median": 245.715,
+            "p95": 276.11,
+            "maximum": 276.11
+          }
+        }
+      },
+      "B": {
+        "cold_files_empty_shaders": {
+          "n": 12,
+          "median": 905.148,
+          "p95": 1061.522,
+          "maximum": 1061.522,
+          "peak_to_first_pixels_mib": {
+            "n": 12,
+            "median": 247.35,
+            "p95": 272.34,
+            "maximum": 272.34
+          }
+        },
+        "cold_files_reused_shaders": {
+          "n": 12,
+          "median": 226.12099999999998,
+          "p95": 415.142,
+          "maximum": 415.142,
+          "peak_to_first_pixels_mib": {
+            "n": 12,
+            "median": 246.39499999999998,
+            "p95": 265.41,
+            "maximum": 265.41
+          }
+        },
+        "reused_files_and_shaders": {
+          "n": 12,
+          "median": 208.9685,
+          "p95": 237.748,
+          "maximum": 237.748,
+          "peak_to_first_pixels_mib": {
+            "n": 12,
+            "median": 246.005,
+            "p95": 252.04,
+            "maximum": 252.04
+          }
+        }
+      }
+    },
+    "1080": {
+      "A": {
+        "cold_files_empty_shaders": {
+          "n": 12,
+          "median": 875.3605,
+          "p95": 1138.299,
+          "maximum": 1138.299,
+          "peak_to_first_pixels_mib": {
+            "n": 12,
+            "median": 141.885,
+            "p95": 142.3,
+            "maximum": 142.3
+          }
+        },
+        "cold_files_reused_shaders": {
+          "n": 12,
+          "median": 182.4,
+          "p95": 436.973,
+          "maximum": 436.973,
+          "peak_to_first_pixels_mib": {
+            "n": 12,
+            "median": 115.965,
+            "p95": 118.86,
+            "maximum": 118.86
+          }
+        },
+        "reused_files_and_shaders": {
+          "n": 12,
+          "median": 150.99849999999998,
+          "p95": 426.768,
+          "maximum": 426.768,
+          "peak_to_first_pixels_mib": {
+            "n": 12,
+            "median": 116.005,
+            "p95": 118.63,
+            "maximum": 118.63
+          }
+        }
+      },
+      "B": {
+        "cold_files_empty_shaders": {
+          "n": 12,
+          "median": 1018.8389999999999,
+          "p95": 1653.518,
+          "maximum": 1653.518,
+          "peak_to_first_pixels_mib": {
+            "n": 12,
+            "median": 141.95,
+            "p95": 142.62,
+            "maximum": 142.62
+          }
+        },
+        "cold_files_reused_shaders": {
+          "n": 12,
+          "median": 171.714,
+          "p95": 201.468,
+          "maximum": 201.468,
+          "peak_to_first_pixels_mib": {
+            "n": 12,
+            "median": 116.22999999999999,
+            "p95": 118.64,
+            "maximum": 118.64
+          }
+        },
+        "reused_files_and_shaders": {
+          "n": 12,
+          "median": 150.368,
+          "p95": 262.909,
+          "maximum": 262.909,
+          "peak_to_first_pixels_mib": {
+            "n": 12,
+            "median": 115.94,
+            "p95": 119.08,
+            "maximum": 119.08
+          }
+        }
+      }
+    },
+    "8k": {
+      "A": {
+        "cold_files_empty_shaders": {
+          "n": 12,
+          "median": 914.388,
+          "p95": 1107.038,
+          "maximum": 1107.038,
+          "peak_to_first_pixels_mib": {
+            "n": 12,
+            "median": 143.145,
+            "p95": 143.35,
+            "maximum": 143.35
+          }
+        },
+        "cold_files_reused_shaders": {
+          "n": 12,
+          "median": 256.078,
+          "p95": 328.786,
+          "maximum": 328.786,
+          "peak_to_first_pixels_mib": {
+            "n": 12,
+            "median": 117.22,
+            "p95": 117.66,
+            "maximum": 117.66
+          }
+        },
+        "reused_files_and_shaders": {
+          "n": 12,
+          "median": 246.522,
+          "p95": 317.904,
+          "maximum": 317.904,
+          "peak_to_first_pixels_mib": {
+            "n": 12,
+            "median": 117.345,
+            "p95": 120.2,
+            "maximum": 120.2
+          }
+        }
+      },
+      "B": {
+        "cold_files_empty_shaders": {
+          "n": 12,
+          "median": 859.9815,
+          "p95": 982.429,
+          "maximum": 982.429,
+          "peak_to_first_pixels_mib": {
+            "n": 12,
+            "median": 143.14,
+            "p95": 145.83,
+            "maximum": 145.83
+          }
+        },
+        "cold_files_reused_shaders": {
+          "n": 12,
+          "median": 251.0235,
+          "p95": 337.268,
+          "maximum": 337.268,
+          "peak_to_first_pixels_mib": {
+            "n": 12,
+            "median": 117.78,
+            "p95": 120.21,
+            "maximum": 120.21
+          }
+        },
+        "reused_files_and_shaders": {
+          "n": 12,
+          "median": 237.6285,
+          "p95": 270.962,
+          "maximum": 270.962,
+          "peak_to_first_pixels_mib": {
+            "n": 12,
+            "median": 117.325,
+            "p95": 118.19,
+            "maximum": 118.19
+          }
+        }
+      }
+    }
+  }
+}
