@@ -1,0 +1,168 @@
+{
+  "system": "Windows",
+  "machine": "AMD64",
+  "sha256": "21de4af5ce36cea7fd1ce014d669865978d48425a4b8e7c33a240e1c7ce138aa",
+  "revision": "96abe5b4ef501e87dc40c6ff62e27020cd418b4e",
+  "samples": {
+    "1920x1080": [
+      {
+        "frame_ms": 61.4,
+        "process_ms": 99.07,
+        "peak_mib": 52.25,
+        "device": "Microsoft Basic Render Driver",
+        "startup": {
+          "platform_ms": 8.8,
+          "launch_callback_ms": 15.1,
+          "paint_ms": 49.2
+        },
+        "initial_texture": "1200x675",
+        "viewport_pixels": "980x680",
+        "scale": 1.0
+      },
+      {
+        "frame_ms": 82.2,
+        "process_ms": 134.86,
+        "peak_mib": 52.23,
+        "device": "Microsoft Basic Render Driver",
+        "startup": {
+          "platform_ms": 12.1,
+          "launch_callback_ms": 19.2,
+          "paint_ms": 57.2
+        },
+        "initial_texture": "1200x675",
+        "viewport_pixels": "980x680",
+        "scale": 1.0
+      },
+      {
+        "frame_ms": 59.7,
+        "process_ms": 114.81,
+        "peak_mib": 56.77,
+        "device": "Microsoft Basic Render Driver",
+        "startup": {
+          "platform_ms": 10.2,
+          "launch_callback_ms": 17.1,
+          "paint_ms": 53.9
+        },
+        "initial_texture": "1200x675",
+        "viewport_pixels": "980x680",
+        "scale": 1.0
+      },
+      {
+        "frame_ms": 70.6,
+        "process_ms": 119.13,
+        "peak_mib": 56.7,
+        "device": "Microsoft Basic Render Driver",
+        "startup": {
+          "platform_ms": 14.7,
+          "launch_callback_ms": 23.6,
+          "paint_ms": 58.4
+        },
+        "initial_texture": "1200x675",
+        "viewport_pixels": "980x680",
+        "scale": 1.0
+      },
+      {
+        "frame_ms": 59.0,
+        "process_ms": 105.46,
+        "peak_mib": 52.05,
+        "device": "Microsoft Basic Render Driver",
+        "startup": {
+          "platform_ms": 11.9,
+          "launch_callback_ms": 18.6,
+          "paint_ms": 56.5
+        },
+        "initial_texture": "1200x675",
+        "viewport_pixels": "980x680",
+        "scale": 1.0
+      }
+    ],
+    "3840x2160": [
+      {
+        "frame_ms": 123.9,
+        "process_ms": 156.52,
+        "peak_mib": 59.76,
+        "device": "Microsoft Basic Render Driver",
+        "startup": {
+          "platform_ms": 9.7,
+          "launch_callback_ms": 18.4,
+          "paint_ms": 92.4
+        },
+        "initial_texture": "1440x810",
+        "viewport_pixels": "980x680",
+        "scale": 1.0
+      },
+      {
+        "frame_ms": 110.2,
+        "process_ms": 138.63,
+        "peak_mib": 59.73,
+        "device": "Microsoft Basic Render Driver",
+        "startup": {
+          "platform_ms": 10.7,
+          "launch_callback_ms": 18.1,
+          "paint_ms": 97.3
+        },
+        "initial_texture": "1440x810",
+        "viewport_pixels": "980x680",
+        "scale": 1.0
+      },
+      {
+        "frame_ms": 126.7,
+        "process_ms": 156.03,
+        "peak_mib": 59.71,
+        "device": "Microsoft Basic Render Driver",
+        "startup": {
+          "platform_ms": 9.3,
+          "launch_callback_ms": 17.1,
+          "paint_ms": 97.8
+        },
+        "initial_texture": "1440x810",
+        "viewport_pixels": "980x680",
+        "scale": 1.0
+      }
+    ],
+    "8192x5462": [
+      {
+        "frame_ms": 240.5,
+        "process_ms": 265.96,
+        "peak_mib": 59.05,
+        "device": "Microsoft Basic Render Driver",
+        "startup": {
+          "platform_ms": 12.6,
+          "launch_callback_ms": 20.0,
+          "paint_ms": 225.2
+        },
+        "initial_texture": "1024x683",
+        "viewport_pixels": "980x680",
+        "scale": 1.0
+      },
+      {
+        "frame_ms": 252.5,
+        "process_ms": 279.09,
+        "peak_mib": 53.75,
+        "device": "Microsoft Basic Render Driver",
+        "startup": {
+          "platform_ms": 9.4,
+          "launch_callback_ms": 18.0,
+          "paint_ms": 235.9
+        },
+        "initial_texture": "1024x683",
+        "viewport_pixels": "980x680",
+        "scale": 1.0
+      },
+      {
+        "frame_ms": 250.7,
+        "process_ms": 283.56,
+        "peak_mib": 58.8,
+        "device": "Microsoft Basic Render Driver",
+        "startup": {
+          "platform_ms": 9.9,
+          "launch_callback_ms": 17.0,
+          "paint_ms": 235.4
+        },
+        "initial_texture": "1024x683",
+        "viewport_pixels": "980x680",
+        "scale": 1.0
+      }
+    ]
+  }
+}

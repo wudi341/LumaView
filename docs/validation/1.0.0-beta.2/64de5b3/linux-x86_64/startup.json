@@ -1,0 +1,168 @@
+{
+  "system": "Linux",
+  "machine": "x86_64",
+  "sha256": "6ddef169acaaf9bfce68939460e7e827711945cdeb65eaf31fd6ca7fd48f1f37",
+  "revision": null,
+  "samples": {
+    "1920x1080": [
+      {
+        "frame_ms": 226.5,
+        "process_ms": 1020.41,
+        "peak_mib": 141.27,
+        "device": "llvmpipe (LLVM 19.1.7, 256 bits)",
+        "startup": {
+          "platform_ms": 9.1,
+          "launch_callback_ms": 13.0,
+          "paint_ms": 225.7
+        },
+        "initial_texture": "1200x675",
+        "viewport_pixels": "980x680",
+        "scale": 1.0
+      },
+      {
+        "frame_ms": 142.9,
+        "process_ms": 204.83,
+        "peak_mib": 114.79,
+        "device": "llvmpipe (LLVM 19.1.7, 256 bits)",
+        "startup": {
+          "platform_ms": 13.8,
+          "launch_callback_ms": 18.2,
+          "paint_ms": 138.6
+        },
+        "initial_texture": "1200x675",
+        "viewport_pixels": "980x680",
+        "scale": 1.0
+      },
+      {
+        "frame_ms": 125.2,
+        "process_ms": 176.5,
+        "peak_mib": 114.94,
+        "device": "llvmpipe (LLVM 19.1.7, 256 bits)",
+        "startup": {
+          "platform_ms": 10.4,
+          "launch_callback_ms": 14.1,
+          "paint_ms": 124.7
+        },
+        "initial_texture": "1200x675",
+        "viewport_pixels": "980x680",
+        "scale": 1.0
+      },
+      {
+        "frame_ms": 124.0,
+        "process_ms": 169.02,
+        "peak_mib": 114.93,
+        "device": "llvmpipe (LLVM 19.1.7, 256 bits)",
+        "startup": {
+          "platform_ms": 8.9,
+          "launch_callback_ms": 12.2,
+          "paint_ms": 123.2
+        },
+        "initial_texture": "1200x675",
+        "viewport_pixels": "980x680",
+        "scale": 1.0
+      },
+      {
+        "frame_ms": 132.9,
+        "process_ms": 193.89,
+        "peak_mib": 114.45,
+        "device": "llvmpipe (LLVM 19.1.7, 256 bits)",
+        "startup": {
+          "platform_ms": 10.7,
+          "launch_callback_ms": 14.3,
+          "paint_ms": 132.2
+        },
+        "initial_texture": "1200x675",
+        "viewport_pixels": "980x680",
+        "scale": 1.0
+      }
+    ],
+    "3840x2160": [
+      {
+        "frame_ms": 140.3,
+        "process_ms": 186.18,
+        "peak_mib": 118.61,
+        "device": "llvmpipe (LLVM 19.1.7, 256 bits)",
+        "startup": {
+          "platform_ms": 9.2,
+          "launch_callback_ms": 12.8,
+          "paint_ms": 139.9
+        },
+        "initial_texture": "1440x810",
+        "viewport_pixels": "980x680",
+        "scale": 1.0
+      },
+      {
+        "frame_ms": 138.3,
+        "process_ms": 204.27,
+        "peak_mib": 118.62,
+        "device": "llvmpipe (LLVM 19.1.7, 256 bits)",
+        "startup": {
+          "platform_ms": 9.6,
+          "launch_callback_ms": 13.4,
+          "paint_ms": 137.6
+        },
+        "initial_texture": "1440x810",
+        "viewport_pixels": "980x680",
+        "scale": 1.0
+      },
+      {
+        "frame_ms": 128.6,
+        "process_ms": 200.74,
+        "peak_mib": 119.17,
+        "device": "llvmpipe (LLVM 19.1.7, 256 bits)",
+        "startup": {
+          "platform_ms": 9.1,
+          "launch_callback_ms": 12.6,
+          "paint_ms": 126.8
+        },
+        "initial_texture": "1440x810",
+        "viewport_pixels": "980x680",
+        "scale": 1.0
+      }
+    ],
+    "8192x5462": [
+      {
+        "frame_ms": 245.5,
+        "process_ms": 265.63,
+        "peak_mib": 116.4,
+        "device": "llvmpipe (LLVM 19.1.7, 256 bits)",
+        "startup": {
+          "platform_ms": 9.1,
+          "launch_callback_ms": 13.0,
+          "paint_ms": 216.8
+        },
+        "initial_texture": "1024x683",
+        "viewport_pixels": "980x680",
+        "scale": 1.0
+      },
+      {
+        "frame_ms": 257.0,
+        "process_ms": 358.26,
+        "peak_mib": 116.29,
+        "device": "llvmpipe (LLVM 19.1.7, 256 bits)",
+        "startup": {
+          "platform_ms": 9.3,
+          "launch_callback_ms": 12.9,
+          "paint_ms": 228.1
+        },
+        "initial_texture": "1024x683",
+        "viewport_pixels": "980x680",
+        "scale": 1.0
+      },
+      {
+        "frame_ms": 262.8,
+        "process_ms": 290.56,
+        "peak_mib": 116.21,
+        "device": "llvmpipe (LLVM 19.1.7, 256 bits)",
+        "startup": {
+          "platform_ms": 13.2,
+          "launch_callback_ms": 19.9,
+          "paint_ms": 236.8
+        },
+        "initial_texture": "1024x683",
+        "viewport_pixels": "980x680",
+        "scale": 1.0
+      }
+    ]
+  }
+}

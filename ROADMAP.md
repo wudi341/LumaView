@@ -6,6 +6,8 @@
 
 The [small-image preloading change](docs/validation/1.0.0-beta.1/PREFETCH.md) lowered the peak in two paired Linux runs. The first public beta passed separate 10,000-image checks on macOS and Windows. Development builds of 1.0.0-beta.2 can start a large JPEG earlier in a sequence of small photos. Check both directions, idle memory, cold starts and the final detail after navigation stops.
 
+The [strip reader](docs/validation/1.0.0-beta.2/64de5b3/STRIPS.md) reduced peak memory for the tested 8K RGB TIFF. Check photos from real cameras, tiled TIFFs, high bit depths, ICC profiles, mixed DPI and first launch with an empty shader cache on physical devices. The [device kit](docs/DEVICE-KIT.md) and [record form](docs/DEVICE-REPORT.md) are available for this work.
+
 Keep earlier Linux archives that include zbus 5.19.0 out of distribution. The beta uses zbus 6.9.0. Remove the [local adapters](platform/linux/README.md) when the released GPUI graph supports this transport directly.
 
 | Stage | Exit criteria |
@@ -53,6 +55,8 @@ Keep earlier Linux archives that include zbus 5.19.0 out of distribution. The be
 ### v1.0.0-beta.2 · 开发中
 
 在连续小图中提前预览即将到达的大幅 JPEG。分开验证前进、后退、空闲内存、冷启动和停止翻页后的高清细节。
+
+[条带读取](docs/validation/1.0.0-beta.2/64de5b3/STRIPS.md)已降低受测 8K RGB TIFF 的峰值内存。实体设备需检查真实相机样本、分块 TIFF、高位深、ICC、混合 DPI 和空着色器缓存下的首次启动。可使用[验收图库](docs/DEVICE-KIT.md)与[记录表](docs/DEVICE-REPORT.md)。
 
 请继续停用含 zbus 5.19.0 的旧 Linux 包。测试版使用 zbus 6.9.0。待 GPUI 正式发布的依赖树直接支持已修复版本后，移除[本地适配](platform/linux/README.md)。
 

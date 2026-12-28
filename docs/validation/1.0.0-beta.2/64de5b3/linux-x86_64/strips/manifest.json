@@ -1,0 +1,59 @@
+{
+  "baseline": "3208c00a506a5c958a04b2886dd2d8e6a0909ae4",
+  "candidate": "64de5b34b8b9ab456ffae6cf1fe91b55cdb8f69a",
+  "local_executable_sha256": {
+    "A": "de5473f4aeadfede5e382671914df395b55593c727720fc4359ff8dc8fe2c700",
+    "B": "6ddef169acaaf9bfce68939460e7e827711945cdeb65eaf31fd6ca7fd48f1f37"
+  },
+  "rustc": "rustc 1.101.0 (4fe83d837 2026-12-22)",
+  "inputs_sha256": {
+    "portrait": "81775a76808013938c560dc8784532fa944e1b5f5579687f9db5587faf96bb33",
+    "png": "a7b40d72f15b3e581357d70c6302e56e8e5547d49d4062d28fc5b6549d4a30f3",
+    "tiff": "aebb8b6fd27ea148f6e26f844ab25fe2f9262834960b5f9e7ca50233971594e0"
+  },
+  "cold": [
+    {
+      "report": "tiff-initial.json",
+      "candidate_build": "intermediate experiment",
+      "samples": 72
+    },
+    {
+      "report": "tiff-weighted.json",
+      "candidate_build": "intermediate experiment",
+      "samples": 72
+    },
+    {
+      "report": "tiff-final.json",
+      "candidate_build": "64de5b34b8b9ab456ffae6cf1fe91b55cdb8f69a",
+      "samples": 192
+    },
+    {
+      "report": "chart-tiff-final.json",
+      "candidate_build": "64de5b34b8b9ab456ffae6cf1fe91b55cdb8f69a",
+      "samples": 72
+    },
+    {
+      "report": "chart-png-final.json",
+      "candidate_build": "64de5b34b8b9ab456ffae6cf1fe91b55cdb8f69a",
+      "samples": 72
+    }
+  ],
+  "ui": {
+    "isolated": "tiff-isolated.json",
+    "overlapping_audit": "tiff-switching.json"
+  },
+  "counts": {
+    "default_tests": 114,
+    "release_tests": 114,
+    "headless_tests": 78,
+    "heic_files_and_modern": 18,
+    "profile_chart": 1
+  },
+  "linux_local_dpi": [
+    1,
+    1.25,
+    1.5,
+    1.75,
+    2
+  ]
+}

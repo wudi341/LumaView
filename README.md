@@ -12,7 +12,7 @@ English · [简体中文](README.zh-CN.md) · [Contributing](CONTRIBUTING.md) ·
 
 The `main` branch identifies new test builds as `1.0.0-beta.2` during development. For the published beta use the links below or [build from its tag](https://github.com/wudi341/LumaView/tree/v1.0.0-beta.1).
 
-The [mixed-folder report](docs/validation/1.0.0-beta.2/fe64528/README.md) separates sparse 8K images, consecutive large photos and idle memory. Results identify the exact build tested.
+When you zoom in, development builds can read just the strips needed for a sharp crop of a large RGB8 TIFF. The [TIFF and PNG measurements](docs/validation/1.0.0-beta.2/64de5b3/STRIPS.md) cover switching, original-size detail, startup and memory. See the [mixed-folder tests](docs/validation/1.0.0-beta.2/fe64528/README.md) for large JPEGs.
 
 **[v1.0.0-beta.1](https://github.com/wudi341/LumaView/releases/tag/v1.0.0-beta.1) is available for testing.** Close older LumaView windows before upgrading. Compare your download with [SHA256SUMS.txt](https://github.com/wudi341/LumaView/releases/download/v1.0.0-beta.1/SHA256SUMS.txt) using the [verification steps](packaging/README.md#verify-downloads).
 

@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 640" width="1080" height="640" role="img" aria-labelledby="title desc">
+<title id="title">LumaView · 8K TIFF switching and high-water memory / 8K TIFF 切换与内存</title>
+<desc id="desc">Each bar is a median of four sessions on Linux X11 with llvmpipe. At 2× the 8K switch dropped from 694 to 287 ms and peak process memory after zoom fell from 546 to 221 MiB. 四轮中位数，Linux 软件渲染。两倍缩放下切图从 694 降至 287 毫秒，进程内存高水位从 546 降至 221 MiB。</desc>
+<rect width="1080" height="640" rx="14" fill="#f6f8fa"/>
+<g font-family="Inter, Arial, Noto Sans CJK SC, sans-serif" font-size="18" fill="#1b2a3c">
+<text x="43" y="46" font-size="16" font-weight="700" fill="#007567" letter-spacing="1.5">LumaView   /   LINUX · X11 · LLVMPIPE</text>
+<text x="43" y="98" font-size="37" font-weight="700" fill="#14293e">8K TIFF   ·   切图与内存</text>
+<text x="44" y="133" font-size="20" font-weight="400" fill="#486175">Switching from a 24 MP portrait to an 8K TIFF</text>
+<rect x="743" y="61" width="22" height="15" rx="3" fill="#647895"/>
+<text x="777" y="75" font-size="19" font-weight="600" fill="#455e80">A   3208c00</text>
+<rect x="743" y="95" width="22" height="15" rx="3" fill="#007567"/>
+<text x="777" y="109" font-size="19" font-weight="600" fill="#00685b">B   64de5b3</text>
+<path d="M44 159 L1036 159" fill="none" stroke="#ccd8df"/>
+<text x="44" y="204" font-size="23" font-weight="650" fill="#14293e">切到 8K 图片</text>
+<text x="44" y="233" font-size="18" font-weight="450" fill="#466176">Switch to visible pixels  ·  ms</text>
+<path d="M96 265 L96 480" fill="none" stroke="#95a9b9"/>
+<text x="96" y="507" font-size="16" font-weight="450" fill="#50667a" text-anchor="middle">0</text>
+<path d="M209.3 265 L209.3 480" fill="none" stroke="#dbe3ea"/>
+<text x="209.3" y="507" font-size="16" font-weight="450" fill="#50667a" text-anchor="middle">250</text>
+<path d="M322.7 265 L322.7 480" fill="none" stroke="#dbe3ea"/>
+<text x="322.7" y="507" font-size="16" font-weight="450" fill="#50667a" text-anchor="middle">500</text>
+<path d="M436 265 L436 480" fill="none" stroke="#dbe3ea"/>
+<text x="436" y="507" font-size="16" font-weight="450" fill="#50667a" text-anchor="middle">750</text>
+<text x="44" y="320" font-size="21" font-weight="650" fill="#14293e">1×</text>
+<rect x="96" y="274" width="185.7" height="30" rx="3" fill="#647895"/>
+<text x="292.7" y="296" font-size="20" font-weight="650" fill="#455e80">410</text>
+<rect x="96" y="316" width="52.3" height="30" rx="3" fill="#007567"/>
+<text x="159.3" y="338" font-size="20" font-weight="650" fill="#00685b">115</text>
+<text x="44" y="436" font-size="21" font-weight="650" fill="#14293e">2×</text>
+<rect x="96" y="390" width="314.4" height="30" rx="3" fill="#647895"/>
+<text x="421.4" y="412" font-size="20" font-weight="650" fill="#455e80">694</text>
+<rect x="96" y="432" width="130" height="30" rx="3" fill="#007567"/>
+<text x="237" y="454" font-size="20" font-weight="650" fill="#00685b">287</text>
+<text x="568" y="204" font-size="23" font-weight="650" fill="#14293e">原始尺寸下的内存高水位</text>
+<text x="568" y="233" font-size="18" font-weight="450" fill="#466176">Peak RSS after zoom to 1:1  ·  MiB</text>
+<path d="M620 265 L620 480" fill="none" stroke="#95a9b9"/>
+<text x="620" y="507" font-size="16" font-weight="450" fill="#50667a" text-anchor="middle">0</text>
+<path d="M733.3 265 L733.3 480" fill="none" stroke="#dbe3ea"/>
+<text x="733.3" y="507" font-size="16" font-weight="450" fill="#50667a" text-anchor="middle">200</text>
+<path d="M846.7 265 L846.7 480" fill="none" stroke="#dbe3ea"/>
+<text x="846.7" y="507" font-size="16" font-weight="450" fill="#50667a" text-anchor="middle">400</text>
+<path d="M960 265 L960 480" fill="none" stroke="#dbe3ea"/>
+<text x="960" y="507" font-size="16" font-weight="450" fill="#50667a" text-anchor="middle">600</text>
+<text x="568" y="320" font-size="21" font-weight="650" fill="#14293e">1×</text>
+<rect x="620" y="274" width="280.3" height="30" rx="3" fill="#647895"/>
+<text x="911.3" y="296" font-size="20" font-weight="650" fill="#455e80">495</text>
+<rect x="620" y="316" width="78.6" height="30" rx="3" fill="#007567"/>
+<text x="709.6" y="338" font-size="20" font-weight="650" fill="#00685b">139</text>
+<text x="568" y="436" font-size="21" font-weight="650" fill="#14293e">2×</text>
+<rect x="620" y="390" width="309.3" height="30" rx="3" fill="#647895"/>
+<text x="940.3" y="412" font-size="20" font-weight="650" fill="#455e80">546</text>
+<rect x="620" y="432" width="125.3" height="30" rx="3" fill="#007567"/>
+<text x="756.3" y="454" font-size="20" font-weight="650" fill="#00685b">221</text>
+<path d="M540 187 L540 512" fill="none" stroke="#ccd8df"/>
+<path d="M44 537 L1036 537" fill="none" stroke="#ccd8df"/>
+<text x="44" y="576" font-size="18" font-weight="450" fill="#314c60">每版每档 4 轮取中位数。按 1 切到原始大小，等待 2 秒后记录进程内存高水位。</text>
+<text x="44" y="608" font-size="17" font-weight="400" fill="#456075">Medians of four runs per build and scale. Peak RSS sampled two seconds after pressing 1.</text>
+</g>
+</svg>
