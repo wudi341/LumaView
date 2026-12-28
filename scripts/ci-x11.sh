@@ -79,4 +79,5 @@ if [[ ${2:-} == --check-dpi ]]; then
         --binary "$binary" --fixtures "$mixed" --keys 3 --groups 2 --dwell .025 --gap 3
     (cd "$mixed/browse" && sha256sum --quiet -c ../sources.sha256)
     echo 'Verified 8K and 1080p detail after mixed-resolution bursts and all eight source hashes.'
+    /usr/bin/python3 scripts/device_kit.py --output "$XDG_RUNTIME_DIR/device-kit" --viewer "$binary"
 fi

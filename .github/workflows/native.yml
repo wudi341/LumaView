@@ -113,7 +113,9 @@ jobs:
         run: cargo clippy --locked --all-targets ${GPUI_FEATURES:+"$GPUI_FEATURES"} -- -D warnings
 
       - name: Tests
-        run: cargo test --locked ${GPUI_FEATURES:+"$GPUI_FEATURES"}
+        run: |
+          cargo test --locked ${GPUI_FEATURES:+"$GPUI_FEATURES"}
+          cargo test --locked --example profile_chart ${GPUI_FEATURES:+"$GPUI_FEATURES"}
 
       - name: Check Linux D-Bus adapters
         if: runner.os == 'Linux'
@@ -202,6 +204,7 @@ jobs:
             cmp "$temp/LumaView.app/Contents/$file" "$volume/LumaView.app/Contents/$file"
           done
           echo 'Verified the read-only DMG against the checked application ZIP.'
+          python3 scripts/device_kit.py --output "$temp/device-kit" --viewer "$temp/LumaView.app/Contents/MacOS/LumaView"
 
       - name: Check the Windows portable executable
         if: runner.os == 'Windows'
@@ -212,6 +215,7 @@ jobs:
           python scripts/bench_native.py --binary dist/LumaView.exe --output target/validation/startup.json
           python scripts/bench_gallery_native.py --binary dist/LumaView.exe --output target/validation/gallery.json
           python scripts/bench_gallery_native.py --library --binary dist/LumaView.exe --output target/validation/library.json
+          python scripts/device_kit.py --output "$RUNNER_TEMP/device-kit" --viewer dist/LumaView.exe
 
       - name: Install, check Open With, and uninstall on the disposable Windows runner
         if: runner.os == 'Windows' && runner.environment == 'github-hosted'

@@ -6,7 +6,16 @@
 
 ## Prepare an isolated test set
 
-Use the [beta test kit guide](validation/1.0.0-beta.1/DEVICE-KIT.md) for a common starting set. Record OS build, device, GPU and driver, display resolution, scale, input device, binary version, package SHA-256 and test date. Keep platform protections and ordinary file defaults intact. Use copies with no personal content or location metadata. Record SHA-256 values before and after. Include names with non-Latin text, spaces, a `#`, and image numbers 1, 2 and 10.
+Record OS build, device, GPU and driver, display resolution, scale, input device, binary version, package SHA-256 and test date. Keep platform protections and ordinary file defaults intact. Use copies with no personal content or location metadata. Record SHA-256 values before and after. Include names with non-Latin text, spaces, a `#`, and image numbers 1, 2 and 10.
+
+The [22-image kit](DEVICE-KIT.md) uses project fixtures and generated patterns, including two 24 MP portraits. The [original beta set](validation/1.0.0-beta.1/DEVICE-KIT.md) used different photos. Generate the new set from a trusted checkout in a new directory. The ZIP includes a blank record and image checksums. It has no executable. On Windows use `python` for Python 3.
+
+```sh
+cargo build --release --locked --example measure --example profile_chart
+python3 scripts/device_kit.py --output dist/device-kit
+```
+
+Optionally pass `--viewer PATH` to exercise an independently verified distribution binary built from this version in a disposable session. This verifies the extracted samples and reported frame sizes. Use the checklist below for visual and physical tests.
 
 Use the [original fixtures](../tests/fixtures/README.md) for animation and AVIF. The default build should explain why HEIC is unavailable. Test files decoded by an opt-in build separately. Generate large and 10,000-entry test sets only in new, dedicated directories.
 

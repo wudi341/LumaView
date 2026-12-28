@@ -8,7 +8,14 @@
 
 使用隔离的测试账户和可丢弃的图片副本。按[平台说明](../packaging/README.md)核对下载包，保留系统安全策略和默认打开方式。记录任何安装拦截或安全警告，勿为测试关闭系统保护。
 
-Beta 独立验收包有 20 个图像样本和空白设备记录表。使用方式和各样本预期见[双语验收图库](validation/1.0.0-beta.1/DEVICE-KIT.md)。此包与程序分开提供。也可按下述方法准备其他测试图。
+[22 张实机验收图库](DEVICE-KIT.md)采用仓库素材和生成图案，包含两张 2,400 万像素竖图。[首个测试版图库](validation/1.0.0-beta.1/DEVICE-KIT.md)使用了不同的照片。在可信源码目录中执行下列命令，指定一个尚不存在的输出目录。ZIP 包含空白记录表与图片校验值，不包含可执行程序。Windows 上可用 `python` 调用 Python 3。
+
+```sh
+cargo build --release --locked --example measure --example profile_chart
+python3 scripts/device_kit.py --output dist/device-kit
+```
+
+在一次性图形会话中，可另加 `--viewer 路径`，指定经独立验证的本版本分发程序，自动检查解压样本和帧尺寸。画面效果及硬件表现仍按下方清单人工核验。
 
 准备文件名含中文、空格和井号的图片，加入 `img1.jpg`、`img2.jpg`、`img10.jpg`、透明 PNG、相机原始方向为横置的竖拍 JPEG、动画、损坏文件和大图。先记录输入文件哈希。可用仓库中[独立编码的素材](../tests/fixtures/README.md)核对动画和 AVIF。默认测试包打开 HEIC 应提示未启用，启用 heic 的源码构建需另测实际图像。需要大图和万图目录时指定一个尚不存在的新目录。
 

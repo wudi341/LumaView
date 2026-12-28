@@ -254,7 +254,7 @@ fn main() -> Result<()> {
         }
         _ => {
             anyhow::bail!(
-                "Expected measure OUTPUT_DIR [--4k | --large [COUNT] | --large-4k [COUNT] | --mixed [COUNT] | --endurance [COUNT] | --native | --galleries | --formats | --png | --png-4k]"
+                "Expected measure OUTPUT_DIR [--4k | --large [COUNT] | --large-4k [COUNT] | --mixed [COUNT] | --endurance [COUNT] | --native | --galleries | --formats | --portraits | --png | --png-4k]"
             )
         }
     };
